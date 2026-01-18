@@ -12,8 +12,10 @@ import (
 	issues_model "forgejo.org/models/issues"
 	user_model "forgejo.org/models/user"
 	"forgejo.org/modules/timeutil"
+	notify_service "forgejo.org/services/notify"
 
 	"code.forgejo.org/f3/gof3/v3/f3"
+	"code.forgejo.org/f3/gof3/v3/f3/markdown"
 	f3_id "code.forgejo.org/f3/gof3/v3/id"
 	f3_tree "code.forgejo.org/f3/gof3/v3/tree/f3"
 	"code.forgejo.org/f3/gof3/v3/tree/generic"
@@ -46,14 +48,14 @@ func (o *review) ToFormat() f3.Interface {
 		return o.NewFormat()
 	}
 
-	review := &f3.Review{
+	review := (&f3.Review{
 		Common:     f3.NewCommon(o.GetNativeID()),
 		ReviewerID: f3_tree.NewUserReference(f3_util.ToString(o.forgejoReview.ReviewerID)),
 		Official:   o.forgejoReview.Official,
 		CommitID:   o.forgejoReview.CommitID,
-		Content:    o.forgejoReview.Content,
+		Content:    markdown.NewContent().Set(o.forgejoReview.Content),
 		CreatedAt:  o.forgejoReview.CreatedUnix.AsTime(),
-	}
+	}).Init()
 
 	switch o.forgejoReview.Type {
 	case issues_model.ReviewTypeApprove:
@@ -88,7 +90,7 @@ func (o *review) FromFormat(content f3.Interface) {
 		},
 		Official:    review.Official,
 		CommitID:    review.CommitID,
-		Content:     review.Content,
+		Content:     review.Content.Get(),
 		CreatedUnix: timeutil.TimeStamp(review.CreatedAt.Unix()),
 	}
 
@@ -135,10 +137,18 @@ func (o *review) Patch(ctx context.Context) {
 	}
 }
 
-func (o *review) Put(ctx context.Context) f3_id.NodeID {
-	node := o.GetNode()
-	o.Trace("%s", node.GetID())
+func reviewTypeToCommentType(reviewType issues_model.ReviewType) issues_model.CommentType {
+	switch reviewType {
+	case issues_model.ReviewTypeComment:
+		return issues_model.CommentTypeReview
+	case issues_model.ReviewTypeRequest:
+		return issues_model.CommentTypeReviewRequest
+	default:
+		return issues_model.CommentTypeReview
+	}
+}
 
+func (o *review) Put(ctx context.Context) f3_id.NodeID {
 	project := f3_tree.GetProjectID(o.GetNode())
 	pullRequest := f3_tree.GetPullRequestID(o.GetNode())
 
@@ -146,6 +156,7 @@ func (o *review) Put(ctx context.Context) f3_id.NodeID {
 	if err != nil {
 		panic(fmt.Errorf("GetIssueByIndex %v", err))
 	}
+	o.forgejoReview.Issue = issue
 	o.forgejoReview.IssueID = issue.ID
 
 	sess := db.GetEngine(ctx)
@@ -153,7 +164,32 @@ func (o *review) Put(ctx context.Context) f3_id.NodeID {
 	if _, err := sess.NoAutoTime().Insert(o.forgejoReview); err != nil {
 		panic(err)
 	}
-	o.Trace("review created %d", o.forgejoReview.ID)
+
+	commentType := reviewTypeToCommentType(o.forgejoReview.Type)
+	comment := &issues_model.Comment{
+		Type:     commentType,
+		IssueID:  issue.ID,
+		ReviewID: o.forgejoReview.ID,
+		PosterID: o.forgejoReview.ReviewerID,
+		Poster: &user_model.User{
+			ID: o.forgejoReview.ReviewerID,
+		},
+		Content:     o.forgejoReview.Content,
+		CreatedUnix: o.forgejoReview.CreatedUnix,
+		UpdatedUnix: o.forgejoReview.UpdatedUnix,
+	}
+
+	if _, err := sess.NoAutoTime().Insert(comment); err != nil {
+		panic(err)
+	}
+
+	o.Trace("review created %d for pull request %d", o.forgejoReview.ID, o.forgejoReview.IssueID)
+	if o.sendNotifications(ctx) {
+		if err := o.forgejoReview.Issue.LoadPullRequest(ctx); err != nil {
+			panic(err)
+		}
+		notify_service.PullRequestReview(ctx, o.forgejoReview.Issue.PullRequest, o.forgejoReview, comment, nil)
+	}
 	return f3_id.NewNodeID(o.forgejoReview.ID)
 }
 
@@ -170,8 +206,17 @@ func (o *review) Delete(ctx context.Context) {
 	}
 	o.forgejoReview.IssueID = issue.ID
 
-	if err := issues_model.DeleteReview(ctx, o.forgejoReview); err != nil {
-		panic(err)
+	if o.forgejoReview.Type == issues_model.ReviewTypeRequest {
+		if _, err := db.DeleteByBean(ctx, issues_model.Comment{ReviewID: o.forgejoReview.ID}); err != nil {
+			panic(err)
+		}
+		if _, err := db.DeleteByID[issues_model.Review](ctx, o.forgejoReview.ID); err != nil {
+			panic(err)
+		}
+	} else {
+		if err := issues_model.DeleteReview(ctx, o.forgejoReview); err != nil {
+			panic(err)
+		}
 	}
 }
 

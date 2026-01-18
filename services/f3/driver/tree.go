@@ -8,8 +8,11 @@ import (
 	"context"
 	"fmt"
 
+	f3_context "forgejo.org/services/f3/context"
 	forgejo_options "forgejo.org/services/f3/driver/options"
+	f3_permissions "forgejo.org/services/f3/permissions"
 
+	f3_forgejo "code.forgejo.org/f3/gof3/v3/forges/forgejo"
 	f3_kind "code.forgejo.org/f3/gof3/v3/kind"
 	f3_tree "code.forgejo.org/f3/gof3/v3/tree/f3"
 	"code.forgejo.org/f3/gof3/v3/tree/generic"
@@ -18,7 +21,16 @@ import (
 type treeDriver struct {
 	generic.NullTreeDriver
 
-	options *forgejo_options.Options
+	options           *forgejo_options.Options
+	converterURLAndF3 f3_forgejo.ConverterURLAndF3
+}
+
+func (o *treeDriver) F3PathToURLPath(ctx context.Context, f3PathString string) string {
+	return o.converterURLAndF3.F3PathToURLPath(ctx, f3PathString)
+}
+
+func (o *treeDriver) URLPathToF3Path(ctx context.Context, urlPath string) string {
+	return o.converterURLAndF3.URLPathToF3Path(ctx, urlPath)
 }
 
 func (o *treeDriver) Init() {
@@ -81,6 +93,18 @@ func (o *treeDriver) Factory(ctx context.Context, kind f3_kind.Kind) generic.Nod
 		return newReleases()
 	case f3_kind.KindRelease:
 		return newRelease()
+	case f3_kind.KindTeams:
+		return newTeams()
+	case f3_kind.KindTeam:
+		return newTeam()
+	case f3_kind.KindTeamMembers:
+		return newTeamMembers()
+	case f3_kind.KindTeamMember:
+		return newTeamMember()
+	case f3_kind.KindTeamProjects:
+		return newTeamProjects()
+	case f3_kind.KindTeamProject:
+		return newTeamProject()
 	case f3_kind.KindTopics:
 		return newTopics()
 	case f3_kind.KindTopic:
@@ -96,9 +120,23 @@ func (o *treeDriver) Factory(ctx context.Context, kind f3_kind.Kind) generic.Nod
 	}
 }
 
-func newTreeDriver(tree generic.TreeInterface, anyOptions any) generic.TreeDriverInterface {
+func newTreeDriver(ctx context.Context, tree generic.TreeInterface, anyOptions any) generic.TreeDriverInterface {
+	options := anyOptions.(*forgejo_options.Options)
+	converterURLAndF3 := f3_forgejo.NewConverterURLAndF3()
+	converterURLAndF3.SetTree(tree)
+
+	converterUUIDAndAttachment := NewConverterUUIDAndAttachment()
+	converterURLAndF3.SetConverterUUIDAndAttachment(converterUUIDAndAttachment)
+	converterURLAndF3.SetBuildOwnerPath(buildOwnerPath)
+	converterURLAndF3.SetBuildProjectPath(buildProjectPath)
+	converterURLAndF3.SetGetReviewIDByReviewCommentID(getReviewIDByReviewCommentID)
+
+	f3Ctx := f3_context.Get(ctx)
+	f3_permissions.SetToken(f3Ctx, options.GetToken())
+
 	driver := &treeDriver{
-		options: anyOptions.(*forgejo_options.Options),
+		options:           options,
+		converterURLAndF3: converterURLAndF3,
 	}
 	driver.Init()
 	return driver

@@ -43,7 +43,7 @@ func (o *attachments) ListPage(ctx context.Context, node f3_tree_generic.NodeInt
 
 		attachments = release.Attachments
 
-	case f3_kind.KindComment:
+	case f3_kind.KindComment, f3_kind.KindReviewComment:
 		comment, err := issues_model.GetCommentByID(ctx, attachableID)
 		if err != nil {
 			panic(fmt.Errorf("GetCommentByID %v %w", attachableID, err))
