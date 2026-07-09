@@ -66,3 +66,8 @@
 .repo-buttons .ui.labeled.button.disabled > .button {
   pointer-events: none !important;
 }
+
+.repo-buttons .ui.button.sponsor .svg.icon-sponsor,
+.button-sequence .button.sponsor .svg.icon-sponsor {
+  color: var(--color-icon-sponsor);
+}
