@@ -452,6 +452,7 @@ type RepoTargetOption struct {
 }
 
 // RepoFundingEntryKind represents a way in which a funding entry should be interpreted
+// enum: ["url"]
 type RepoFundingEntryKind string
 
 const (

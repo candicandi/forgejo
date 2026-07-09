@@ -570,6 +570,7 @@ func Routes() *web.Route {
 				m.Get("/api", settings.GetGeneralAPISettings)
 				m.Get("/attachment", settings.GetGeneralAttachmentSettings)
 				m.Get("/repository", settings.GetGeneralRepoSettings)
+				m.Get("/funding", settings.GetFundingSettings)
 			})
 
 			m.Get("/actions/run", misc.GetActionsRun)
@@ -1072,6 +1073,8 @@ func Routes() *web.Route {
 				m.Get("/issue_templates", context.ReferencesGitRepo(), repo.GetIssueTemplates)
 				m.Get("/issue_config", context.ReferencesGitRepo(), repo.GetIssueConfig)
 				m.Get("/issue_config/validate", context.ReferencesGitRepo(), repo.ValidateIssueConfig)
+				m.Get("/funding", context.ReferencesGitRepo(), repo.GetFundingConfig)
+				m.Get("/funding/validate", context.ReferencesGitRepo(), repo.ValidateFundingConfig)
 				m.Get("/languages", reqRepoReader(unit.TypeCode), repo.GetLanguages)
 				m.Get("/activities/feeds", repo.ListRepoActivityFeeds)
 				m.Get("/new_pin_allowed", repo.AreNewIssuePinsAllowed)

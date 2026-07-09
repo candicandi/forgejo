@@ -20,6 +20,12 @@ func (err ErrFundingNotExist) Error() string {
 	return fmt.Sprintf("No funding config found in repo %s/%s", err.Repo.OwnerName, err.Repo.Name)
 }
 
+// IsErrFundingNotExist returns `true` if the error is an `ErrFundingNotExist`.
+func IsErrFundingNotExist(err error) bool {
+	_, ok := err.(ErrFundingNotExist)
+	return ok
+}
+
 // ErrUnknownFundingProvider occurs when a funding config contains an unknown
 // funding provider name.
 type ErrUnknownFundingProvider struct {
