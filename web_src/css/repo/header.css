@@ -67,7 +67,7 @@
   pointer-events: none !important;
 }
 
-.repo-buttons .ui.button.sponsor .svg.icon-sponsor,
-.button-sequence .button.sponsor .svg.icon-sponsor {
-  color: var(--color-icon-sponsor);
+.repo-buttons .ui.button.donation .svg.donation-icon,
+.button-sequence .button.donation .svg.donation-icon {
+  color: var(--color-donation-icon);
 }
