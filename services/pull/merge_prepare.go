@@ -254,16 +254,10 @@ func rebaseTrackingOnToBase(ctx *mergeContext, mergeStyle repo_model.MergeStyle)
 		return nil
 	}
 
-	// Check git version for availability and suitability of git-replay.
-	// If it is available, we use it for performance and to preserve unknown
-	// commit headers like the "change-id" header used by Jujutsu and GitButler
-	// to track changes across rebase, amend etc.
-	// While git-replay is generally available since version 2.44, until a fix
-	// released with version 2.54 it will spawn empty commits if a commit was
-	// already part of the base branch, instead of skipping it like git-rebase.
-	if err := git.CheckGitVersionAtLeast("2.54"); err == nil {
-		// Use git-replay for performance and to preserve unknown headers,
-		// like the "change-id" header used by Jujutsu and GitButler.
+	// If git-replay is available, use it for performance and to preserve
+	// unknown commit headers like the "change-id" header used by Jujutsu and
+	// GitButler to track changes across rebase, amend etc.
+	if git.SupportsGitReplay {
 		if err := git.NewCommand(ctx, "replay", "--onto").AddDynamicArguments(baseBranch).
 			AddDynamicArguments(fmt.Sprintf("%s..%s", baseBranch, stagingBranch)).
 			Run(ctx.RunOpts()); err != nil {
@@ -301,9 +295,8 @@ func rebaseTrackingOnToBase(ctx *mergeContext, mergeStyle repo_model.MergeStyle)
 		return nil
 	}
 
-	// The available git version is too old to support git-replay, or git-replay
-	// failed and we want to determine the first commit that produced a
-	// merge-conflict. Fall back to regular rebase.
+	// git-replay is not available, or it failed and we want to determine the
+	// first commit that produced a merge-conflict. Fall back to regular rebase.
 regular_rebase:
 
 	// Checkout head branch
