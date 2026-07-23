@@ -73,7 +73,16 @@ func doMergeRebaseFastForward(ctx *mergeContext) error {
 	}
 
 	if newMessage != "" {
-		if err := git.NewCommand(ctx, "commit", "--amend").AddArguments("--file=-").Run(&git.RunOpts{Dir: ctx.tmpBasePath, Stdin: strings.NewReader(newMessage)}); err != nil {
+		// Amending rewrites the tip commit, so it has to be signed again.
+		cmdAmend := git.NewCommand(ctx, "commit", "--amend").AddArguments("--file=-")
+		if ctx.signKeyID == "" {
+			cmdAmend.AddArguments("--no-gpg-sign")
+		} else {
+			cmdAmend.AddOptionFormat("-S%s", ctx.signKeyID)
+		}
+		opts := ctx.RunOpts()
+		opts.Stdin = strings.NewReader(newMessage)
+		if err := cmdAmend.Run(opts); err != nil {
 			log.Error("Unable to amend commit message: %v", err)
 			return err
 		}
