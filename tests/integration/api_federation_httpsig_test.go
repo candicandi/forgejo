@@ -8,6 +8,7 @@ import (
 	"encoding/pem"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"regexp"
 	"strconv"
@@ -27,6 +28,7 @@ import (
 	"forgejo.org/services/auth/method"
 	"forgejo.org/services/contexttest"
 	"forgejo.org/services/federation"
+	"forgejo.org/tests/forgery"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/stretchr/testify/assert"
@@ -558,4 +560,38 @@ func TestFederationAllRoutesCovered(t *testing.T) {
 	}
 
 	require.True(t, ranOne)
+}
+
+func TestFederationHttpSigValidationRoundtrip(t *testing.T) {
+	defer test.MockVariableValue(&setting.Federation.Enabled, true)()
+	defer test.MockVariableValue(&setting.Federation.SignatureEnforced, true)()
+	defer test.MockVariableValue(&testWebRoutes, routers.NormalRoutes())()
+
+	err := federation.Init()
+	require.NoError(t, err)
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		_, err = method.VerifyPubKeyRFC9421(req, false, activitypub.ClientKeyUser)
+		require.NoError(t, err)
+		w.Write([]byte("OK"))
+	}))
+	defer srv.Close()
+
+	onApplicationRun(t, func(t *testing.T, u *url.URL) {
+		clientFactory, err := activitypub.NewClientFactoryWithTimeout(60 * time.Second)
+		require.NoError(t, err)
+
+		ctx := t.Context()
+
+		user, _ := forgery.CreateFederatedUser(t, nil)
+
+		apClient, err := clientFactory.WithKeys(ctx, user, user.KeyID())
+		require.NoError(t, err)
+
+		apClient.SetRFC9421(true)
+		assert.True(t, apClient.GetRFC9421())
+
+		_, err = apClient.Get(srv.URL)
+		require.NoError(t, err)
+	})
 }
