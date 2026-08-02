@@ -38,7 +38,7 @@
 
 {{if .OldFilename}}
 	<div class="ui bottom attached header">
-		<span>{{ctx.Locale.Tr "repo.commits.renamed_from" .OldFilename}} (<a href="{{.OldFilenameHistory}}">{{ctx.Locale.Tr "repo.commits.browse_further"}}</a>)</span>
+		<span>{{ctx.Locale.Tr "repo.commits.renamed_from" .OldFilename}} (<a href="{{.OldFilenameHistory}}">{{ctx.Locale.Tr "repo.commits.prev_filename_history"}}</a>)</span>
 	</div>
 {{end}}
 
