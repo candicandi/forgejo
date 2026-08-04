@@ -6,12 +6,13 @@ package git
 import (
 	"bufio"
 	"context"
+	"io"
 )
 
 type Batch struct {
 	cancel context.CancelFunc
 	Reader *bufio.Reader
-	Writer WriteCloserError
+	Writer io.WriteCloser
 }
 
 func (repo *Repository) NewBatch(ctx context.Context) (*Batch, error) {
@@ -21,8 +22,9 @@ func (repo *Repository) NewBatch(ctx context.Context) (*Batch, error) {
 	}
 
 	var batch Batch
-	batch.Writer, batch.Reader, batch.cancel = catFileBatch(ctx, repo.Path)
-	return &batch, nil
+	var err error
+	batch.Writer, batch.Reader, batch.cancel, err = catFileBatch(ctx, repo.Path)
+	return &batch, err
 }
 
 func (repo *Repository) NewBatchCheck(ctx context.Context) (*Batch, error) {
@@ -32,8 +34,9 @@ func (repo *Repository) NewBatchCheck(ctx context.Context) (*Batch, error) {
 	}
 
 	var check Batch
-	check.Writer, check.Reader, check.cancel = catFileBatchCheck(ctx, repo.Path)
-	return &check, nil
+	var err error
+	check.Writer, check.Reader, check.cancel, err = catFileBatchCheck(ctx, repo.Path)
+	return &check, err
 }
 
 func (b *Batch) Close() {

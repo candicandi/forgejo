@@ -27,7 +27,8 @@ func (repo *Repository) CommitTree(author, committer *Signature, tree *Tree, opt
 	commitTimeStr := time.Now().Format(time.RFC3339)
 
 	// Because this may call hooks we should pass in the environment
-	env := append(os.Environ(),
+	env := append(
+		os.Environ(),
 		"GIT_AUTHOR_NAME="+author.Name,
 		"GIT_AUTHOR_EMAIL="+author.Email,
 		"GIT_AUTHOR_DATE="+commitTimeStr,
@@ -70,7 +71,7 @@ func (repo *Repository) CommitTree(author, committer *Signature, tree *Tree, opt
 
 func (repo *Repository) getTree(id ObjectID) (*Tree, error) {
 	var tree *Tree
-	if err := repo.WithCatFileBatch(repo.Ctx, func(wr WriteCloserError, rd *bufio.Reader) error {
+	if err := repo.WithCatFileBatch(repo.Ctx, func(wr io.WriteCloser, rd *bufio.Reader) error {
 		if _, err := wr.Write([]byte(id.String() + "\n")); err != nil {
 			return err
 		}

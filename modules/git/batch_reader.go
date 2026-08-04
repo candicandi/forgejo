@@ -10,21 +10,13 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"os"
 	"runtime"
 	"strconv"
 	"strings"
 
 	"forgejo.org/modules/log"
-
-	"github.com/djherbis/buffer"
-	"github.com/djherbis/nio/v3"
 )
-
-// WriteCloserError wraps an io.WriteCloser with an additional CloseWithError function
-type WriteCloserError interface {
-	io.WriteCloser
-	CloseWithError(err error) error
-}
 
 // ensureValidGitRepository runs git rev-parse in the repository path - thus ensuring that the repository is a valid repository.
 // Run before opening git cat-file.
@@ -44,9 +36,18 @@ func ensureValidGitRepository(ctx context.Context, repoPath string) error {
 }
 
 // catFileBatchCheck opens git cat-file --batch-check in the provided repo and returns a stdin pipe, a stdout reader and cancel function
-func catFileBatchCheck(ctx context.Context, repoPath string) (WriteCloserError, *bufio.Reader, func()) {
-	batchStdinReader, batchStdinWriter := io.Pipe()
-	batchStdoutReader, batchStdoutWriter := io.Pipe()
+func catFileBatchCheck(ctx context.Context, repoPath string) (io.WriteCloser, *bufio.Reader, func(), error) {
+	// os.Pipe should be used to avoid the problem described in https://github.com/golang/go/issues/77227.
+	batchStdinReader, batchStdinWriter, err := os.Pipe()
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	batchStdoutReader, batchStdoutWriter, err := os.Pipe()
+	if err != nil {
+		batchStdinWriter.Close()
+		batchStdinReader.Close()
+		return nil, nil, nil, err
+	}
 	ctx, ctxCancel := context.WithCancel(ctx)
 	closed := make(chan struct{})
 	cancel := func() {
@@ -77,28 +78,33 @@ func catFileBatchCheck(ctx context.Context, repoPath string) (WriteCloserError, 
 
 				UseContextTimeout: true,
 			})
-		if err != nil {
-			_ = batchStdoutWriter.CloseWithError(ConcatenateError(err, (&stderr).String()))
-			_ = batchStdinReader.CloseWithError(ConcatenateError(err, (&stderr).String()))
-		} else {
-			_ = batchStdoutWriter.Close()
-			_ = batchStdinReader.Close()
+		if err != nil && ctx.Err() != context.Canceled {
+			log.Error("cat-file --batch-check failed: %v", ConcatenateError(err, (&stderr).String()))
 		}
+		_ = batchStdoutWriter.Close()
+		_ = batchStdinReader.Close()
 		close(closed)
 	}()
 
 	// For simplicities sake we'll use a buffered reader to read from the cat-file --batch-check
 	batchReader := bufio.NewReader(batchStdoutReader)
 
-	return batchStdinWriter, batchReader, cancel
+	return batchStdinWriter, batchReader, cancel, nil
 }
 
 // catFileBatch opens git cat-file --batch in the provided repo and returns a stdin pipe, a stdout reader and cancel function
-func catFileBatch(ctx context.Context, repoPath string) (WriteCloserError, *bufio.Reader, func()) {
-	// We often want to feed the commits in order into cat-file --batch, followed by their trees and sub trees as necessary.
-	// so let's create a batch stdin and stdout
-	batchStdinReader, batchStdinWriter := io.Pipe()
-	batchStdoutReader, batchStdoutWriter := nio.Pipe(buffer.New(32 * 1024))
+func catFileBatch(ctx context.Context, repoPath string) (io.WriteCloser, *bufio.Reader, func(), error) {
+	// os.Pipe should be used to avoid the problem described in https://github.com/golang/go/issues/77227.
+	batchStdinReader, batchStdinWriter, err := os.Pipe()
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	batchStdoutReader, batchStdoutWriter, err := os.Pipe()
+	if err != nil {
+		batchStdinWriter.Close()
+		batchStdinReader.Close()
+		return nil, nil, nil, err
+	}
 	ctx, ctxCancel := context.WithCancel(ctx)
 	closed := make(chan struct{})
 	cancel := func() {
@@ -129,20 +135,18 @@ func catFileBatch(ctx context.Context, repoPath string) (WriteCloserError, *bufi
 
 				UseContextTimeout: true,
 			})
-		if err != nil {
-			_ = batchStdoutWriter.CloseWithError(ConcatenateError(err, (&stderr).String()))
-			_ = batchStdinReader.CloseWithError(ConcatenateError(err, (&stderr).String()))
-		} else {
-			_ = batchStdoutWriter.Close()
-			_ = batchStdinReader.Close()
+		if err != nil && ctx.Err() != context.Canceled {
+			log.Error("cat-file --batch failed: %v", ConcatenateError(err, (&stderr).String()))
 		}
+		_ = batchStdoutWriter.Close()
+		_ = batchStdinReader.Close()
 		close(closed)
 	}()
 
 	// For simplicities sake we'll us a buffered reader to read from the cat-file --batch
 	batchReader := bufio.NewReaderSize(batchStdoutReader, 32*1024)
 
-	return batchStdinWriter, batchReader, cancel
+	return batchStdinWriter, batchReader, cancel, nil
 }
 
 // ReadBatchLine reads the header line from cat-file --batch
