@@ -192,7 +192,7 @@ func lockablesGitAttributes(gitRepo *git.Repository, lfsLocks []*git_model.LFSLo
 // LFSLockFile locks a file
 func LFSLockFile(ctx *context.Context) {
 	if !setting.LFS.StartServer {
-		ctx.NotFound("LFSLocks", nil)
+		ctx.NotFound("LFSLockFile", nil)
 		return
 	}
 	originalPath := ctx.FormString("path")
@@ -280,7 +280,7 @@ func LFSFileGet(ctx *context.Context) {
 	buf := make([]byte, 1024)
 	n, err := util.ReadAtMost(dataRc, buf)
 	if err != nil {
-		ctx.ServerError("Data", err)
+		ctx.ServerError("LFSFileGet: Data", err)
 		return
 	}
 	buf = buf[:n]
@@ -390,13 +390,13 @@ func LFSDelete(ctx *context.Context) {
 // LFSFileFind guesses a sha for the provided oid (or uses the provided sha) and then finds the commits that contain this sha
 func LFSFileFind(ctx *context.Context) {
 	if !setting.LFS.StartServer {
-		ctx.NotFound("LFSFind", nil)
+		ctx.NotFound("LFSFileFind", nil)
 		return
 	}
 	oid := ctx.FormString("oid")
 	size := ctx.FormInt64("size")
 	if len(oid) == 0 || size == 0 {
-		ctx.NotFound("LFSFind", nil)
+		ctx.NotFound("LFSFileFind", nil)
 		return
 	}
 	sha := ctx.FormString("sha")
@@ -418,8 +418,8 @@ func LFSFileFind(ctx *context.Context) {
 
 	results, err := pipeline.FindLFSFile(ctx.Repo.GitRepo, objectID)
 	if err != nil && err != io.EOF {
-		log.Error("Failure in FindLFSFile: %v", err)
-		ctx.ServerError("LFSFind: FindLFSFile.", err)
+		log.Error("Failure in LFSFindFile: %v", err)
+		ctx.ServerError("LFSFindFile", err)
 		return
 	}
 
