@@ -553,10 +553,6 @@
 	"access_token.error.specified_repos_none": "A meghatározott tárolókkal rendelkező hozzáférési tokeneknek legalább egy tárolóval kell rendelkezniük.",
 	"access_token.error.specified_repos_and_public_only": "A meghatározott tárolókkal rendelkező hozzáférési tokenek nem kombinálhatók a csak-nyilvános hatókörrel.",
 	"access_token.error.specified_repos_and_invalid_scope": "A meghatározott tárolókkal rendelkező hozzáférési tokenek csak a read:issue, write:issue, read:repository és write:repository hatókörökkel használhatók.",
-	"actions.status.diagnostics.waiting": {
-		"one": "Várakozás egy futtatóra a következő címkével: %s",
-		"other": "Várakozás egy futtatóra a következő címkékkel: %s"
-	},
 	"actions.status.unknown": "Ismeretlen",
 	"actions.status.waiting": "Várakozik",
 	"actions.status.running": "Fut",

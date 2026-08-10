@@ -681,12 +681,7 @@
 	"repo.pulls.poster_trust_always": "Одобрить и начать доверять",
 	"repo.pulls.poster_trust_revoke": "Отозвать",
 	"keys.verify.token.hint": "Токен действителен в течение 1 минуты. <a href=\"%[1]s\">Получите новый, если этот истёк</a>.",
-	"admin.dashboard.actions_action_user": "Отозвать доверие Forgejo Действий у неактивных пользователей",
-	"actions.status.diagnostics.waiting": {
-		"one": "Ожидается исполнитель, имеющий метку: %s",
-		"few": "Ожидается исполнитель, имеющий одну из меток: %s",
-		"many": "Ожидается исполнитель, имеющий одну из меток: %s"
-	},
+	"admin.dashboard.actions_action_user": "Отозвать доверие Действий Forgejo у неактивных пользователей",
 	"actions.status.unknown": "Неизвестно",
 	"actions.status.waiting": "Ожидает",
 	"actions.status.running": "Запущено",
@@ -980,5 +975,12 @@
 	"actions.runners.edit_runner.properties_options": "Опции",
 	"actions.workflow.pre_execution_warning": "Предупреждения р. потока:",
 	"actions.secrets.mutation.header": "Изменить секрет «%s»",
-	"actions.secrets.mutation.failure_message": "Не удалось изменить секрет «%s»."
+	"actions.secrets.mutation.failure_message": "Не удалось изменить секрет «%s».",
+	"repo.empty_commit_message": "Пустое сообщение коммита",
+	"settings.authorized_integration.forgejo_actions_local.description": "Действия Forgejo смогут получить доступ к Forgejo через эту авторизованную интеграцию из одного выбранного репозитория при условии, что выполнение соответствует условиям, определенным ниже.",
+	"settings.authorized_integration.forgejo_actions_local.repo.required": "Необходимо указать исходный репозиторий Действий Forgejo.",
+	"settings.authorized_integration.forgejo_actions_local.git_ref.error": "Ошибка при чтении ссылки git: %s",
+	"packages.container.annotations": "Аннотации",
+	"actions.runners.runner_setup.program_options_snippet_aria": "Как использовать forgejo-runner",
+	"actions.runs.workflow_dispatch_description": "Запуск коммита <a href=\"%[1]s\">%[2]s </a>, вызванный <a href=\"%[3]s\">%[4]s </a>"
 }

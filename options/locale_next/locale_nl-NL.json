@@ -666,10 +666,6 @@
 	"repo.pulls.poster_trust_revoke": "Intrekken",
 	"repo.pulls.poster_trust_revoke.tooltip": "De auteur van dit pull request zal niet langer worden vertrouwd om werkstromen uit te voeren die worden geactiveerd door een `pull_request` evenement, elke run zal handmatig moeten worden goedgekeurd.",
 	"admin.dashboard.actions_action_user": "Vertrouwen in acties van Forgejo intrekken voor inactieve gebruikers",
-	"actions.status.diagnostics.waiting": {
-		"one": "Wachten op een runner met het volgende label: %s",
-		"other": "Wachten op een runner met de volgende labels: %s"
-	},
 	"actions.status.unknown": "Onbekend",
 	"actions.status.waiting": "Wachten",
 	"actions.status.running": "Bezig",
