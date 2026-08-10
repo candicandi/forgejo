@@ -678,6 +678,9 @@ func GetPackageBlobStream(ctx context.Context, pf *packages_model.PackageFile, p
 			if err := packages_model.IncrementDownloadCounter(ctx, pf.VersionID); err != nil {
 				log.Error("Error incrementing download counter: %v", err)
 			}
+			if err := packages_model.SetLastDownloadTime(ctx, pf.VersionID); err != nil {
+				log.Error("Error setting last download time: %v", err)
+			}
 		}
 	}
 	return s, u, pf, err
