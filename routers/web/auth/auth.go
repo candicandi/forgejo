@@ -523,6 +523,12 @@ func SignUpPost(ctx *context.Context) {
 		return
 	}
 
+	if form.Email != form.ConfirmEmail {
+		ctx.Data["Err_Email"] = true
+		ctx.RenderWithErr(ctx.Tr("auth.email_missmatch"), tplSignUp, &form)
+		return
+	}
+
 	if form.Password != form.Retype {
 		ctx.Data["Err_Password"] = true
 		ctx.RenderWithErr(ctx.Tr("form.password_not_match"), tplSignUp, &form)
@@ -681,6 +687,7 @@ func handleUserCreated(ctx *context.Context, u *user_model.User, gothUser *goth.
 
 		ctx.Data["IsSendRegisterMail"] = true
 		ctx.Data["Email"] = u.Email
+		ctx.Data["UserName"] = u.Name
 		ctx.Data["ActiveCodeLives"] = timeutil.MinutesToFriendly(setting.Service.ActiveCodeLives, ctx.Locale)
 
 		if err := ctx.Cache.Put("MailResendLimit_"+u.LowerName, u.LowerName, 180); err != nil {
@@ -704,6 +711,7 @@ func Activate(ctx *context.Context) {
 			ctx.NotFound("invalid user", nil)
 			return
 		}
+
 		// Resend confirmation email.
 		if setting.Service.RegisterEmailConfirm {
 			var cacheKey string
@@ -766,84 +774,97 @@ func Activate(ctx *context.Context) {
 
 // ActivatePost handles account activation with password check
 func ActivatePost(ctx *context.Context) {
+	// try to activate the account if an activation code is given
 	code := ctx.FormString("code")
-	if len(code) == 0 {
-		email := ctx.FormString("email")
-		if len(email) > 0 {
-			ctx.Data["IsActivatePage"] = true
-			if ctx.Doer == nil || ctx.Doer.IsActive {
-				ctx.NotFound("invalid user", nil)
+	if len(code) != 0 {
+		user, _, deleteToken, err := user_model.VerifyUserAuthorizationToken(ctx, code, auth.UserActivation)
+		if err != nil {
+			ctx.ServerError("VerifyUserAuthorizationToken", err)
+			return
+		}
+
+		// if code is wrong
+		if user == nil {
+			ctx.Data["IsCodeInvalid"] = true
+			ctx.HTML(http.StatusOK, TplActivate)
+			return
+		}
+
+		// if account is local account, verify password
+		if user.LoginSource == 0 {
+			password := ctx.FormString("password")
+			if len(password) == 0 {
+				ctx.Data["Code"] = code
+				ctx.Data["NeedsPassword"] = true
+				ctx.HTML(http.StatusOK, TplActivate)
 				return
 			}
-			// Change the primary email
-			if setting.Service.RegisterEmailConfirm {
-				if ctx.Cache.IsExist("MailChangeLimit_" + ctx.Doer.LowerName) {
-					ctx.Data["ResendLimited"] = true
-				} else {
-					ctx.Data["ActiveCodeLives"] = timeutil.MinutesToFriendly(setting.Service.ActiveCodeLives, ctx.Locale)
-					err := user_service.ReplaceInactivePrimaryEmail(ctx, ctx.Doer.Email, &user_model.EmailAddress{
-						UID:   ctx.Doer.ID,
-						Email: email,
-					})
-					if err != nil {
-						ctx.Data["IsActivatePage"] = false
-						log.Error("Couldn't replace inactive primary email of user %d: %v", ctx.Doer.ID, err)
-						ctx.RenderWithErr(ctx.Tr("auth.change_unconfirmed_email_error", err), TplActivate, nil)
-						return
-					}
-					if err := ctx.Cache.Put("MailChangeLimit_"+ctx.Doer.LowerName, ctx.Doer.LowerName, 180); err != nil {
-						log.Error("Set cache(MailChangeLimit) fail: %v", err)
-					}
-					if err := ctx.Cache.Put("MailChangedJustNow_"+ctx.Doer.LowerName, ctx.Doer.LowerName, 180); err != nil {
-						log.Error("Set cache(MailChangedJustNow) fail: %v", err)
-					}
-
-					// Confirmation mail will be re-sent after the redirect to `/user/activate` below.
-				}
-			} else {
-				ctx.Data["ServiceNotEnabled"] = true
+			if !user.ValidatePassword(ctx, password) {
+				ctx.Data["IsPasswordInvalid"] = true
+				ctx.HTML(http.StatusOK, TplActivate)
+				return
 			}
 		}
 
-		ctx.Redirect(setting.AppSubURL + "/user/activate")
+		if err := deleteToken(); err != nil {
+			ctx.ServerError("deleteToken", err)
+			return
+		}
+
+		handleAccountActivation(ctx, user)
 		return
 	}
 
-	user, _, deleteToken, err := user_model.VerifyUserAuthorizationToken(ctx, code, auth.UserActivation)
-	if err != nil {
-		ctx.ServerError("VerifyUserAuthorizationToken", err)
-		return
-	}
+	// The change email for is annotated with a hidden value to indicate which
+	// one it is. The actual email is in the "email" field.
+	changeEmail := ctx.FormString("change_mail")
+	if len(changeEmail) > 0 {
+		if ctx.Doer == nil || ctx.Doer.IsActive {
+			ctx.NotFound("invalid user", nil)
+			return
+		}
 
-	// if code is wrong
-	if user == nil {
-		ctx.Data["IsCodeInvalid"] = true
-		ctx.HTML(http.StatusOK, TplActivate)
-		return
-	}
-
-	// if account is local account, verify password
-	if user.LoginSource == 0 {
-		password := ctx.FormString("password")
-		if len(password) == 0 {
-			ctx.Data["Code"] = code
-			ctx.Data["NeedsPassword"] = true
+		email := ctx.FormString("email")
+		if len(email) == 0 {
+			// The email is missing in the form, just show it again
+			ctx.Data["Title"] = ctx.Tr("auth.active_your_account")
 			ctx.HTML(http.StatusOK, TplActivate)
 			return
 		}
-		if !user.ValidatePassword(ctx, password) {
-			ctx.Data["IsPasswordInvalid"] = true
-			ctx.HTML(http.StatusOK, TplActivate)
-			return
+
+		ctx.Data["IsActivatePage"] = true
+
+		// Change the primary email
+		if setting.Service.RegisterEmailConfirm {
+			if ctx.Cache.IsExist("MailChangeLimit_" + ctx.Doer.LowerName) {
+				ctx.Data["ResendLimited"] = true
+			} else {
+				ctx.Data["ActiveCodeLives"] = timeutil.MinutesToFriendly(setting.Service.ActiveCodeLives, ctx.Locale)
+				err := user_service.ReplaceInactivePrimaryEmail(ctx, ctx.Doer.Email, &user_model.EmailAddress{
+					UID:   ctx.Doer.ID,
+					Email: email,
+				})
+				if err != nil {
+					ctx.Data["IsActivatePage"] = false
+					log.Error("Couldn't replace inactive primary email of user %d: %v", ctx.Doer.ID, err)
+					ctx.RenderWithErr(ctx.Tr("auth.change_unconfirmed_email_error", err), TplActivate, nil)
+					return
+				}
+				if err := ctx.Cache.Put("MailChangeLimit_"+ctx.Doer.LowerName, ctx.Doer.LowerName, 180); err != nil {
+					log.Error("Set cache(MailChangeLimit) fail: %v", err)
+				}
+				if err := ctx.Cache.Put("MailChangedJustNow_"+ctx.Doer.LowerName, ctx.Doer.LowerName, 180); err != nil {
+					log.Error("Set cache(MailChangedJustNow) fail: %v", err)
+				}
+
+				// Confirmation mail will be re-sent after the redirect to `/user/activate` below.
+			}
+		} else {
+			ctx.Data["ServiceNotEnabled"] = true
 		}
 	}
 
-	if err := deleteToken(); err != nil {
-		ctx.ServerError("deleteToken", err)
-		return
-	}
-
-	handleAccountActivation(ctx, user)
+	ctx.Redirect(setting.AppSubURL + "/user/activate")
 }
 
 func handleAccountActivation(ctx *context.Context, user *user_model.User) {
