@@ -1321,5 +1321,6 @@
 	"settings.sessions_sign_out_desc": "All browsers and devices (including this one) will be signed out. Continue?",
 	"settings.is_bot": "Bot account",
 	"settings.is_bot.description": "Display a \"bot\" label on the account.",
+	"name_with_pronouns": "%[1]s <span class=\"pronouns\">(%[2]s)</span>",
 	"meta.last_line": "Thank you for translating Forgejo! This line isn't seen by the users but it serves other purposes in the translation management. You can place a fun fact in the translation instead of translating it."
 }
