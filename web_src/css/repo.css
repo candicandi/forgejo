@@ -2359,7 +2359,7 @@ details.commit-body-toggle > summary.ellipsis-button {
 }
 
 .blob-excerpt {
-  background-color: var(--color-secondary-alpha-30);
+  background-color: var(--color-diff-inactive-background);
 }
 
 .issue-keyword {
