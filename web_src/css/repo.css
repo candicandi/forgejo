@@ -1440,15 +1440,15 @@ citation-information .tab:not(.active) {
 /* Because the translations contain the <strong> we need to style with nth-of-type */
 
 .repository .diff-detail-box .diff-detail-stats strong:nth-of-type(1) {
-  color: var(--color-yellow);
+  color: var(--color-diff-changed-foreground);
 }
 
 .repository .diff-detail-box .diff-detail-stats strong:nth-of-type(2) {
-  color: var(--color-green);
+  color: var(--color-diff-additions-foreground);
 }
 
 .repository .diff-detail-box .diff-detail-stats strong:nth-of-type(3) {
-  color: var(--color-red);
+  color: var(--color-diff-deletions-foreground);
 }
 
 @media (max-width: 800px) {
@@ -2512,11 +2512,11 @@ details.commit-body-toggle > summary.ellipsis-button {
 }
 
 .removed-code {
-  background: var(--color-diff-removed-word-bg);
+  background: var(--color-diff-removed-word-background);
 }
 
 .added-code {
-  background: var(--color-diff-added-word-bg);
+  background: var(--color-diff-added-word-background);
 }
 
 .code-diff-unified .del-code,
@@ -2525,7 +2525,7 @@ details.commit-body-toggle > summary.ellipsis-button {
 .code-diff-split .del-code .lines-escape-old,
 .code-diff-split .del-code .lines-type-marker-old,
 .code-diff-split .del-code .lines-code-old {
-  background: var(--color-diff-removed-row-bg);
+  background: var(--color-diff-removed-row-background);
   border-color: var(--color-diff-removed-row-border);
 }
 
@@ -2539,7 +2539,7 @@ details.commit-body-toggle > summary.ellipsis-button {
 .code-diff-split .del-code .add-code.lines-type-marker-new,
 .code-diff-split .del-code .add-code.lines-escape-new,
 .code-diff-split .del-code .add-code.lines-code-new {
-  background: var(--color-diff-added-row-bg);
+  background: var(--color-diff-added-row-background);
   border-color: var(--color-diff-added-row-border);
 }
 
@@ -2551,7 +2551,7 @@ details.commit-body-toggle > summary.ellipsis-button {
 .code-diff-split .add-code .lines-escape-old,
 .code-diff-split .add-code .lines-type-marker-old,
 .code-diff-split .add-code .lines-code-old {
-  background: var(--color-diff-inactive);
+  background: var(--color-diff-inactive-background);
 }
 
 .code-diff-split tbody tr td:nth-child(5),
