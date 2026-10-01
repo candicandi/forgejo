@@ -240,7 +240,7 @@ td .commit-summary {
 
 .repo-files-table-latest-commit-cell {
   font-weight: var(--font-weight-normal);
-  background: var(--color-box-header);
+  background: var(--color-box-header-background);
   text-align: inherit;
   color: var(--color-text);
   vertical-align: inherit;
@@ -530,7 +530,7 @@ citation-information .tab:not(.active) {
   padding: 15px;
   margin-bottom: 10px;
   border: 1px solid var(--color-secondary);
-  background: var(--color-box-body);
+  background: var(--color-box-background);
   border-radius: var(--border-radius);
 }
 
@@ -553,7 +553,7 @@ citation-information .tab:not(.active) {
 }
 
 .repository.file.editor .commit-form-wrapper .commit-form::after {
-  border-inline-end-color: var(--color-box-body);
+  border-inline-end-color: var(--color-box-background);
   border-width: 8px;
   margin-top: -8px;
 }
@@ -617,7 +617,7 @@ citation-information .tab:not(.active) {
 }
 
 .repository.new.issue .comment.form .content::after {
-  border-inline-end-color: var(--color-box-body);
+  border-inline-end-color: var(--color-box-background);
   border-width: 8px;
   margin-top: -8px;
 }
@@ -973,7 +973,7 @@ citation-information .tab:not(.active) {
 }
 
 .repository.view.issue .comment-list .comment .merge-section {
-  background-color: var(--color-box-body);
+  background-color: var(--color-box-background);
 }
 
 .repository.view.issue .comment-list .comment .merge-section .item-section {
@@ -1009,7 +1009,7 @@ citation-information .tab:not(.active) {
 }
 
 .repository.view.issue .comment-list .comment .merge-section.no-header::after {
-  border-inline-end-color: var(--color-box-body);
+  border-inline-end-color: var(--color-box-background);
   border-width: 8px;
   margin-top: -8px;
 }
@@ -1189,7 +1189,7 @@ citation-information .tab:not(.active) {
 }
 
 .repository .comment.form .content .form::after {
-  border-inline-end-color: var(--color-box-body);
+  border-inline-end-color: var(--color-box-background);
   border-width: 8px;
   margin-top: -8px;
 }
@@ -1252,7 +1252,7 @@ citation-information .tab:not(.active) {
 }
 
 .repository.compare.pull .comment.form .content::after {
-  border-inline-end-color: var(--color-box-body);
+  border-inline-end-color: var(--color-box-background);
   border-width: 8px;
   margin-top: -8px;
 }
@@ -1375,7 +1375,7 @@ citation-information .tab:not(.active) {
 
 .repository .data-table th {
   font-weight: var(--font-weight-semibold);
-  background: var(--color-box-header);
+  background: var(--color-box-header-background);
   border-top: 0;
 }
 
@@ -1530,7 +1530,7 @@ citation-information .tab:not(.active) {
 }
 
 .repository .diff-file-box .header {
-  background-color: var(--color-box-header);
+  background-color: var(--color-box-header-background);
 }
 
 .repository .diff-file-box .file-body.file-code {
@@ -1838,7 +1838,7 @@ details.repo-search-result summary::marker {
   font-size: 12px;
   font-weight: var(--font-weight-normal);
   border-color: var(--color-secondary) !important;
-  background: var(--color-highlight-neutral-background);
+  background: var(--color-box-overlay-background);
 }
 
 .repository .segment.reactions .ui.label:first-of-type {
@@ -2012,7 +2012,7 @@ details.repo-search-result summary::marker {
 
 .ui.vertical.menu .header.item {
   font-size: 1.1em;
-  background: var(--color-box-header);
+  background: var(--color-box-header-background);
 }
 
 .comment:target .comment-container {
@@ -2038,7 +2038,7 @@ details.repo-search-result summary::marker {
 
 .comment-header {
   border: none !important;
-  background: var(--color-box-header);
+  background: var(--color-box-header-background);
   border-bottom: 1px solid var(--color-secondary) !important;
   font-weight: var(--font-weight-normal) !important;
   margin: 0 !important;
@@ -2073,7 +2073,7 @@ details.repo-search-result summary::marker {
 }
 
 .comment-header::after {
-  border-inline-end-color: var(--color-box-header);
+  border-inline-end-color: var(--color-box-header-background);
   border-width: 8px;
   margin-top: -8px;
 }
@@ -2111,7 +2111,7 @@ details.repo-search-result summary::marker {
 }
 
 .comment-body {
-  background: var(--color-box-body);
+  background: var(--color-box-background);
   border: none !important;
   width: 100% !important;
   max-width: 100% !important;
@@ -2343,7 +2343,7 @@ details.commit-body-toggle > summary.ellipsis-button {
 .tag-code,
 .tag-code td,
 .tag-code .blob-excerpt {
-  background-color: var(--color-box-body-highlight);
+  background-color: var(--color-diff-inactive-background);
   vertical-align: middle;
 }
 
