@@ -116,12 +116,6 @@ a.ui.card:hover {
   background: var(--color-card-background);
 }
 
-.ui.cards > .card > .extra,
-.ui.card > .extra {
-  color: var(--color-text);
-  border-block-start-color: var(--color-secondary-light-1) !important;
-}
-
 .ui.three.cards {
   margin-inline: -1em;
 }

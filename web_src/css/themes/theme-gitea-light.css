@@ -24,10 +24,6 @@
   --color-hover-foreground: #5b6269;
   --color-hint-foreground: #4b5259;
   --color-active-foreground: #2c333a;
-  --color-secondary-light-1: #dee5ec;
-  --color-secondary-light-2: #e4ebf2;
-  --color-secondary-light-3: #ebf2f9;
-  --color-secondary-light-4: #f1f8ff;
   /* console colors - used for actions console and console files */
   --color-console-fg: #f8f8f9;
   --color-console-fg-subtle: #bec4c8;
@@ -165,11 +161,10 @@
   --color-shadow: #00001726;
   --color-expand-button: #cfe8fa;
   --color-placeholder-text: var(--color-text-light-3);
-  --color-project-column-bg: var(--color-secondary-light-4);
   --color-caret: var(--color-text-dark);
   --color-tooltip-text: #fbfdff;
   --color-tooltip-bg: #000017f0;
-  --color-nav-hover-bg: var(--color-secondary-light-1);
+  --color-nav-hover-bg: #dee5ec;
   --color-accent: var(--color-primary-light-1);
   --color-small-accent: var(--color-primary-light-6);
   --color-overlay-backdrop: #080808c0;
@@ -226,8 +221,9 @@
   --color-card-border: #d0d7de;
   --color-card-background: #f8f9fb;
   --color-card-highlight-background: #ffffff;
-  --color-box-header-background: #f1f3f5;
+  --color-box-border: var(--color-secondary);
   --color-box-background: #ffffff;
+  --color-box-header-background: #f1f3f5;
   --color-box-highlight-background: #ecf5fd;
   --color-box-active-background: #99a0a7;
   --color-box-overlay-background: #0000170a;

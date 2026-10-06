@@ -58,10 +58,6 @@
   --color-hover-foreground: var(--zinc-500);
   --color-hint-foreground: var(--zinc-600);
   --color-active-foreground: var(--zinc-700);
-  --color-secondary-light-1: var(--zinc-200);
-  --color-secondary-light-2: var(--zinc-100);
-  --color-secondary-light-3: var(--zinc-100);
-  --color-secondary-light-4: var(--zinc-50);
   /* console colors - used for actions console and console files */
   --color-console-fg: #eeeff2;
   --color-console-fg-subtle: #959cab;
@@ -199,7 +195,6 @@
   --color-shadow: #00000060;
   --color-expand-button: var(--zinc-200);
   --color-placeholder-text: var(--color-text-light-3);
-  --color-project-column-bg: var(--color-secondary-light-2);
   --color-caret: var(--color-text);
   /* should ideally be --color-text-dark, see #15651 */
   --color-tooltip-text: #ffffff;
@@ -261,8 +256,9 @@
   --color-card-border: var(--zinc-200);
   --color-card-background: var(--zinc-50);
   --color-card-highlight-background: var(--zinc-100);
-  --color-box-header-background: var(--zinc-100);
+  --color-box-border: var(--color-secondary);
   --color-box-background: var(--zinc-50);
+  --color-box-header-background: var(--zinc-100);
   --color-box-highlight-background: var(--zinc-200);
   --color-box-active-background: var(--zinc-300);
   --color-box-overlay-background: #0000000a;
