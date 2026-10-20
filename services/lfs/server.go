@@ -32,6 +32,7 @@ import (
 	"forgejo.org/modules/setting"
 	"forgejo.org/modules/storage"
 	api "forgejo.org/modules/structs"
+	"forgejo.org/modules/typesniffer"
 	"forgejo.org/services/context"
 )
 
@@ -115,10 +116,21 @@ func DownloadHandler(ctx *context.Context) {
 	}
 	defer content.Close()
 
-	if fromByte > 0 {
+	contentType := "application/octet-stream"
+	isGitLFSClient := ctx.Req.Header.Get("Accept") == lfs_module.MediaType
+	if !isGitLFSClient {
+		st, err := typesniffer.DetectContentTypeFromReader(content, "")
+		if err != nil {
+			log.Warn("Whilst trying to read LFS OID[%s]: Unable to sniff type (falling back to octet-stream). Error: %v", meta.Oid, err)
+		} else {
+			contentType = st.GetMimeType()
+		}
+	}
+
+	if fromByte > 0 || !isGitLFSClient {
 		_, err = content.Seek(fromByte, io.SeekStart)
 		if err != nil {
-			log.Error("Whilst trying to read LFS OID[%s]: Unable to seek to %d Error: %v", meta.Oid, fromByte, err)
+			log.Error("Whilst trying to read LFS OID[%s]: Unable to seek to %d. Error: %v", meta.Oid, fromByte, err)
 			writeStatus(ctx, http.StatusInternalServerError)
 			return
 		}
@@ -126,13 +138,17 @@ func DownloadHandler(ctx *context.Context) {
 
 	contentLength := toByte + 1 - fromByte
 	ctx.Resp.Header().Set("Content-Length", strconv.FormatInt(contentLength, 10))
-	ctx.Resp.Header().Set("Content-Type", "application/octet-stream")
+	ctx.Resp.Header().Set("Content-Type", contentType)
 
 	filename := ctx.Params("filename")
 	if len(filename) > 0 {
 		decodedFilename, err := base64.RawURLEncoding.DecodeString(filename)
 		if err == nil {
-			ctx.Resp.Header().Set("Content-Disposition", "attachment; filename=\""+string(decodedFilename)+"\"")
+			disposition := "inline"
+			if isGitLFSClient {
+				disposition = "attachment"
+			}
+			ctx.Resp.Header().Set("Content-Disposition", disposition+"; filename=\""+string(decodedFilename)+"\"")
 			ctx.Resp.Header().Set("Access-Control-Expose-Headers", "Content-Disposition")
 		}
 	}
