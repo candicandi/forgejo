@@ -40,16 +40,10 @@
   --zinc-900: #18181b;
   --color-primary: #c2410c;
   --color-primary-contrast: #ffffff;
-  --color-primary-dark-1: #c2410c;
-  --color-primary-dark-2: #9a3412;
+  --color-primary-hover-foreground: #c2410c;
+  --color-primary-active-foreground: #9a3412;
   --color-primary-light-1: #ea580c;
-  --color-primary-light-2: #f97316;
-  --color-primary-light-3: #fb923c;
-  --color-primary-light-4: #fdba74;
-  --color-primary-light-5: #fed7aa;
-  --color-primary-light-6: #ffedd5;
-  --color-primary-light-7: #fff7ed;
-  --color-primary-hover: var(--color-primary-dark-2);
+  --color-primary-hover: var(--color-primary-active-foreground);
   --color-primary-active: #7c2d12;
   --color-secondary: var(--zinc-200);
   --color-normal-foreground: var(--zinc-400);
@@ -199,7 +193,7 @@
   --color-tooltip-bg: #000000f0;
   --color-nav-hover-bg: var(--zinc-300);
   --color-accent: var(--color-primary-light-1);
-  --color-small-accent: var(--color-primary-light-5);
+  --color-small-accent: #fed7aa;
   --color-overlay-backdrop: #080808c0;
   --color-selection-bg: var(--steel-450);
   --color-selection-fg: var(--color-white);
@@ -247,8 +241,8 @@
   --color-diff-additions-foreground: var(--color-green);
   --color-diff-deletions-foreground: var(--color-red);
   --color-highlight-border: #c2410ccc;
-  --color-highlight-foreground: var(--color-primary-light-4);
-  --color-highlight-background: var(--color-primary-light-6);
+  --color-highlight-foreground: #fdba74;
+  --color-highlight-background: #ffedd5;
   --color-highlight-active-background: #c2410c33;
   --color-highlight-hover-background: #c2410c4b;
   --color-card-border: var(--zinc-200);
@@ -282,10 +276,6 @@
 .ui.labeled.icon.buttons > .button > .icon,
 .ui.labeled.icon.button > .icon {
   background-color: var(--color-shadow) !important;
-}
-#review-box .review-comments-counter {
-  background-color: var(--color-label-background) !important;
-  margin-inline-start: 0.5em;
 }
 .ui.yellow.label.pending-label {
   background: var(--color-warning-bg) !important;

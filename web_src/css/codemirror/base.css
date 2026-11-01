@@ -31,7 +31,7 @@
 }
 
 .CodeMirror-selected {
-  background: var(--color-primary-light-1) !important;
+  background: var(--color-highlight-active-background) !important;
   color: var(--color-white) !important;
 }
 

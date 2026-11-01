@@ -36,7 +36,7 @@
 }
 
 .repo-buttons .ui.labeled.button > .label:hover {
-  color: var(--color-primary-light-2);
+  color: var(--color-primary);
   background: var(--color-light);
 }
 
@@ -47,7 +47,7 @@
 }
 
 .repo-buttons button[disabled] ~ .label:hover {
-  color: var(--color-primary-dark-1);
+  color: var(--color-primary-hover-foreground);
 }
 
 .repo-buttons .ui.labeled.button.disabled {
@@ -60,7 +60,7 @@
 }
 
 .repo-buttons .ui.labeled.button.disabled > .label:hover {
-  color: var(--color-primary-dark-1);
+  color: var(--color-primary-hover-foreground);
 }
 
 .repo-buttons .ui.labeled.button.disabled > .button {

@@ -84,7 +84,7 @@ export async function createCodemirror(
       },
       '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground':
         {
-          backgroundColor: 'var(--color-primary-light-3)',
+          backgroundColor: 'var(--color-highlight-active-background)',
         },
       '.cm-panels': {
         backgroundColor: 'var(--color-page-background)',

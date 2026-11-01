@@ -23,17 +23,11 @@
   --is-dark-theme: true;
   --color-primary: #fb923c;
   --color-primary-contrast: #000;
-  --color-primary-dark-1: #fdba74;
-  --color-primary-dark-2: #fdba74;
+  --color-primary-hover-foreground: #fdba74;
+  --color-primary-active-foreground: #fdba74;
   --color-primary-light-1: #f97316;
-  --color-primary-light-2: #ea580c;
-  --color-primary-light-3: #c2410c;
-  --color-primary-light-4: #9a3412;
-  --color-primary-light-5: #9a3412;
-  --color-primary-light-6: #7c2d12;
-  --color-primary-light-7: #7c2d12;
   --color-primary-hover: var(--color-primary-light-1);
-  --color-primary-active: var(--color-primary-light-2);
+  --color-primary-active: #ea580c;
   --color-secondary: var(--steel-700);
   --color-normal-foreground: var(--steel-350); /* Possibly reuse. */
   --color-hover-foreground: var(--steel-250);  /* Rename to muted? */
@@ -192,7 +186,7 @@
   --color-tooltip-bg: #000000f0;
   --color-nav-hover-bg: var(--steel-600);
   --color-accent: var(--color-primary-light-1);
-  --color-small-accent: var(--color-primary-light-5);
+  --color-small-accent: #9a3412;
   --color-overlay-backdrop: #080808c0;
   --color-selection-bg: var(--steel-100);
   --color-selection-fg: var(--color-pure-black);
@@ -240,7 +234,7 @@
   --color-diff-additions-foreground: var(--color-green);
   --color-diff-deletions-foreground: var(--color-red);
   --color-highlight-border: #ea580ccc;
-  --color-highlight-foreground: var(--color-primary-light-4);
+  --color-highlight-foreground: #9a3412;
   --color-highlight-background: #ea580c33;
   --color-highlight-active-background: #ea580c4b;
   --color-highlight-hover-background: #ea580c66;
@@ -303,9 +297,7 @@ i.grey.icon.icon.icon.icon {
   background-color: var(--color-light) !important;
 }
 #review-box .review-comments-counter {
-  background-color: var(--color-shadow) !important;
   color: var(--color-white) !important;
-  margin-inline-start: 0.5em;
 }
 .ui.yellow.label.pending-label {
   color: var(--color-warning-text) !important;

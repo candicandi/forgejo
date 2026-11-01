@@ -60,7 +60,7 @@
 .button.primary {
   --button-background: var(--color-primary);
   --button-background-hover: var(--color-primary-hover);
-  --button-border-color: var(--color-primary-dark-2);
+  --button-border-color: var(--color-primary-active-foreground);
   --button-color: var(--color-primary-contrast);
   --button-outline-color: oklch(from var(--button-background) l c h / 0.3);
 }

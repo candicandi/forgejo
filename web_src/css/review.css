@@ -228,12 +228,9 @@
 }
 
 #review-box .review-comments-counter {
-  background-color: var(--color-primary-light-4);
+  background-color: var(--color-shadow);
   color: var(--color-primary-contrast);
-}
-
-#review-box:hover .review-comments-counter {
-  background-color: var(--color-primary-light-5);
+  margin-inline-start: 0.5em;
 }
 
 #review-box .review-comments-counter[data-pending-comment-number="0"] {
