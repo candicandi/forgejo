@@ -266,8 +266,8 @@ h1.error-code {
 ::selection,
 relative-time::part(relative-time)::selection,
 absolute-date::part(absolute-date)::selection {
-  background: var(--color-selection-bg);
-  color: var(--color-selection-fg);
+  background: var(--color-selection-background);
+  color: var(--color-selection-foreground);
 }
 
 ::placeholder,
@@ -689,20 +689,12 @@ img.ui.avatar,
   color: var(--color-thin-green) !important;
 }
 
-.text.teal {
-  color: var(--color-teal) !important;
-}
-
 .text.blue {
   color: var(--color-blue) !important;
 }
 
 .text.purple {
   color: var(--color-thin-purple) !important;
-}
-
-.text.brown {
-  color: var(--color-brown) !important;
 }
 
 .text.black {
@@ -730,7 +722,7 @@ img.ui.avatar,
 }
 
 .text.light.pink {
-  color: var(--color-pink-light) !important;
+  color: var(--color-pink) !important;
 }
 
 .text.gold {
@@ -850,50 +842,6 @@ img.ui.avatar,
 
 .ui .migrate a:hover {
   color: var(--color-text) !important;
-}
-
-.ui .border {
-  border: 1px solid;
-}
-
-.ui .border.red {
-  border-color: var(--color-red) !important;
-}
-
-.ui .border.blue {
-  border-color: var(--color-blue) !important;
-}
-
-.ui .border.black {
-  border-color: var(--color-black) !important;
-}
-
-.ui .border.grey {
-  border-color: var(--color-grey) !important;
-}
-
-.ui .border.light.grey {
-  border-color: var(--color-grey) !important;
-}
-
-.ui .border.green {
-  border-color: var(--color-green) !important;
-}
-
-.ui .border.purple {
-  border-color: var(--color-purple) !important;
-}
-
-.ui .border.yellow {
-  border-color: var(--color-yellow) !important;
-}
-
-.ui .border.orange {
-  border-color: var(--color-orange) !important;
-}
-
-.ui .border.gold {
-  border-color: var(--color-gold) !important;
 }
 
 @media (max-width: 767.98px) {

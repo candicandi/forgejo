@@ -582,7 +582,6 @@ citation-information .tab:not(.active) {
   position: absolute;
   top: 9px;
   inset-inline-start: 10px;
-  color: var(--color-grey);
 }
 
 .repository.options #interval {
@@ -1489,7 +1488,7 @@ citation-information .tab:not(.active) {
 }
 
 .repository .diff-detail-box span.status.rename {
-  background-color: var(--color-teal);
+  background-color: var(--color-blue);
 }
 
 .repository .diff-detail-box .ui.button {

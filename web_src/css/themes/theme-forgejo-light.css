@@ -3,23 +3,6 @@
 @import "../markup/light.css";
 
 :root {
-  --steel-900: #10161d;
-  --steel-850: #131a21;
-  --steel-800: #171e26;
-  --steel-750: #1d262f;
-  --steel-700: #242d38;
-  --steel-650: #2b3642;
-  --steel-600: #374351;
-  --steel-550: #445161;
-  --steel-500: #515f70;
-  --steel-450: #5f6e80;
-  --steel-400: #6d7d8f;
-  --steel-350: #7c8c9f;
-  --steel-300: #8c9caf;
-  --steel-250: #9dadc0;
-  --steel-200: #aebed0;
-  --steel-150: #c0cfe0;
-  --steel-100: #d2e0f0;
   --zinc-50: #fafafa;
   --zinc-100: #f4f4f5;
   --zinc-150: #ececee;
@@ -54,52 +37,29 @@
   --color-red: #dc2626;
   --color-orange: #ea580c;
   --color-yellow: #ca8a04;
-  --color-olive: #91a313;
   --color-green: #15803d;
-  --color-teal: #0d9488;
   --color-blue: #2563eb;
-  --color-violet: #7c3aed;
   --color-purple: #9333ea;
-  --color-pink: #db2777;
-  --color-brown: #a47252;
   --color-grey: #4b5563;
-  --color-black: #000000;
+  --color-pink: #bf3989;
+  --color-gold: #b1983b;
+  --color-white: #ffffff;
   /* light variants */
   --color-red-light: #ef4444;
-  --color-orange-light: #f97316;
-  --color-yellow-light: #eab308;
-  --color-olive-light: #839311;
-  --color-green-light: #16a34a;
-  --color-teal-light: #14b8a6;
-  --color-purple-light: #a855f7;
-  --color-pink-light: #bf3989;
-  --color-brown-light: #94674a;
   --color-grey-light: #6b7280;
   --color-black-light: #181818;
   /* dark 1 variants - produced via Sass scale-color(color, $lightness: -10%) */
   --color-red-dark-1: #c82020;
   --color-orange-dark-1: #d34f0b;
   --color-yellow-dark-1: #b67c04;
-  --color-olive-dark-1: #839311;
   --color-green-dark-1: #137337;
-  --color-teal-dark-1: #0c857a;
-  --color-violet-dark-1: #6a1feb;
   --color-purple-dark-1: #8519e7;
-  --color-pink-dark-1: #c7216b;
-  --color-brown-dark-1: #94674a;
-  --color-black-dark-1: #000000;
   /* dark 2 variants - produced via Sass scale-color(color, $lightness: -20%) */
   --color-red-dark-2: #b21d1d;
   --color-orange-dark-2: #bb460a;
   --color-yellow-dark-2: #a26e03;
-  --color-olive-dark-2: #74820f;
   --color-green-dark-2: #116631;
-  --color-teal-dark-2: #0a766d;
-  --color-violet-dark-2: #5c14d8;
   --color-purple-dark-2: #7715cf;
-  --color-pink-dark-2: #b11d5f;
-  --color-brown-dark-2: #835b42;
-  --color-black-dark-2: #000000;
   /* ansi colors used for actions console and console files */
   --color-ansi-black: #1f2326;
   --color-ansi-red: #cc4848;
@@ -117,9 +77,6 @@
   --color-ansi-bright-magenta: #d74397;
   --color-ansi-bright-cyan: #00b6ad;
   --color-ansi-bright-white: #eeeff2;
-  /* other colors */
-  --color-gold: #b1983b;
-  --color-white: #ffffff;
   --color-error-border: #fecaca;
   --color-error-bg: #fee2e2;
   --color-error-bg-active: #fca5a5;
@@ -186,8 +143,6 @@
   --color-accent: var(--color-primary-light-1);
   --color-small-accent: #fed7aa;
   --color-overlay-backdrop: #080808c0;
-  --color-selection-bg: var(--steel-450);
-  --color-selection-fg: var(--color-white);
   /* pattern colors for gradient */
   --checkerboard-color-1: #ffffff;
   --checkerboard-color-2: #e5e5e5;
@@ -253,6 +208,8 @@
   --color-heatmap-background-6: color-mix(var(--color-primary), black 40%);
   --color-footer-border: var(--color-secondary);
   --color-footer-background: var(--steel-900);
+  --color-selection-background: var(--zinc-600);
+  --color-selection-foreground: var(--color-white);
 }
 
 .ui.secondary.vertical.menu {

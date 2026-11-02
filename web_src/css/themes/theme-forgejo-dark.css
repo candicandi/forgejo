@@ -37,52 +37,30 @@
   --color-red: #b91c1c;
   --color-orange: #ea580c;
   --color-yellow: #ca8a04;
-  --color-olive: #91a313;
   --color-green: #15803d;
-  --color-teal: #0d9488;
   --color-blue: #2563eb;
-  --color-violet: #7c3aed;
   --color-purple: #9333ea;
-  --color-pink: #db2777;
-  --color-brown: #a47252;
   --color-grey: var(--steel-500);
-  --color-black: #111827;
+  --color-pink: #db61a2;
+  --color-gold: #b1983b;
+  --color-white: #ffffff;
+  --color-black: #000000;
   /* light variants */
   --color-red-light: #dc2626;
-  --color-orange-light: #f97316;
-  --color-yellow-light: #eab308;
-  --color-olive-light: #839311;
-  --color-green-light: #16a34a;
-  --color-teal-light: #14b8a6;
-  --color-purple-light: #a855f7;
-  --color-pink-light: #db61a2;
-  --color-brown-light: #94674a;
   --color-grey-light: var(--steel-300);
   --color-black-light: #1f2937;
   /* dark 1 variants produced via Sass scale-color(color, $lightness: -10%) */
   --color-red-dark-1: #a71919;
   --color-orange-dark-1: #d34f0b;
   --color-yellow-dark-1: #b67c04;
-  --color-olive-dark-1: #839311;
   --color-green-dark-1: #137337;
-  --color-teal-dark-1: #0c857a;
-  --color-violet-dark-1: #6a1feb;
   --color-purple-dark-1: #8519e7;
-  --color-pink-dark-1: #c7216b;
-  --color-brown-dark-1: #94674a;
-  --color-black-dark-1: #0f1623;
   /* dark 2 variants produced via Sass scale-color(color, $lightness: -20%) */
   --color-red-dark-2: #941616;
   --color-orange-dark-2: #bb460a;
   --color-yellow-dark-2: #ca8a04;
-  --color-olive-dark-2: #91a313;
   --color-green-dark-2: #15803d;
-  --color-teal-dark-2: #0a766d;
-  --color-violet-dark-2: #5c14d8;
   --color-purple-dark-2: #7c3aed;
-  --color-pink-dark-2: #b11d5f;
-  --color-brown-dark-2: #a47252;
-  --color-black-dark-2: #111827;
   /* ansi colors used for actions console and console files */
   --color-ansi-black: #1d2328;
   --color-ansi-red: #cc4848;
@@ -100,10 +78,6 @@
   --color-ansi-bright-magenta: #d74397;
   --color-ansi-bright-cyan: #00b6ad;
   --color-ansi-bright-white: var(--color-text);
-  /* other colors */
-  --color-gold: #b1983b;
-  --color-white: #ffffff;
-  --color-pure-black: #000000;
   --color-error-border: #783030;
   --color-error-bg: #5f2525;
   --color-error-bg-active: #783030;
@@ -179,8 +153,6 @@
   --color-accent: var(--color-primary-light-1);
   --color-small-accent: #9a3412;
   --color-overlay-backdrop: #080808c0;
-  --color-selection-bg: var(--steel-100);
-  --color-selection-fg: var(--color-pure-black);
   /* pattern colors for image diff */
   --checkerboard-color-1: #474747;
   --checkerboard-color-2: #313131;
@@ -246,6 +218,8 @@
   --color-heatmap-background-6: color-mix(var(--color-primary), white 65%);
   --color-footer-border: var(--color-secondary);
   --color-footer-background: var(--steel-900);
+  --color-selection-background: var(--steel-100);
+  --color-selection-foreground: var(--color-black);
 }
 
 /* invert emojis that are hard to read otherwise */
