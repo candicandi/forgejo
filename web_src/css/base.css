@@ -901,7 +901,7 @@ img.ui.avatar,
 }
 
 overflow-menu {
-  border-bottom: 1px solid var(--color-page-nav-border) !important;
+  border-bottom: 1px solid var(--color-secondary-nav-border) !important;
   display: flex;
   overflow-inline: auto;
 }

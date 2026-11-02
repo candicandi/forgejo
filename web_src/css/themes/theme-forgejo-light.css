@@ -155,10 +155,10 @@
   accent-color: var(--color-accent);
   color-scheme: light;
 
-  --color-navbar-border: var(--color-secondary);
-  --color-navbar-background: var(--zinc-100);
-  --color-page-nav-border: var(--color-secondary);
-  --color-page-nav-background: #fff;
+  --color-primary-nav-border: var(--color-secondary);
+  --color-primary-nav-background: var(--zinc-100);
+  --color-secondary-nav-border: var(--color-secondary);
+  --color-secondary-nav-background: #fff;
   --color-page-background: #fff;
   --color-button-border: #0000001d;
   --color-button-background: var(--zinc-150);
@@ -206,8 +206,6 @@
   --color-heatmap-background-4: var(--color-primary);
   --color-heatmap-background-5: color-mix(var(--color-primary), black 20%);
   --color-heatmap-background-6: color-mix(var(--color-primary), black 40%);
-  --color-footer-border: var(--color-secondary);
-  --color-footer-background: var(--steel-900);
   --color-selection-background: var(--zinc-600);
   --color-selection-foreground: var(--color-white);
 }

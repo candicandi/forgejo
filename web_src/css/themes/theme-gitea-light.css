@@ -137,10 +137,10 @@
   accent-color: var(--color-accent);
   color-scheme: light;
 
-  --color-navbar-border: var(--color-secondary);
-  --color-navbar-background: #f6f7fa;
-  --color-page-nav-border: var(--color-secondary);
-  --color-page-nav-background: #f9fafb;
+  --color-primary-nav-border: var(--color-secondary);
+  --color-primary-nav-background: #f6f7fa;
+  --color-secondary-nav-border: var(--color-secondary);
+  --color-secondary-nav-background: #f9fafb;
   --color-page-background: #ffffff;
   --color-button-border: #0000171d;
   --color-button-background: #f8f9fb;
@@ -188,8 +188,6 @@
   --color-heatmap-background-4: var(--color-primary);
   --color-heatmap-background-5: color-mix(var(--color-primary), black 20%);
   --color-heatmap-background-6: color-mix(var(--color-primary), black 40%);
-  --color-footer-border: var(--color-secondary);
-  --color-footer-background: var(--color-navbar-background);
   --color-selection-background: var(--color-primary-light-1);
   --color-selection-foreground: var(--color-white);
 }
