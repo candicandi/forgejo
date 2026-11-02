@@ -828,21 +828,21 @@ export default {
 
 .action-view-right {
   flex: 1;
-  color: var(--color-console-fg-subtle);
+  color: var(--color-text-light);
   max-height: 100%;
   width: 70%;
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--color-console-border);
+  border: 1px solid var(--color-box-border);
   border-radius: var(--border-radius);
-  background: var(--color-console-bg);
+  background: var(--color-box-background);
   align-self: flex-start;
 }
 
 .action-view-right .job-summary {
   margin: 12px;
   padding: 16px;
-  border: 1px solid var(--color-console-border);
+  border: 1px solid var(--color-box-border);
   border-radius: var(--border-radius);
   background: var(--color-box-background);
   color: var(--color-text);
@@ -857,17 +857,17 @@ export default {
 .action-view-right .ui.button,
 .action-view-right .ui.button:focus {
   background: transparent;
-  color: var(--color-console-fg-subtle);
+  color: var(--color-text-light);
 }
 
 .action-view-right .ui.button:hover {
-  background: var(--color-console-hover-bg);
-  color: var(--color-console-fg);
+  background: var(--color-box-hover-background);
+  color: var(--color-text);
 }
 
 .action-view-right .ui.button:active {
-  background: var(--color-console-active-bg);
-  color: var(--color-console-fg);
+  background: var(--color-box-active-background);
+  color: var(--color-text);
 }
 
 /* end fomantic button overrides */
@@ -875,31 +875,31 @@ export default {
 /* begin fomantic dropdown menu overrides */
 
 .action-view-right .ui.dropdown.dark-dropdown .menu {
-  background: var(--color-console-menu-bg);
-  border-color: var(--color-console-menu-border);
+  background: var(--color-box-background);
+  border-color: var(--color-box-border);
 }
 
 .action-view-right .ui.dropdown.dark-dropdown .menu > .item {
-  color: var(--color-console-fg);
+  color: var(--color-text);
 }
 
 .action-view-right .ui.dropdown.dark-dropdown .menu > .item:hover {
-  color: var(--color-console-fg);
-  background: var(--color-console-hover-bg);
+  color: var(--color-text);
+  background: var(--color-box-highlight-background);
 }
 
 .action-view-right .ui.dropdown.dark-dropdown .menu > .item:active {
-  color: var(--color-console-fg);
-  background: var(--color-console-active-bg);
+  color: var(--color-text);
+  background: var(--color-box-active-background);
 }
 
 .action-view-right .ui.dropdown.dark-dropdown .menu > .divider {
-  border-block-start-color: var(--color-console-menu-border);
+  border-block-start-color: var(--color-box-border);
 }
 
 .action-view-right .ui.pointing.dropdown.dark-dropdown > .menu:not(.hidden)::after {
-  background: var(--color-console-menu-bg);
-  box-shadow: -1px -1px 0 0 var(--color-console-menu-border);
+  background: var(--color-box-background);
+  box-shadow: -1px -1px 0 0 var(--color-box-border);
 }
 
 /* end fomantic dropdown menu overrides */
@@ -912,7 +912,7 @@ export default {
   position: sticky;
   top: 0;
   z-index: 1; /* above .job-step-container */
-  background: var(--color-console-bg);
+  background: var(--color-box-header-background);
   border-radius: 3px;
 }
 
@@ -921,13 +921,13 @@ export default {
 }
 
 .job-info-header .job-info-header-title {
-  color: var(--color-console-fg);
+  color: var(--color-text);
   font-size: 16px;
   margin: 0;
 }
 
 .job-info-header .job-info-header-detail {
-  color: var(--color-console-fg-subtle);
+  color: var(--color-text-light);
   font-size: 12px;
   list-style: none;
   padding: 0;

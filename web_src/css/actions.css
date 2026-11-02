@@ -90,12 +90,8 @@
 }
 
 .runner-container pre {
-  color: var(--color-console-fg);
-  background-color: var(--color-console-bg);
-  border-color: var(--color-console-border);
-  border-width: 1px;
-  border-radius: 0.5rem;
-  border-style: dotted;
+  background-color: var(--color-markup-code-block);
+  border-radius: var(--border-radius);
   padding: 1rem;
 }
 

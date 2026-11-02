@@ -232,9 +232,9 @@ export default {
   cursor: pointer;
 }
 
-.job-step-summary.step-expandable:hover {
-  color: var(--color-console-fg);
-  background: var(--color-console-hover-bg);
+.job-step-summary.step-expandable:not(.selected):hover {
+  color: var(--color-text);
+  background: var(--color-box-highlight-background);
 }
 
 .job-step-summary .step-summary-msg {
@@ -246,8 +246,8 @@ export default {
 }
 
 .job-step-summary.selected {
-  color: var(--color-console-fg);
-  background-color: var(--color-console-active-bg);
+  color: var(--color-text);
+  background-color: var(--color-box-active-background);
   position: sticky;
   top: 60px;
 }
@@ -272,7 +272,7 @@ export default {
   white-space: break-spaces;
   margin-inline-start: 10px;
   overflow-wrap: anywhere;
-  color: var(--color-console-fg);
+  color: var(--color-text);
 }
 
 /* For log grouping, disable the default `::marker` from `<details><summary>...`; it appears in the wrong location to
@@ -295,7 +295,7 @@ details.log-msg summary span.log-msg::before {
 
 .job-log-line:hover,
 .job-log-line:target {
-  background-color: var(--color-console-hover-bg);
+  background-color: var(--color-box-highlight-background);
 }
 
 .job-log-line:target {

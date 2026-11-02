@@ -50,15 +50,6 @@
   --color-hover-foreground: var(--zinc-500);
   --color-hint-foreground: var(--zinc-600);
   --color-active-foreground: var(--zinc-700);
-  /* console colors - used for actions console and console files */
-  --color-console-fg: #eeeff2;
-  --color-console-fg-subtle: #959cab;
-  --color-console-bg: #1f212b;
-  --color-console-border: #383c47;
-  --color-console-hover-bg: #ffffff16;
-  --color-console-active-bg: #454a57;
-  --color-console-menu-bg: #383c47;
-  --color-console-menu-border: #5c6374;
   /* colors */
   --color-red: #dc2626;
   --color-orange: #ea580c;
@@ -117,7 +108,7 @@
   --color-ansi-blue: #3a8ac6;
   --color-ansi-magenta: #d22e8b;
   --color-ansi-cyan: #00918a;
-  --color-ansi-white: var(--color-console-fg-subtle);
+  --color-ansi-white: #959cab;
   --color-ansi-bright-black: #46494d;
   --color-ansi-bright-red: #d15a5a;
   --color-ansi-bright-green: #93b373;
@@ -125,7 +116,7 @@
   --color-ansi-bright-blue: #4e96cc;
   --color-ansi-bright-magenta: #d74397;
   --color-ansi-bright-cyan: #00b6ad;
-  --color-ansi-bright-white: var(--color-console-fg);
+  --color-ansi-bright-white: #eeeff2;
   /* other colors */
   --color-gold: #b1983b;
   --color-white: #ffffff;

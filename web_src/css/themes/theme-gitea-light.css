@@ -16,15 +16,6 @@
   --color-hover-foreground: #5b6269;
   --color-hint-foreground: #4b5259;
   --color-active-foreground: #2c333a;
-  /* console colors - used for actions console and console files */
-  --color-console-fg: #f8f8f9;
-  --color-console-fg-subtle: #bec4c8;
-  --color-console-bg: #171b1e;
-  --color-console-border: #2e353b;
-  --color-console-hover-bg: #292d31;
-  --color-console-active-bg: #2e353b;
-  --color-console-menu-bg: #252b30;
-  --color-console-menu-border: #424b51;
   /* named colors */
   --color-red: #db2828;
   --color-orange: #f2711c;
@@ -81,7 +72,7 @@
   --color-ansi-blue: #3a8ac6;
   --color-ansi-magenta: #d22e8b;
   --color-ansi-cyan: #00918a;
-  --color-ansi-white: var(--color-console-fg-subtle);
+  --color-ansi-white: #bec4c8;
   --color-ansi-bright-black: #46494d;
   --color-ansi-bright-red: #d15a5a;
   --color-ansi-bright-green: #93b373;
@@ -89,7 +80,7 @@
   --color-ansi-bright-blue: #4e96cc;
   --color-ansi-bright-magenta: #d74397;
   --color-ansi-bright-cyan: #00b6ad;
-  --color-ansi-bright-white: var(--color-console-fg);
+  --color-ansi-bright-white: #f8f8f9;
   /* other colors */
   --color-grey: #697077;
   --color-grey-light: #7c838a;

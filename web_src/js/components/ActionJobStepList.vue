@@ -97,7 +97,7 @@ export default {
 .job-step-container {
   max-height: 100%;
   border-radius: 0 0 var(--border-radius) var(--border-radius);
-  border-top: 1px solid var(--color-console-border);
+  border-top: 1px solid var(--color-box-border);
   z-index: 0;
 }
 
