@@ -218,63 +218,13 @@
   --color-heatmap-background-6: color-mix(var(--color-primary), white 65%);
   --color-selection-background: var(--steel-100);
   --color-selection-foreground: var(--color-black);
+  --filter-invert-emojis: invert(100%) hue-rotate(180deg);
 }
 
-/* invert emojis that are hard to read otherwise */
-.emoji[aria-label="check mark"],
-.emoji[aria-label="currency exchange"],
-.emoji[aria-label="TOP arrow"],
-.emoji[aria-label="END arrow"],
-.emoji[aria-label="ON! arrow"],
-.emoji[aria-label="SOON arrow"],
-.emoji[aria-label="heavy dollar sign"],
-.emoji[aria-label="copyright"],
-.emoji[aria-label="registered"],
-.emoji[aria-label="trade mark"],
-.emoji[aria-label="multiply"],
-.emoji[aria-label="plus"],
-.emoji[aria-label="minus"],
-.emoji[aria-label="divide"],
-.emoji[aria-label="curly loop"],
-.emoji[aria-label="double curly loop"],
-.emoji[aria-label="wavy dash"],
-.emoji[aria-label="paw prints"],
-.emoji[aria-label="musical note"],
-.emoji[aria-label="musical notes"] {
-  filter: invert(100%) hue-rotate(180deg);
-}
-i.grey.icon.icon.icon.icon {
-  color: var(--steel-350) !important;
-}
-.ui.secondary.vertical.menu {
-  border-radius: 0.28571429rem !important;
-  overflow: hidden;
-}
-.ui.basic.primary.button.item {
-  background-color: var(--color-active) !important;
-  color: var(--color-text) !important;
-  box-shadow: none !important;
-}
-.ui.labeled.icon.buttons > .button > .icon,
+#review-box .review-comments-counter,
 .ui.labeled.icon.button > .icon {
   background-color: var(--color-light) !important;
 }
-#review-box .review-comments-counter {
-  color: var(--color-white) !important;
-}
 .ui.yellow.label.pending-label {
   color: var(--color-warning-text) !important;
-}
-.ui.basic.red.button {
-  background-color: var(--color-red);
-  color: var(--color-white);
-}
-.ui.basic.red.button:hover,
-.ui.basic.red.button:focus {
-  background-color: var(--color-red-dark-1);
-  color: var(--color-white);
-}
-.ui.basic.red.button:active {
-  background-color: var(--color-red-dark-2);
-  color: var(--color-white);
 }
