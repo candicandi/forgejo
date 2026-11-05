@@ -247,10 +247,6 @@ h1.error-code {
   background-clip: text;
 }
 
-* {
-  caret-color: var(--color-caret);
-}
-
 ::file-selector-button {
   border: 1px solid var(--color-button-border);
   color: var(--color-text-light);
