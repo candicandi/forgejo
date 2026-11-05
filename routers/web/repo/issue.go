@@ -137,9 +137,9 @@ func MustAllowPulls(ctx *context.Context) {
 		return
 	}
 
-	// User can send pull request if owns a forked repository.
+	// Branch-based pull request possible if the user owns a forked repository.
 	if ctx.IsSigned && repo_model.HasForkedRepo(ctx, ctx.Doer.ID, ctx.Repo.Repository.ID) {
-		ctx.Repo.PullRequest.Allowed = true
+		ctx.Repo.PullRequest.BranchBasedAllowed = true
 		ctx.Repo.PullRequest.HeadInfoSubURL = url.PathEscape(ctx.Doer.Name) + ":" + util.PathEscapeSegments(ctx.Repo.BranchName)
 	}
 }

@@ -47,10 +47,10 @@ const OwnerProfileRepositoryName = ".profile"
 
 // PullRequest contains information to make a pull request
 type PullRequest struct {
-	BaseRepo       *repo_model.Repository
-	Allowed        bool
-	SameRepo       bool
-	HeadInfoSubURL string // [<user>:]<branch> url segment
+	BaseRepo           *repo_model.Repository
+	BranchBasedAllowed bool
+	SameRepo           bool
+	HeadInfoSubURL     string // [<user>:]<branch> url segment
 }
 
 // Repository contains information to operate a repository
@@ -789,14 +789,14 @@ func RepoAssignment(ctx *Context) context.CancelFunc {
 		canCompare = true
 		ctx.Data["BaseRepo"] = repo.BaseRepo
 		ctx.Repo.PullRequest.BaseRepo = repo.BaseRepo
-		ctx.Repo.PullRequest.Allowed = canPush
+		ctx.Repo.PullRequest.BranchBasedAllowed = canPush
 		ctx.Repo.PullRequest.HeadInfoSubURL = url.PathEscape(ctx.Repo.Owner.Name) + ":" + util.PathEscapeSegments(ctx.Repo.BranchName)
 	} else if repo.AllowsPulls(ctx) {
 		// Or, this is repository accepts pull requests between branches.
 		canCompare = true
 		ctx.Data["BaseRepo"] = repo
 		ctx.Repo.PullRequest.BaseRepo = repo
-		ctx.Repo.PullRequest.Allowed = canPush
+		ctx.Repo.PullRequest.BranchBasedAllowed = canPush
 		ctx.Repo.PullRequest.SameRepo = true
 		ctx.Repo.PullRequest.HeadInfoSubURL = util.PathEscapeSegments(ctx.Repo.BranchName)
 	}

@@ -604,6 +604,11 @@ func TestPullCreatePrFromForkToFork(t *testing.T) {
 		assert.True(t, exists, "The template has changed")
 		assert.Regexp(t, "^/user1/repo1/compare/.*$", defaultCompareLink)
 
+		// Agit PR button should be there as well
+		newAgitLink, exists := htmlDoc.doc.Find(".new-pr-button ~ .dropdown.button .item").Attr("href")
+		assert.True(t, exists, "The template has changed")
+		assert.Equal(t, "/user1/repo1/pulls/new", newAgitLink)
+
 		// The default compare page for the user1 fork should let us select a branch from our user30 fork
 		req = NewRequest(t, "GET", defaultCompareLink)
 		resp = sessionFork3.MakeRequest(t, req, http.StatusOK)
@@ -621,5 +626,20 @@ func TestPullCreatePrFromForkToFork(t *testing.T) {
 		// check the redirected URL
 		url := test.RedirectURL(resp)
 		assert.Regexp(t, "^/user1/repo1/pulls/[0-9]*$", url)
+	})
+}
+
+func TestPullAgitCreateButton(t *testing.T) {
+	onApplicationRun(t, func(t *testing.T, u *url.URL) {
+		session30 := loginUser(t, "user30")
+		// As user30 (without fork), go to the PR page of the base repository
+		req := NewRequest(t, "GET", path.Join("user2", "repo1", "pulls"))
+		resp := session30.MakeRequest(t, req, http.StatusOK)
+
+		// Check that the button to create Agit PRs is enabled
+		htmlDoc := NewHTMLParser(t, resp.Body)
+		newAgitLink, exists := htmlDoc.doc.Find(".new-pr-button").Attr("href")
+		assert.True(t, exists, "The template has changed")
+		assert.Equal(t, "/user2/repo1/pulls/new", newAgitLink)
 	})
 }

@@ -33,6 +33,7 @@ import {
   initRepoPullRequestReview,
   initArchivedLabelHandler,
 } from './features/repo-issue.js';
+import {initRepoPullAgit} from './features/repo-pull.ts';
 import {initRepoIssueSidebarList} from './features/repo-issue-sidebar-list.ts';
 import {initRepoEllipsisButton, initCommitStatuses, initCommitNotes} from './features/repo-commit.js';
 import {
@@ -175,6 +176,7 @@ onDomReady(() => {
   initRepoProject();
   initRepoPullRequestAllowMaintainerEdit();
   initRepoPullRequestReview();
+  initRepoPullAgit();
   initRepoRelease();
   initRepoReleaseNew();
   initRepoSettingGitHook();
