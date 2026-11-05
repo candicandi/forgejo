@@ -128,24 +128,13 @@
   --color-hover: #e4e4e4aa;
   --color-active: #e2e2e5;
   --color-menu: var(--zinc-100);
-  --color-markup-table-row: #ffffff06;
-  --color-markup-code-block: var(--zinc-150);
-  --color-markup-code-inline: var(--zinc-200);
-  --color-code-bg: var(--zinc-50);
   --color-shadow: #00000060;
   --color-expand-button: var(--zinc-200);
   --color-placeholder-text: var(--color-text-light-3);
   --color-caret: var(--color-text);
   /* should ideally be --color-text-dark, see #15651 */
-  --color-tooltip-text: #ffffff;
-  --color-tooltip-bg: #000000f0;
-  --color-nav-hover-bg: var(--zinc-300);
   --color-accent: var(--color-primary-light-1);
   --color-small-accent: #fed7aa;
-  --color-overlay-backdrop: #080808c0;
-  /* pattern colors for gradient */
-  --checkerboard-color-1: #ffffff;
-  --checkerboard-color-2: #e5e5e5;
   --color-indicator-offline: #52525b;
   --color-indicator-offline-20: #52525b33;
   --color-indicator-idle: #16a34a;
@@ -157,6 +146,7 @@
 
   --color-primary-nav-border: var(--color-secondary);
   --color-primary-nav-background: var(--zinc-100);
+  --color-primary-nav-hover-background: var(--zinc-300);
   --color-secondary-nav-border: var(--color-secondary);
   --color-secondary-nav-background: #fff;
   --color-page-background: #fff;
@@ -208,6 +198,14 @@
   --color-heatmap-background-6: color-mix(var(--color-primary), black 40%);
   --color-selection-background: var(--zinc-600);
   --color-selection-foreground: var(--color-white);
+  --color-checkerboard-1: #ffffff;
+  --color-checkerboard-2: #e5e5e5;
+  --color-tooltip-foreground: #ffffff;
+  --color-tooltip-background: #000000f0;
+  --color-table-row-highlight: #ffffff06;
+  --color-code-block-background: var(--zinc-150);
+  --color-code-inline-background: var(--zinc-200);
+  --color-backdrop-background: #080808c0;
 }
 
 .ui.labeled.icon.button > .icon {

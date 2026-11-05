@@ -28,7 +28,7 @@ dialog.modal {
 }
 
 dialog.modal::backdrop {
-  background-color: var(--color-overlay-backdrop);
+  background-color: var(--color-backdrop-background);
   will-change: opacity;
   opacity: 0;
   animation-name: fadein;

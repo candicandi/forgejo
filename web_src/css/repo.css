@@ -1528,14 +1528,6 @@ citation-information .tab:not(.active) {
   padding: 8px 12px;
 }
 
-.repository .diff-file-box .header {
-  background-color: var(--color-box-header-background);
-}
-
-.repository .diff-file-box .file-body.file-code {
-  background: var(--color-code-bg);
-}
-
 .repository .diff-file-box .file-body.file-code .lines-num {
   text-align: end;
   width: 1%;
@@ -2285,7 +2277,7 @@ details.commit-body-toggle > summary.ellipsis-button {
 }
 
 .comment-diff-data {
-  background: var(--color-code-bg);
+  background: var(--color-box-background);
   min-height: 12em;
   max-height: calc(100vh - 10.5rem);
   overflow-block: auto;
@@ -2449,7 +2441,7 @@ details.commit-body-toggle > summary.ellipsis-button {
 .webhook-info {
   padding: 7px 12px;
   margin: 10px 0;
-  background-color: var(--color-markup-code-block);
+  background-color: var(--color-code-block-background);
   border: 1px solid var(--color-secondary);
   border-radius: var(--border-radius);
   font-size: 13px;

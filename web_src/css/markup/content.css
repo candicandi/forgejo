@@ -260,7 +260,7 @@
 }
 
 .markup table tr:nth-child(2n) {
-  background-color: var(--color-markup-table-row);
+  background-color: var(--color-table-row-highlight);
 }
 
 .markup img,
@@ -393,7 +393,7 @@
   margin: 0;
   font-size: 85%;
   white-space: break-spaces;
-  background-color: var(--color-markup-code-inline);
+  background-color: var(--color-code-inline-background);
   border-radius: var(--border-radius);
 }
 
@@ -427,7 +427,7 @@
   padding: 16px;
   font-size: 85%;
   line-height: 1.45;
-  background-color: var(--color-markup-code-block);
+  background-color: var(--color-code-block-background);
   border-radius: var(--border-radius);
   overflow: auto;
 }

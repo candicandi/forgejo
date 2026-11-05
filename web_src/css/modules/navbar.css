@@ -32,7 +32,7 @@
 #navbar .dialog-dropdown > .opener:is(:hover, :focus),
 #navbar .dialog-dropdown:has(dialog:popover-open) > .opener,
 #navbar button.item:hover, #navbar button.item:focus {
-  background: var(--color-nav-hover-bg);
+  background: var(--color-primary-nav-hover-background);
 }
 
 #navbar .secondary.menu > .item > .svg,
@@ -135,7 +135,7 @@
 
 #navbar a.item:hover .notification_count,
 #navbar a.item:hover .header-stopwatch-dot {
-  border-color: var(--color-nav-hover-bg);
+  border-color: var(--color-primary-nav-hover-background);
 }
 
 #navbar a.item .notification_count,

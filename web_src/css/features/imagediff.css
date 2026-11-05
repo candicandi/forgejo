@@ -12,7 +12,7 @@
 }
 
 .image-diff-container img {
-  --gradient: conic-gradient(var(--checkerboard-color-1) 90deg, var(--checkerboard-color-2) 90deg 180deg, var(--checkerboard-color-1) 180deg 270deg, var(--checkerboard-color-2) 270deg);
+  --gradient: conic-gradient(var(--color-checkerboard-1) 90deg, var(--color-checkerboard-2) 90deg 180deg, var(--color-checkerboard-1) 180deg 270deg, var(--color-checkerboard-2) 270deg);
   background: var(--gradient);
   background-size: 20px 20px;
 }

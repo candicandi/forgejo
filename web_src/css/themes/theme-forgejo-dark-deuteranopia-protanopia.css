@@ -5,7 +5,6 @@
   --color-diff-added-word-background: #214d88;
   --color-diff-added-row-border: #214d88;
   --color-diff-added-row-background: #18184f;
-  --color-code-bg: #0d1117;
   --color-diff-changed-foreground: var(--color-thin-yellow);
   --color-diff-additions-foreground: var(--color-thin-blue);
   --color-diff-deletions-foreground: var(--color-thin-red);

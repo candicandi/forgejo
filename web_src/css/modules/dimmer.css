@@ -5,7 +5,7 @@ body:has(> .ui.active.dimmer) {
 .ui.dimmer {
   align-items: center;
   animation-fill-mode: both;
-  background: var(--color-overlay-backdrop);
+  background: var(--color-backdrop-background);
   display: none;
   flex-direction: column;
   height: 100%;

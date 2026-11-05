@@ -138,24 +138,13 @@
   --color-hover: var(--steel-600);
   --color-active: var(--steel-650);
   --color-menu: var(--steel-700);
-  --color-markup-table-row: #ffffff06;
-  --color-markup-code-block: var(--steel-800);
-  --color-markup-code-inline: var(--steel-850);
-  --color-code-bg: var(--steel-750);
   --color-shadow: #00000060;
   --color-expand-button: #3c404d;
   --color-placeholder-text: var(--color-text-light-3);
   --color-caret: var(--color-text);
   /* should ideally be --color-text-dark, see #15651 */
-  --color-tooltip-text: #ffffff;
-  --color-tooltip-bg: #000000f0;
-  --color-nav-hover-bg: var(--steel-600);
   --color-accent: var(--color-primary-light-1);
   --color-small-accent: #9a3412;
-  --color-overlay-backdrop: #080808c0;
-  /* pattern colors for image diff */
-  --checkerboard-color-1: #474747;
-  --checkerboard-color-2: #313131;
   --color-indicator-offline: #a1a1aa;
   --color-indicator-offline-20: #a1a1aa1a;
   --color-indicator-idle: #16a34a;
@@ -167,6 +156,7 @@
 
   --color-primary-nav-border: var(--color-secondary);
   --color-primary-nav-background: var(--steel-900);
+  --color-primary-nav-hover-background: var(--steel-600);
   --color-secondary-nav-border: var(--color-secondary);
   --color-secondary-nav-background: var(--steel-800);
   --color-page-background: var(--steel-800);
@@ -219,6 +209,14 @@
   --color-selection-background: var(--steel-100);
   --color-selection-foreground: var(--color-black);
   --filter-invert-emojis: invert(100%) hue-rotate(180deg);
+  --color-checkerboard-1: #474747;
+  --color-checkerboard-2: #313131;
+  --color-tooltip-foreground: #ffffff;
+  --color-tooltip-background: #000000f0;
+  --color-table-row-highlight: #ffffff06;
+  --color-code-block-background: var(--steel-800);
+  --color-code-inline-background: var(--steel-850);
+  --color-backdrop-background: #080808c0;
 }
 
 #review-box .review-comments-counter,

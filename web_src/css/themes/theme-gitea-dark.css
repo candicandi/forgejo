@@ -111,23 +111,12 @@
   --color-hover: #e8e8ff19;
   --color-active: #393b43;
   --color-menu: #151a1e;
-  --color-markup-table-row: #e8e8ff0f;
-  --color-markup-code-block: #e8e8ff12;
-  --color-markup-code-inline: #e8e8ff28;
-  --color-code-bg: #14171a;
   --color-shadow: #00001758;
   --color-expand-button: #2b353e;
   --color-placeholder-text: var(--color-text-light-3);
   --color-caret: var(--color-text); /* should ideally be --color-text-dark, see #15651 */
-  --color-tooltip-text: #fafafb;
-  --color-tooltip-bg: #000017f0;
-  --color-nav-hover-bg: #2e353b;
   --color-accent: var(--color-primary-light-1);
   --color-small-accent: #193450;
-  --color-overlay-backdrop: #080808c0;
-  /* pattern colors for image diff */
-  --checkerboard-color-1: #313131;
-  --checkerboard-color-2: #212121;
   --color-indicator-offline: #a1a1aa;
   --color-indicator-offline-20: #a1a1aa1a;
   --color-indicator-idle: #16a34a;
@@ -139,6 +128,7 @@
 
   --color-primary-nav-border: var(--color-secondary);
   --color-primary-nav-background: #16191c;
+  --color-primary-nav-hover-background: #2e353b;
   --color-secondary-nav-border: var(--color-secondary);
   --color-secondary-nav-background: #181c20;
   --color-page-background: #1c1f25;
@@ -191,4 +181,12 @@
   --color-selection-background: var(--color-primary-light-1);
   --color-selection-foreground: var(--color-white);
   --filter-invert-emojis: invert(100%) hue-rotate(180deg);
+  --color-checkerboard-1: #313131;
+  --color-checkerboard-2: #212121;
+  --color-tooltip-foreground: #fafafb;
+  --color-tooltip-background: #000017f0;
+  --color-table-row-highlight: #e8e8ff0f;
+  --color-code-block-background: #e8e8ff12;
+  --color-code-inline-background: #e8e8ff28;
+  --color-backdrop-background: #080808c0;
 }

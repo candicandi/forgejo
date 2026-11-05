@@ -111,23 +111,12 @@
   --color-hover: #00001708;
   --color-active: #ebebed;
   --color-menu: #f8f9fb;
-  --color-markup-table-row: #0030600a;
-  --color-markup-code-block: #00306010;
-  --color-markup-code-inline: #00306012;
-  --color-code-bg: #fafdff;
   --color-shadow: #00001726;
   --color-expand-button: #cfe8fa;
   --color-placeholder-text: var(--color-text-light-3);
   --color-caret: var(--color-text-dark);
-  --color-tooltip-text: #fbfdff;
-  --color-tooltip-bg: #000017f0;
-  --color-nav-hover-bg: #dee5ec;
   --color-accent: var(--color-primary-light-1);
   --color-small-accent: #d9e6f3;
-  --color-overlay-backdrop: #080808c0;
-  /* pattern colors for gradient */
-  --checkerboard-color-1: #ffffff;
-  --checkerboard-color-2: #e5e5e5;
   --color-indicator-offline: #52525b;
   --color-indicator-offline-20: #52525b1a;
   --color-indicator-idle: #16a34a;
@@ -139,6 +128,7 @@
 
   --color-primary-nav-border: var(--color-secondary);
   --color-primary-nav-background: #f6f7fa;
+  --color-primary-nav-hover-background: #dee5ec;
   --color-secondary-nav-border: var(--color-secondary);
   --color-secondary-nav-background: #f9fafb;
   --color-page-background: #ffffff;
@@ -190,4 +180,12 @@
   --color-heatmap-background-6: color-mix(var(--color-primary), black 40%);
   --color-selection-background: var(--color-primary-light-1);
   --color-selection-foreground: var(--color-white);
+  --color-checkerboard-1: #ffffff;
+  --color-checkerboard-2: #e5e5e5;
+  --color-tooltip-foreground: #fbfdff;
+  --color-tooltip-background: #000017f0;
+  --color-table-row-highlight: #0030600a;
+  --color-code-block-background: #00306010;
+  --color-code-inline-background: #00306012;
+  --color-backdrop-background: #080808c0;
 }

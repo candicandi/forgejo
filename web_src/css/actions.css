@@ -90,7 +90,7 @@
 }
 
 .runner-container pre {
-  background-color: var(--color-markup-code-block);
+  background-color: var(--color-code-block-background);
   border-radius: var(--border-radius);
   padding: 1rem;
 }

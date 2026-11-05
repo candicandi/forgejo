@@ -65,7 +65,7 @@ export async function createCodemirror(
     {
       '&': {
         color: 'var(--color-text)',
-        backgroundColor: 'var(--color-code-bg)',
+        backgroundColor: 'var(--color-box-background)',
         maxHeight: '90vh',
       },
       '.cm-content, .cm-gutter': {
@@ -94,7 +94,7 @@ export async function createCodemirror(
         backgroundColor: '#6699ff0b',
       },
       '.cm-gutters': {
-        backgroundColor: 'var(--color-code-bg)',
+        backgroundColor: 'var(--color-box-background)',
         color: 'var(--color-hover-foreground)',
       },
       '.cm-line ::selection, .cm-line::selection': {
