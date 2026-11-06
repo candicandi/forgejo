@@ -104,7 +104,7 @@
   --color-text-light: #bdc3c7;
   --color-text-light-1: #a8afb5;
   --color-text-light-2: #929ba2;
-  --color-text-light-3: #7c8790;
+  --color-text-muted: #7c8790;
   --color-timeline: #353c42;
   --color-light: #00001728;
   --color-light-mimic-enabled: rgba(0, 0, 0, calc(40 / 255 * 222 / 255 / var(--opacity-disabled)));
@@ -113,7 +113,6 @@
   --color-menu: #151a1e;
   --color-shadow: #00001758;
   --color-expand-button: #2b353e;
-  --color-placeholder-text: var(--color-text-light-3);
   --color-accent: var(--color-primary-light-1);
   --color-small-accent: #193450;
   --color-indicator-offline: #a1a1aa;

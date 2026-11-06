@@ -269,7 +269,7 @@ absolute-date::part(absolute-date)::selection {
 ::placeholder,
 .ui.dropdown:not(.button) > .default.text,
 .ui.default.dropdown:not(.button) > .text {
-  color: var(--color-placeholder-text) !important;
+  color: var(--color-text-muted) !important;
   opacity: 1 !important;
 }
 
@@ -420,7 +420,7 @@ a.label,
 }
 
 .ui.ui.menu .item.disabled {
-  color: var(--color-text-light-3);
+  color: var(--color-text-muted);
 }
 
 .ui.menu .item::before, .ui.vertical.menu .item::before {
@@ -710,7 +710,7 @@ img.ui.avatar,
 }
 
 .text.light-3 {
-  color: var(--color-text-light-3) !important;
+  color: var(--color-text-muted) !important;
 }
 
 .text.light.grey {

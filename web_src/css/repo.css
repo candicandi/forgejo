@@ -2354,7 +2354,7 @@ details.commit-body-toggle > summary.ellipsis-button {
 }
 
 .issue-keyword {
-  border-bottom: 1px dotted var(--color-text-light-3) !important;
+  border-bottom: 1px dotted var(--color-text-muted) !important;
 }
 
 .issue-keyword:hover {

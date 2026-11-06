@@ -305,7 +305,7 @@ details.log-msg summary span.log-msg::before {
 /* class names 'log-time-seconds' and 'log-time-stamp' are used in the method toggleTimeDisplay */
 .job-log-line .line-num, .log-time-seconds {
   width: 48px;
-  color: var(--color-text-light-3);
+  color: var(--color-text-muted);
   text-align: end;
   user-select: none;
 }
@@ -321,7 +321,7 @@ details.log-msg summary span.log-msg::before {
 
 .job-log-line .log-time,
 .log-time-stamp {
-  color: var(--color-text-light-3);
+  color: var(--color-text-muted);
   margin-inline-start: 10px;
   white-space: nowrap;
 }

@@ -86,7 +86,7 @@
 }
 
 #git-graph-container li .time {
-  color: var(--color-text-light-3);
+  color: var(--color-text-muted);
 }
 
 #git-graph-container li a:not(.ui):hover {

@@ -87,7 +87,7 @@ a, a:hover {
 }
 
 .item-file.viewed {
-  color: var(--color-text-light-3);
+  color: var(--color-text-muted);
 }
 
 .item-file,

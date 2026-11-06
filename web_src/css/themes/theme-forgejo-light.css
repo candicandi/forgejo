@@ -121,7 +121,7 @@
   --color-text-light: var(--zinc-700);
   --color-text-light-1: var(--zinc-650);
   --color-text-light-2: var(--zinc-600);
-  --color-text-light-3: var(--zinc-550);
+  --color-text-muted: var(--zinc-550);
   --color-timeline: var(--zinc-200);
   --color-light: #ffffffcc;
   --color-light-mimic-enabled: rgba(0, 0, 0, calc(6 / 255 * 222 / 255 / var(--opacity-disabled)));
@@ -130,7 +130,6 @@
   --color-menu: var(--zinc-100);
   --color-shadow: #00000060;
   --color-expand-button: var(--zinc-200);
-  --color-placeholder-text: var(--color-text-light-3);
   --color-accent: var(--color-primary-light-1);
   --color-small-accent: #fed7aa;
   --color-indicator-offline: #52525b;
