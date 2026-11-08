@@ -337,6 +337,8 @@ func TestPullForcePushRef(t *testing.T) {
 		firstCommit := forcePushRefFirstCommit
 		amendCommit := forcePushRefAmendCommit
 
+		baseCommitID := revParse(t, baseRepo.RepoPath(), baseRepo.DefaultBranch)
+
 		testCases := []struct {
 			name                   string
 			inputKeepForcePushRefs bool
@@ -440,6 +442,12 @@ func TestPullForcePushRef(t *testing.T) {
 				forcePushComment := forcePushRefGetSingleComment(t, pr)
 				assert.Equal(t, firstCommitID, forcePushComment.OldCommit)
 				assert.Equal(t, secondCommitID, forcePushComment.NewCommit)
+
+				// Incidental to TestPullForcePushRef, when a force push occurs the `git merge-base` for the commits is
+				// recorded in the comment.  As we're testing all the necessary cases (inline repo, fork repo, AGit PR)
+				// + force-push here already, we confirm that the merge base is recorded:
+				assert.Equal(t, baseCommitID, forcePushComment.OldCommitMergeBase)
+				assert.Equal(t, baseCommitID, forcePushComment.NewCommitMergeBase)
 
 				if tc.outcomeRefsPresent {
 					// firstCommitID is probably an orphan in the base repo, except that w/
@@ -653,4 +661,68 @@ func forcePushRefGetSingleComment(t *testing.T, pr *issues_model.PullRequest) *i
 		require.NotNil(t, forcePushComment, "must have one comment flagged as a force push")
 	}, 30*time.Second, 200*time.Millisecond)
 	return forcePushComment
+}
+
+// TestPullForcePushInvalidMergeBase verifies that a force push to an open PR, which no longer has a valid merge-base
+// relative to the PR's base branch, does not cause errors, and still generates a force push comment.
+func TestPullForcePushInvalidMergeBase(t *testing.T) {
+	onApplicationRun(t, func(t *testing.T, u *url.URL) {
+		user2 := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
+		session := loginUser(t, user2.Name)
+
+		baseRepo := forgery.CreateRepository(t, user2, &forgery.CreateRepositoryOptions{
+			Files: forgery.MapFS{
+				"FUNFACT": forgery.MapFile("Smithy was the runner up to be Forgejo's name"),
+			},
+		})
+		forgery.EnableRepoUnits(t, baseRepo, unit.TypePullRequests)
+
+		baseCommitID := forcePushRefRevParse(t, baseRepo.RepoPath(), baseRepo.DefaultBranch)
+		repoName := baseRepo.FullName()
+
+		// Local clone with a working directory:
+		clonePath := forcePushRefClone(t, fmt.Sprintf("%s%s.git", u.String(), repoName), "user2")
+		branch := "my-branch"
+		require.NoError(t, git.NewCommand(t.Context(), "checkout", "-b").AddDynamicArguments(branch).Run(&git.RunOpts{Dir: clonePath}))
+
+		// Create first commit in PR:
+		firstCommitID := forcePushRefFirstCommit(t, clonePath)
+		t.Logf("firstCommitID = %s", firstCommitID)
+
+		// Create PR:
+		require.NoError(t, git.NewCommand(t.Context(), "push", "origin").AddDynamicArguments(branch).Run(&git.RunOpts{Dir: clonePath}))
+		resp := session.MakeRequest(t, NewRequestWithValues(t, "POST", fmt.Sprintf("%s/compare/main...%s:%s", baseRepo.FullName(), repoName, branch), map[string]string{
+			"title": "pull request",
+		}), http.StatusOK)
+		jsonBody := make(map[string]string)
+		require.NoError(t, json.NewDecoder(resp.Body).Decode(&jsonBody)) // {"redirect":"/user2/repo-TestPullForcePushRef-a16d140/pulls/2"}
+		prIndex, err := strconv.Atoi(strings.Split(jsonBody["redirect"], "/")[4])
+		require.NoError(t, err)
+		pr := unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{Index: int64(prIndex), BaseRepoID: baseRepo.ID})
+
+		// We're going to reset the branch to a new commit with no relation to the base commit, so that `git merge-base`
+		// would fail.
+		require.NoError(t, git.NewCommand(t.Context(), "checkout", "main").Run(&git.RunOpts{Dir: clonePath}))
+		require.NoError(t, git.NewCommand(t.Context(), "branch", "-D").AddDynamicArguments(branch).Run(&git.RunOpts{Dir: clonePath}))
+		require.NoError(t, git.NewCommand(t.Context(), "checkout", "--orphan").AddDynamicArguments(branch).Run(&git.RunOpts{Dir: clonePath}))
+		secondCommitID := forcePushRefFirstCommit(t, clonePath)
+		t.Logf("secondCommitID = %s", secondCommitID)
+		require.NoError(t, git.NewCommand(t.Context(), "push", "--force", "origin").AddDynamicArguments(branch).Run(&git.RunOpts{Dir: clonePath}))
+
+		// Find the internal PR comment marked IsForcePush created from the force push:
+		forcePushComment := forcePushRefGetSingleComment(t, pr)
+		assert.Equal(t, firstCommitID, forcePushComment.OldCommit)
+		assert.Equal(t, secondCommitID, forcePushComment.NewCommit)
+
+		// When a force push occurs the `git merge-base` for the commits is recorded in the comment.  The new commit
+		// won't have a merge base because it has no relation to the base branch, so should be omitted.
+		assert.Equal(t, baseCommitID, forcePushComment.OldCommitMergeBase)
+		assert.Empty(t, forcePushComment.NewCommitMergeBase)
+
+		// Verify the existence of the force push refs in the base repo:
+		oldRefRevParse := forcePushRefRevParse(t, baseRepo.RepoPath(), forcePushComment.ForcePushOldCommitGitRefName())
+		assert.Equal(t, firstCommitID, oldRefRevParse)
+		newRefRevParse := forcePushRefRevParse(t, baseRepo.RepoPath(), forcePushComment.ForcePushNewCommitGitRefName())
+		assert.Equal(t, secondCommitID, newRefRevParse)
+	})
 }
