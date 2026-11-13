@@ -19,7 +19,7 @@ import (
 
 	auth_model "forgejo.org/models/auth"
 	"forgejo.org/models/db"
-	"forgejo.org/models/organization"
+	org_model "forgejo.org/models/organization"
 	repo_model "forgejo.org/models/repo"
 	unit_model "forgejo.org/models/unit"
 	"forgejo.org/models/unittest"
@@ -1443,7 +1443,7 @@ func TestRepoFindFilesRequiresCodeRead(t *testing.T) {
 
 	// user15 is a member of the team test_team (id=7), which has only write-issue access in the org org3.  This team
 	// has limited access to repos, so we need to add a private repo to its access list:
-	unittest.AssertSuccessfulInsert(t, &organization.TeamRepo{OrgID: 3, TeamID: 7, RepoID: 3})
+	unittest.AssertSuccessfulInsert(t, &org_model.TeamRepo{OrgID: 3, TeamID: 7, RepoID: 3})
 	session := loginUser(t, "user15")
 
 	// Verify that we can access the private repo's issues page, as the team has issue access:
@@ -1452,4 +1452,22 @@ func TestRepoFindFilesRequiresCodeRead(t *testing.T) {
 	// Verify that we can't access /find and the related /tree-list endpoints because the team doesn't have code access:
 	session.MakeRequest(t, NewRequest(t, "GET", "/org3/repo3/find/branch/master"), http.StatusNotFound)
 	session.MakeRequest(t, NewRequest(t, "GET", "/org3/repo3/tree-list/branch/master"), http.StatusNotFound)
+}
+
+func TestRepoWithOrgInvite(t *testing.T) {
+	defer tests.PrepareTestEnv(t)()
+
+	user2 := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
+	user10 := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 10})
+	ownersTeam := unittest.AssertExistsAndLoadBean(t, &org_model.Team{ID: 1})
+
+	// create an invitation for user10 to org3
+	invite, err := org_model.CreateTeamInviteForUser(t.Context(), user2, user10, ownersTeam)
+	require.NoError(t, err)
+
+	session := loginUser(t, "user10")
+	doc := NewHTMLParser(t, session.MakeRequest(t, NewRequest(t, "GET", "/org3/repo21"), http.StatusOK).Body)
+
+	// the invitation is advertised on the org page
+	doc.AssertElement(t, fmt.Sprintf("a[href^='/org/invite/%s']", invite.Token), true)
 }
