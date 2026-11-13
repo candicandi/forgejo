@@ -24,5 +24,8 @@ func addReleaseNotification(x *xorm.Engine) error {
 	}
 
 	_, err := x.SyncWithOptions(xorm.SyncOptions{IgnoreDropIndices: true}, new(Notification))
-	return fmt.Errorf("SyncWithOptions: %w", err)
+	if err != nil {
+		return fmt.Errorf("SyncWithOptions: %w", err)
+	}
+	return nil
 }
