@@ -139,8 +139,8 @@
 }
 
 #git-graph-container.monochrome #rel-container .flow-group {
-  stroke: var(--color-normal-foreground);
-  fill: var(--color-normal-foreground);
+  stroke: var(--color-border-dim);
+  fill: var(--color-border);
 }
 
 #git-graph-container.monochrome #rel-container .flow-group.highlight {

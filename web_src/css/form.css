@@ -280,7 +280,7 @@ input:-webkit-autofill:active,
 }
 
 .form .help {
-  color: var(--color-hint-foreground);
+  color: var(--color-text-dim);
   padding-bottom: 0.6em;
   display: inline-block;
 }

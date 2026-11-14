@@ -510,7 +510,7 @@ ul li:not(:last-child) {
 }
 
 .repo-list-link .svg {
-  color: var(--color-text-light-2);
+  color: var(--color-text-dim);
 }
 
 .repo-list-icon {

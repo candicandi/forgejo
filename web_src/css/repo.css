@@ -279,7 +279,7 @@ td .commit-summary {
 .repository.file.list #repo-files-table tbody .svg.octicon-file,
 .repository.file.list #repo-files-table tbody .svg.octicon-file-symlink-file,
 .repository.file.list #repo-files-table tbody .svg.octicon-file-directory-symlink {
-  color: var(--color-hover-foreground);
+  color: var(--color-text-muted);
 }
 
 .repository.file.list #repo-files-table td:not(.repo-files-table-latest-commit-cell) {
@@ -312,7 +312,7 @@ td .commit-summary {
 }
 
 .repository.file.list #repo-files-table td.message {
-  color: var(--color-text-light-1);
+  color: var(--color-text-subtle);
   width: 66%;
 }
 
@@ -335,7 +335,7 @@ td .commit-summary {
 }
 
 .repository.file.list #repo-files-table td.age {
-  color: var(--color-text-light-1);
+  color: var(--color-text-subtle);
 }
 
 .repository.file.list #repo-files-table td .truncate {
@@ -700,7 +700,7 @@ citation-information .tab:not(.active) {
 }
 
 .repository.view.issue .issue-title .index {
-  color: var(--color-text-light-2);
+  color: var(--color-text-dim);
 }
 
 .repository.view.issue .issue-title .label {
@@ -1026,7 +1026,7 @@ citation-information .tab:not(.active) {
 }
 
 .repository.view.issue .comment-list .comment .no-content {
-  color: var(--color-text-light-2);
+  color: var(--color-text-dim);
   font-style: italic;
 }
 
@@ -1270,7 +1270,7 @@ citation-information .tab:not(.active) {
 }
 
 .repository.compare.pull .title .issue-title .index {
-  color: var(--color-text-light-2);
+  color: var(--color-text-dim);
 }
 
 .repository.branches .commit-divergence .bar-group {
@@ -1282,7 +1282,7 @@ citation-information .tab:not(.active) {
 }
 
 .repository.branches .commit-divergence .bar-group:last-child {
-  border-inline-start: 1px solid var(--color-hover-foreground);
+  border-inline-start: 1px solid var(--color-border);
 }
 
 .repository.branches .commit-divergence .count {
@@ -1300,7 +1300,7 @@ citation-information .tab:not(.active) {
 .repository.branches .commit-divergence .bar {
   height: 4px;
   position: absolute;
-  background-color: var(--color-normal-foreground);
+  background-color: var(--color-border-dim);
 }
 
 .repository.branches .commit-divergence .bar.bar-behind {
@@ -1405,7 +1405,7 @@ citation-information .tab:not(.active) {
   min-width: 50px;
   font-family: monospace;
   line-height: 20px;
-  color: var(--color-text-light-1);
+  color: var(--color-text-dim);
   white-space: nowrap;
   vertical-align: top;
   cursor: pointer;
@@ -2717,7 +2717,7 @@ details.commit-body-toggle > summary.ellipsis-button {
 }
 
 .search-fullname {
-  color: var(--color-text-light-2);
+  color: var(--color-text-dim);
 }
 
 #issue-pins {

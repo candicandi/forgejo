@@ -95,7 +95,7 @@
 .page-content.organization.members .list {
   display: grid;
   grid-template-columns: minmax(min-content, auto) 1fr fit-content(100%) fit-content(100%);
-  color: var(--color-text-light-2);
+  color: var(--color-text-dim);
 
   .divider {
     grid-column: 1 / -1;

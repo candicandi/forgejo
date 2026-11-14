@@ -13,20 +13,20 @@
   height: 100%;
   width: 40px;
   background: none;
-  color: var(--color-normal-foreground);
+  color: var(--color-text-muted);
 
   @media (any-hover: none) {
     opacity: 1;
   }
 
   &.active {
-    color: var(--color-active-foreground);
+    color: var(--color-text);
   }
 
   &:is(:hover, :focus-visible),
   &.selected {
     background: var(--color-secondary);
-    color: var(--color-hover-foreground);
+    color: var(--color-text-dim);
   }
 }
 

@@ -128,7 +128,7 @@ text-expander .suggestions li:hover {
 text-expander .suggestions .fullname {
   font-weight: var(--font-weight-normal);
   margin-inline-start: 4px;
-  color: var(--color-text-light-1);
+  color: var(--color-text-dim);
 }
 
 text-expander .suggestions li[aria-selected="true"],

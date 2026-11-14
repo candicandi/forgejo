@@ -35,7 +35,7 @@
   margin: 0;
   font-size: 1rem;
   line-height: 1.2;
-  color: var(--color-text-light-1);
+  color: var(--color-text-subtle);
 }
 
 .ui.header > i.icon {

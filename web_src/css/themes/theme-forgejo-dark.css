@@ -29,10 +29,6 @@
   --color-primary-hover: var(--color-primary-light-1);
   --color-primary-active: #ea580c;
   --color-secondary: var(--steel-700);
-  --color-normal-foreground: var(--steel-350); /* Possibly reuse. */
-  --color-hover-foreground: var(--steel-250);  /* Rename to muted? */
-  --color-hint-foreground: var(--steel-200);
-  --color-active-foreground: var(--steel-100); /* Rename to intense? */
   /* colors */
   --color-red: #b91c1c;
   --color-orange: #ea580c;
@@ -129,9 +125,6 @@
   --color-text-dark: #fff;
   --color-text: var(--steel-100);
   --color-text-light: var(--steel-150);
-  --color-text-light-1: var(--steel-150);
-  --color-text-light-2: var(--steel-200);
-  --color-text-light-3: var(--steel-200);
   --color-timeline: var(--steel-650);
   --color-light: #00000028;
   --color-light-mimic-enabled: rgba(0, 0, 0, calc(40 / 255 * 222 / 255 / var(--opacity-disabled)));
@@ -214,6 +207,11 @@
   --color-code-block-background: var(--steel-800);
   --color-code-inline-background: var(--steel-850);
   --color-backdrop-background: #080808c0;
+  --color-border: var(--steel-350);
+  --color-border-dim: var(--steel-550);
+  --color-text-subtle: var(--color-text-light);
+  --color-text-dim: var(--steel-250);
+  --color-text-muted: var(--steel-300);
 }
 
 #review-box .review-comments-counter,

@@ -55,7 +55,7 @@
   position: absolute;
   inset-inline-end: 0;
   display: block;
-  border-inline-start: 2px solid var(--color-active-foreground);
+  border-inline-start: 2px solid var(--color-text);
   height: 100%;
   overflow: hidden;
 }
@@ -73,7 +73,7 @@
 }
 
 .image-diff-container .diff-swipe .swipe-frame .swipe-bar .handle {
-  background: var(--color-active-foreground);
+  background: var(--color-text);
   inset-inline-start: -5px;
   height: 12px;
   width: 12px;

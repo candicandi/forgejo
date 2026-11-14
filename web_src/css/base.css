@@ -218,7 +218,7 @@ details summary > * {
 }
 
 progress {
-  background: var(--color-input-hover-background);
+  background: var(--color-border-dim);
   border-radius: var(--border-radius);
   border: none;
   overflow: hidden;
@@ -354,7 +354,7 @@ a.label,
 }
 
 .ui.search > .results .result .description {
-  color: var(--color-text-light-2);
+  color: var(--color-text-dim);
 }
 
 .ui.search > .results .result .image {
@@ -429,13 +429,13 @@ a.label,
 
 /* sub menu of vertical menu */
 .ui.vertical.menu .item .menu .item {
-  color: var(--color-text-light-2);
+  color: var(--color-text-dim);
   text-indent: 16px;
 }
 
 .ui.vertical.menu .item .menu .item:hover,
 .ui.vertical.menu .item .menu a.item:hover {
-  color: var(--color-text-light-1);
+  color: var(--color-text-subtle);
 }
 
 .ui.vertical.menu .item .menu .active.item {
@@ -444,7 +444,7 @@ a.label,
 
 /* slightly more contrast for filters on issue list */
 .ui.ui.menu .dropdown.item.disabled {
-  color: var(--color-text-light-2);
+  color: var(--color-text-dim);
 }
 
 .ui.dropdown .menu {
@@ -509,7 +509,7 @@ a.label,
 }
 
 .ui.dropdown .menu > .message:not(.ui) {
-  color: var(--color-text-light-2);
+  color: var(--color-text-dim);
 }
 
 /* extend fomantic style '.ui.dropdown > .text > img' to include svg.img */
@@ -520,7 +520,7 @@ a.label,
 
 .ui.dropdown > .text > .description,
 .ui.dropdown .menu > .item > .description {
-  color: var(--color-text-light-2);
+  color: var(--color-text-dim);
 }
 
 /* replace item margin on secondary menu items with gap and remove both the
@@ -614,7 +614,7 @@ a.label,
 }
 
 .ui.comments .comment .metadata {
-  color: var(--color-text-light-2);
+  color: var(--color-text-dim);
 }
 
 .ui.comments .comment .actions a {
@@ -702,11 +702,11 @@ img.ui.avatar,
 }
 
 .text.light {
-  color: var(--color-text-light) !important;
+  color: var(--color-text-subtle) !important;
 }
 
 .text.light-2 {
-  color: var(--color-text-light-2) !important;
+  color: var(--color-text-dim) !important;
 }
 
 .text.light-3 {
@@ -829,7 +829,7 @@ img.ui.avatar,
 }
 
 .ui .migrate {
-  color: var(--color-text-light-2) !important;
+  color: var(--color-text-dim) !important;
 }
 
 .ui .migrate a {
@@ -964,7 +964,7 @@ overflow-menu .ui.label {
 .lines-num {
   padding: 0 8px;
   text-align: end !important;
-  color: var(--color-text-light-2);
+  color: var(--color-text-dim);
   width: 1%;
   font-family: var(--fonts-monospace);
 }
@@ -1028,7 +1028,7 @@ overflow-menu .ui.label {
 
 .lines-commit {
   vertical-align: top;
-  color: var(--color-text-light-1);
+  color: var(--color-text-subtle);
   padding: 0 !important;
   width: 1%;
 }
@@ -1090,7 +1090,7 @@ overflow-menu .ui.label {
 
 .rss-icon {
   display: inline-flex;
-  color: var(--color-text-light-1);
+  color: var(--color-text-subtle);
 }
 
 table th[data-sortt-asc]:hover,
@@ -1186,7 +1186,7 @@ table th[data-sortt-desc] .svg {
 .ui.tabular.menu .item,
 .ui.secondary.pointing.menu .item {
   padding: 11px 12px !important;
-  color: var(--color-text-light-2);
+  color: var(--color-text-dim);
 }
 
 .ui.tabular.menu .item:hover,

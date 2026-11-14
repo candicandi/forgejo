@@ -29,10 +29,6 @@
   --color-primary-hover: var(--color-primary-active-foreground);
   --color-primary-active: #7c2d12;
   --color-secondary: var(--zinc-200);
-  --color-normal-foreground: var(--zinc-400);
-  --color-hover-foreground: var(--zinc-500);
-  --color-hint-foreground: var(--zinc-600);
-  --color-active-foreground: var(--zinc-700);
   /* colors */
   --color-red: #dc2626;
   --color-orange: #ea580c;
@@ -119,9 +115,6 @@
   --color-text-dark: #000;
   --color-text: var(--zinc-900);
   --color-text-light: var(--zinc-700);
-  --color-text-light-1: var(--zinc-650);
-  --color-text-light-2: var(--zinc-600);
-  --color-text-muted: var(--zinc-550);
   --color-timeline: var(--zinc-200);
   --color-light: #ffffffcc;
   --color-light-mimic-enabled: rgba(0, 0, 0, calc(6 / 255 * 222 / 255 / var(--opacity-disabled)));
@@ -203,6 +196,11 @@
   --color-code-block-background: var(--zinc-150);
   --color-code-inline-background: var(--zinc-200);
   --color-backdrop-background: #080808c0;
+  --color-border: var(--zinc-400);
+  --color-border-dim: var(--zinc-300);
+  --color-text-subtle: var(--color-text-light);
+  --color-text-dim: var(--zinc-650);
+  --color-text-muted: var(--zinc-600);
 }
 
 .ui.labeled.icon.button > .icon {

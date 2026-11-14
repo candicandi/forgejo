@@ -74,7 +74,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: .25rem;
-  color: var(--color-text-light-2);
+  color: var(--color-text-dim);
   overflow-wrap: anywhere;
 }
 

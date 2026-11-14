@@ -75,5 +75,5 @@
 }
 
 .dashboard .help {
-  color: var(--color-hint-foreground);
+  color: var(--color-text-dim);
 }

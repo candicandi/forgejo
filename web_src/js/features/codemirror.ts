@@ -95,7 +95,7 @@ export async function createCodemirror(
       },
       '.cm-gutters': {
         backgroundColor: 'var(--color-box-background)',
-        color: 'var(--color-hover-foreground)',
+        color: 'var(--color-text-muted)',
       },
       '.cm-line ::selection, .cm-line::selection': {
         color: 'inherit !important',

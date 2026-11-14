@@ -12,10 +12,6 @@
   --color-primary-hover: var(--color-primary-light-1);
   --color-primary-active: #31699f;
   --color-secondary: #3b444a;
-  --color-normal-foreground: #78858f;
-  --color-hover-foreground: #939ea9;
-  --color-hint-foreground: #a1acb4;
-  --color-active-foreground: #b6bfc8;
   /* named colors */
   --color-red: #cc4848;
   --color-orange: #cc580c;
@@ -102,9 +98,6 @@
   --color-text-dark: #f8f8f9;
   --color-text: #d1d5d8;
   --color-text-light: #bdc3c7;
-  --color-text-light-1: #a8afb5;
-  --color-text-light-2: #929ba2;
-  --color-text-muted: #7c8790;
   --color-timeline: #353c42;
   --color-light: #00001728;
   --color-light-mimic-enabled: rgba(0, 0, 0, calc(40 / 255 * 222 / 255 / var(--opacity-disabled)));
@@ -187,4 +180,9 @@
   --color-code-block-background: #e8e8ff12;
   --color-code-inline-background: #e8e8ff28;
   --color-backdrop-background: #080808c0;
+  --color-border: #78858f;
+  --color-border-dim: #78858f66;
+  --color-text-subtle: #a8afb5;
+  --color-text-dim: #929ba2;
+  --color-text-muted: #7c8790;
 }
