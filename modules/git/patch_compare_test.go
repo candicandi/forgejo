@@ -1062,3 +1062,308 @@ func TestPatchCompare(t *testing.T) {
 		})
 	})
 }
+
+func TestHunkDiff(t *testing.T) {
+	testCases := []struct {
+		desc         string
+		diff         []diffmatchpatch.Diff
+		contextLines int
+		hunk         []HunkedDiff
+	}{
+		{desc: "Empty", hunk: []HunkedDiff{}},
+		{
+			desc: "Equality",
+			diff: []diffmatchpatch.Diff{
+				{Type: diffmatchpatch.DiffEqual, Text: "diff --git a/new-file b/new-file\nnew file mode 100644\nindex base..patch\n--- /dev/null\n+++ b/new-file\n@@ -0,0 +1 @@\n+abcdef\n\\ No newline at end of file\n"},
+			},
+			hunk: []HunkedDiff{},
+		},
+		{
+			desc: "Hunk in Center 2",
+			diff: []diffmatchpatch.Diff{
+				{Type: diffmatchpatch.DiffEqual, Text: "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\n"},
+				{Type: diffmatchpatch.DiffDelete, Text: "line"},
+				{Type: diffmatchpatch.DiffInsert, Text: "ligne"},
+				{Type: diffmatchpatch.DiffEqual, Text: " 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\n"},
+			},
+			contextLines: 2,
+			hunk: []HunkedDiff{
+				{
+					Diff: []diffmatchpatch.Diff{
+						{Type: diffmatchpatch.DiffEqual, Text: "line 9\nline 10\n"},
+						{Type: diffmatchpatch.DiffDelete, Text: "line"},
+						{Type: diffmatchpatch.DiffInsert, Text: "ligne"},
+						{Type: diffmatchpatch.DiffEqual, Text: " 11\nline 12\nline 13\n"},
+					},
+				},
+			},
+		},
+		{
+			desc: "Three nearby changes preserve both gaps",
+			diff: []diffmatchpatch.Diff{
+				{Type: diffmatchpatch.DiffInsert, Text: "first\n"},
+				{Type: diffmatchpatch.DiffEqual, Text: "a\n"},
+				{Type: diffmatchpatch.DiffDelete, Text: "second\n"},
+				{Type: diffmatchpatch.DiffEqual, Text: "b\nc\n"},
+				{Type: diffmatchpatch.DiffInsert, Text: "third"},
+			},
+			contextLines: 2,
+			hunk: []HunkedDiff{
+				{
+					Diff: []diffmatchpatch.Diff{
+						{Type: diffmatchpatch.DiffInsert, Text: "first\n"},
+						{Type: diffmatchpatch.DiffEqual, Text: "a\n"},
+						{Type: diffmatchpatch.DiffDelete, Text: "second\n"},
+						{Type: diffmatchpatch.DiffEqual, Text: "b\nc\n"},
+						{Type: diffmatchpatch.DiffInsert, Text: "third"},
+					},
+				},
+			},
+		},
+		{
+			desc: "Partial changed line keeps prefix and suffix",
+			diff: []diffmatchpatch.Diff{
+				{Type: diffmatchpatch.DiffEqual, Text: "omit\ncontext\nprefix"},
+				{Type: diffmatchpatch.DiffInsert, Text: "change"},
+				{Type: diffmatchpatch.DiffEqual, Text: "suffix\ncontext\nomit"},
+			},
+			contextLines: 1,
+			hunk: []HunkedDiff{
+				{
+					Diff: []diffmatchpatch.Diff{
+						{Type: diffmatchpatch.DiffEqual, Text: "context\nprefix"},
+						{Type: diffmatchpatch.DiffInsert, Text: "change"},
+						{Type: diffmatchpatch.DiffEqual, Text: "suffix\ncontext\n"},
+					},
+				},
+			},
+		},
+
+		{
+			desc: "Start of file",
+			diff: []diffmatchpatch.Diff{
+				{Type: diffmatchpatch.DiffInsert, Text: "new\n"},
+				{Type: diffmatchpatch.DiffEqual, Text: "a\nb\nc\n"},
+			},
+			contextLines: 2,
+			hunk: []HunkedDiff{
+				{
+					Diff: []diffmatchpatch.Diff{
+						{Type: diffmatchpatch.DiffInsert, Text: "new\n"},
+						{Type: diffmatchpatch.DiffEqual, Text: "a\nb\n"},
+					},
+				},
+			},
+		},
+		{
+			desc: "End of file",
+			diff: []diffmatchpatch.Diff{
+				{Type: diffmatchpatch.DiffEqual, Text: "a\nb\nc\n"},
+				{Type: diffmatchpatch.DiffDelete, Text: "old"},
+			},
+			contextLines: 2,
+			hunk: []HunkedDiff{
+				{
+					Diff: []diffmatchpatch.Diff{
+						{Type: diffmatchpatch.DiffEqual, Text: "b\nc\n"},
+						{Type: diffmatchpatch.DiffDelete, Text: "old"},
+					},
+				},
+			},
+		},
+		{
+			desc: "Short file without final newline",
+			diff: []diffmatchpatch.Diff{
+				{Type: diffmatchpatch.DiffEqual, Text: "pre"},
+				{Type: diffmatchpatch.DiffDelete, Text: "old"},
+				{Type: diffmatchpatch.DiffInsert, Text: "new"},
+				{Type: diffmatchpatch.DiffEqual, Text: "tail"},
+			},
+			contextLines: 3,
+			hunk: []HunkedDiff{
+				{
+					Diff: []diffmatchpatch.Diff{
+						{Type: diffmatchpatch.DiffEqual, Text: "pre"},
+						{Type: diffmatchpatch.DiffDelete, Text: "old"},
+						{Type: diffmatchpatch.DiffInsert, Text: "new"},
+						{Type: diffmatchpatch.DiffEqual, Text: "tail"},
+					},
+				},
+			},
+		},
+		{
+			desc: "Final newline preserved",
+			diff: []diffmatchpatch.Diff{
+				{Type: diffmatchpatch.DiffInsert, Text: "x"},
+				{Type: diffmatchpatch.DiffEqual, Text: "\na\n"},
+			},
+			contextLines: 3,
+			hunk: []HunkedDiff{
+				{
+					Diff: []diffmatchpatch.Diff{
+						{Type: diffmatchpatch.DiffInsert, Text: "x"},
+						{Type: diffmatchpatch.DiffEqual, Text: "\na\n"},
+					},
+				},
+			},
+		},
+		{
+			desc: "Zero context within line",
+			diff: []diffmatchpatch.Diff{
+				{Type: diffmatchpatch.DiffEqual, Text: "skip\nprefix"},
+				{Type: diffmatchpatch.DiffInsert, Text: "x"},
+				{Type: diffmatchpatch.DiffEqual, Text: "suffix\nskip\n"},
+			},
+			contextLines: 0,
+			hunk: []HunkedDiff{
+				{
+					Diff: []diffmatchpatch.Diff{
+						{Type: diffmatchpatch.DiffEqual, Text: "prefix"},
+						{Type: diffmatchpatch.DiffInsert, Text: "x"},
+						{Type: diffmatchpatch.DiffEqual, Text: "suffix\n"},
+					},
+				},
+			},
+		},
+		{
+			desc: "Zero context at line boundary",
+			diff: []diffmatchpatch.Diff{
+				{Type: diffmatchpatch.DiffEqual, Text: "a\n"},
+				{Type: diffmatchpatch.DiffInsert, Text: "x\n"},
+				{Type: diffmatchpatch.DiffEqual, Text: "b\n"},
+			},
+			contextLines: 0,
+			hunk: []HunkedDiff{
+				{
+					Diff: []diffmatchpatch.Diff{
+						{Type: diffmatchpatch.DiffInsert, Text: "x\n"},
+					},
+				},
+			},
+		},
+		{
+			desc: "Gap of 1 lines",
+			diff: []diffmatchpatch.Diff{
+				{Type: diffmatchpatch.DiffInsert, Text: "x\n"},
+				{Type: diffmatchpatch.DiffEqual, Text: "0\n"},
+				{Type: diffmatchpatch.DiffDelete, Text: "y\n"},
+			},
+			contextLines: 2,
+			hunk: []HunkedDiff{
+				{
+					Diff: []diffmatchpatch.Diff{
+						{Type: diffmatchpatch.DiffInsert, Text: "x\n"},
+						{Type: diffmatchpatch.DiffEqual, Text: "0\n"},
+						{Type: diffmatchpatch.DiffDelete, Text: "y\n"},
+					},
+				},
+			},
+		},
+		{
+			desc: "Gap of 2 lines",
+			diff: []diffmatchpatch.Diff{
+				{Type: diffmatchpatch.DiffInsert, Text: "x\n"},
+				{Type: diffmatchpatch.DiffEqual, Text: "0\n1\n"},
+				{Type: diffmatchpatch.DiffDelete, Text: "y\n"},
+			},
+			contextLines: 2,
+			hunk: []HunkedDiff{
+				{
+					Diff: []diffmatchpatch.Diff{
+						{Type: diffmatchpatch.DiffInsert, Text: "x\n"},
+						{Type: diffmatchpatch.DiffEqual, Text: "0\n1\n"},
+						{Type: diffmatchpatch.DiffDelete, Text: "y\n"},
+					},
+				},
+			},
+		},
+		{
+			desc: "Gap of 3 lines",
+			diff: []diffmatchpatch.Diff{
+				{Type: diffmatchpatch.DiffInsert, Text: "x\n"},
+				{Type: diffmatchpatch.DiffEqual, Text: "0\n1\n2\n"},
+				{Type: diffmatchpatch.DiffDelete, Text: "y\n"},
+			},
+			contextLines: 2,
+			hunk: []HunkedDiff{
+				{
+					Diff: []diffmatchpatch.Diff{
+						{Type: diffmatchpatch.DiffInsert, Text: "x\n"},
+						{Type: diffmatchpatch.DiffEqual, Text: "0\n1\n2\n"},
+						{Type: diffmatchpatch.DiffDelete, Text: "y\n"},
+					},
+				},
+			},
+		},
+		{
+			desc: "Gap of 4 lines",
+			diff: []diffmatchpatch.Diff{
+				{Type: diffmatchpatch.DiffInsert, Text: "x\n"},
+				{Type: diffmatchpatch.DiffEqual, Text: "0\n1\n2\n3\n"},
+				{Type: diffmatchpatch.DiffDelete, Text: "y\n"},
+			},
+			contextLines: 2,
+			hunk: []HunkedDiff{
+				{
+					Diff: []diffmatchpatch.Diff{
+						{Type: diffmatchpatch.DiffInsert, Text: "x\n"},
+						{Type: diffmatchpatch.DiffEqual, Text: "0\n1\n2\n3\n"},
+						{Type: diffmatchpatch.DiffDelete, Text: "y\n"},
+					},
+				},
+			},
+		},
+		{
+			desc: "Gap of 5 lines",
+			diff: []diffmatchpatch.Diff{
+				{Type: diffmatchpatch.DiffInsert, Text: "x\n"},
+				{Type: diffmatchpatch.DiffEqual, Text: "0\n1\n2\n3\n4\n"},
+				{Type: diffmatchpatch.DiffDelete, Text: "y\n"},
+			},
+			contextLines: 2,
+			hunk: []HunkedDiff{
+				{
+					Diff: []diffmatchpatch.Diff{
+						{Type: diffmatchpatch.DiffInsert, Text: "x\n"},
+						{Type: diffmatchpatch.DiffEqual, Text: "0\n1\n"},
+					},
+				},
+				{
+					Diff: []diffmatchpatch.Diff{
+						{Type: diffmatchpatch.DiffEqual, Text: "3\n4\n"},
+						{Type: diffmatchpatch.DiffDelete, Text: "y\n"},
+					},
+				},
+			},
+		},
+		{
+			desc: "Gap of 6 lines",
+			diff: []diffmatchpatch.Diff{
+				{Type: diffmatchpatch.DiffInsert, Text: "x\n"},
+				{Type: diffmatchpatch.DiffEqual, Text: "0\n1\n2\n3\n4\n5\n"},
+				{Type: diffmatchpatch.DiffDelete, Text: "y\n"},
+			},
+			contextLines: 2,
+			hunk: []HunkedDiff{
+				{
+					Diff: []diffmatchpatch.Diff{
+						{Type: diffmatchpatch.DiffInsert, Text: "x\n"},
+						{Type: diffmatchpatch.DiffEqual, Text: "0\n1\n"},
+					},
+				},
+				{
+					Diff: []diffmatchpatch.Diff{
+						{Type: diffmatchpatch.DiffEqual, Text: "4\n5\n"},
+						{Type: diffmatchpatch.DiffDelete, Text: "y\n"},
+					},
+				},
+			},
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.desc, func(t *testing.T) {
+			assert.Equal(t, tc.hunk, HunkDiff(tc.diff, tc.contextLines))
+		})
+	}
+}

@@ -15,6 +15,7 @@ import (
 	"forgejo.org/modules/container"
 	"forgejo.org/modules/log"
 	"forgejo.org/modules/optional"
+
 	"github.com/sergi/go-diff/diffmatchpatch"
 )
 
@@ -457,4 +458,87 @@ func detectBinaryChange(patch string) (optional.Option[string], error) {
 	}
 
 	return optional.Some(matches[0][2]), nil
+}
+
+// A single hunk of a diff.  When two patches to a file are compared, the patches may have a high degree of similiarity
+// resulting in diff entries with a large stretch of equality.  To present a more succinct diff to the end-user, the
+// equality sections can be removed and the difference sections put into smaller hunks.  In the future more information
+// may be added such as the location within the patches, but currently this just contains subsets of the diff.
+type HunkedDiff struct {
+	Diff []diffmatchpatch.Diff
+}
+
+// HunkDiff keeps contextLines complete unchanged lines on either side of a change, but omits all the other unchanged
+// links, splitting a diff into the relevant sections for review.  Context that overlaps or touches is combined into one
+// hunk.
+func HunkDiff(diff []diffmatchpatch.Diff, contextLines int) []HunkedDiff {
+	contextLines = max(0, contextLines)
+	// Return byte offsets into the original text so that partial lines and the presence or absence of a final newline
+	// are preserved exactly.
+	backStart := func(text string) int {
+		lines := 0
+		for i := len(text) - 1; i >= 0; i-- {
+			if text[i] == '\n' {
+				lines++
+				if lines > contextLines {
+					return i + 1
+				}
+			}
+		}
+		return 0
+	}
+	forwardEnd := func(text string, atLineStart bool) int {
+		lines := contextLines
+		if !atLineStart {
+			lines++ // Finish the changed line before counting context.
+		}
+		if lines == 0 {
+			return 0
+		}
+		for i := range len(text) {
+			if text[i] == '\n' {
+				lines--
+				if lines == 0 {
+					return i + 1
+				}
+			}
+		}
+		return len(text)
+	}
+
+	retval := []HunkedDiff{}
+	var hunk HunkedDiff
+	appendEqual := func(text string) {
+		if text != "" {
+			hunk.Diff = append(hunk.Diff, diffmatchpatch.Diff{Type: diffmatchpatch.DiffEqual, Text: text})
+		}
+	}
+	for i, d := range diff {
+		if d.Type != diffmatchpatch.DiffEqual {
+			hunk.Diff = append(hunk.Diff, d)
+			continue
+		}
+		if len(hunk.Diff) == 0 {
+			if i+1 < len(diff) {
+				appendEqual(d.Text[backStart(d.Text):])
+			}
+			continue
+		}
+		end := forwardEnd(d.Text, strings.HasSuffix(diff[i-1].Text, "\n"))
+		start := backStart(d.Text)
+		if i+1 < len(diff) && end >= start {
+			appendEqual(d.Text)
+			continue
+		}
+		appendEqual(d.Text[:end])
+		retval = append(retval, hunk)
+		hunk = HunkedDiff{}
+		if i+1 < len(diff) {
+			appendEqual(d.Text[start:])
+		}
+	}
+	if len(hunk.Diff) != 0 {
+		retval = append(retval, hunk)
+	}
+	return retval
 }
