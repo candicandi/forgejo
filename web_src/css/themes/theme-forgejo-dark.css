@@ -126,7 +126,6 @@
   --color-text: var(--steel-100);
   --color-text-light: var(--steel-150);
   --color-light: #00000028;
-  --color-light-mimic-enabled: rgba(0, 0, 0, calc(40 / 255 * 222 / 255 / var(--opacity-disabled)));
   --color-hover: var(--steel-600);
   --color-active: var(--steel-650);
   --color-shadow: #00000060;

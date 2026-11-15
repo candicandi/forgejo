@@ -33,36 +33,24 @@
   display: flex;
   flex-flow: row wrap;
   word-break: keep-all;
-}
 
-.repo-buttons .ui.labeled.button > .label:hover {
-  color: var(--color-primary);
-  background: var(--color-light);
-}
+  .button > .label {
+    background: var(--color-button-background);
+    &:hover {
+      color: var(--color-primary) !important;
+      background: var(--color-hover);
+    }
+  }
 
-.repo-buttons button[disabled] ~ .label {
-  opacity: var(--opacity-disabled);
-  color: var(--color-text-dark);
-  background: var(--color-light-mimic-enabled) !important;
-}
+  .button.disabled > .button ~ .label {
+    pointer-events: all;
+    &:hover {
+      color: var(--color-primary);
+      background: var(--color-button-background);
+    }
+  }
 
-.repo-buttons button[disabled] ~ .label:hover {
-  color: var(--color-primary-hover-foreground);
-}
-
-.repo-buttons .ui.labeled.button.disabled {
-  pointer-events: inherit !important;
-}
-
-.repo-buttons .ui.labeled.button.disabled > .label {
-  color: var(--color-text-dark);
-  background: var(--color-light-mimic-enabled) !important;
-}
-
-.repo-buttons .ui.labeled.button.disabled > .label:hover {
-  color: var(--color-primary-hover-foreground);
-}
-
-.repo-buttons .ui.labeled.button.disabled > .button {
-  pointer-events: none !important;
+  button.button[disabled] {
+    opacity: 1 !important; /* Fix double opacity rules on "star" button. */
+  }
 }

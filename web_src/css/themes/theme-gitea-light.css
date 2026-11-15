@@ -99,7 +99,6 @@
   --color-text: #181c21;
   --color-text-light: #30363b;
   --color-light: #00001706;
-  --color-light-mimic-enabled: rgba(0, 0, 0, calc(6 / 255 * 222 / 255 / var(--opacity-disabled)));
   --color-hover: #00001708;
   --color-active: #ebebed;
   --color-shadow: #00001726;
