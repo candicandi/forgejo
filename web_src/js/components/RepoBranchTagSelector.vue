@@ -286,7 +286,6 @@ export default {
 <style scoped>
 .branch-tag-item.active {
   border-color: var(--color-secondary);
-  background: var(--color-menu);
   border-start-start-radius: var(--border-radius);
   border-start-end-radius: var(--border-radius);
 }

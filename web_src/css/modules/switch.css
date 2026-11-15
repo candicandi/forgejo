@@ -19,7 +19,7 @@
   height: fit-content;
   align-items: center;
   align-self: center;
-  background: var(--color-menu);
+  background: var(--color-button-background);
   border: 1px solid var(--color-input-border);
   border-radius: var(--border-radius);
 }

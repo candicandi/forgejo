@@ -65,7 +65,7 @@
 /* menu theme for .ui.menu */
 
 .tippy-box[data-theme="menu"] {
-  background-color: var(--color-menu);
+  background-color: var(--color-box-background);
   color: var(--color-text);
   box-shadow: 0 6px 18px var(--color-shadow);
 }
@@ -75,7 +75,7 @@
 }
 
 .tippy-box[data-theme="menu"] .tippy-svg-arrow-inner {
-  fill: var(--color-menu);
+  fill: var(--color-box-background);
 }
 
 /* Ellipsis, overflow menus */

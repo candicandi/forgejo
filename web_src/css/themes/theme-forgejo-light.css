@@ -115,14 +115,11 @@
   --color-text-dark: #000;
   --color-text: var(--zinc-900);
   --color-text-light: var(--zinc-700);
-  --color-timeline: var(--zinc-200);
   --color-light: #ffffffcc;
   --color-light-mimic-enabled: rgba(0, 0, 0, calc(6 / 255 * 222 / 255 / var(--opacity-disabled)));
   --color-hover: #e4e4e4aa;
   --color-active: #e2e2e5;
-  --color-menu: var(--zinc-100);
   --color-shadow: #00000060;
-  --color-expand-button: var(--zinc-200);
   --color-accent: var(--color-primary-light-1);
   --color-small-accent: #fed7aa;
   --color-indicator-offline: #52525b;
@@ -141,7 +138,7 @@
   --color-secondary-nav-background: #fff;
   --color-page-background: #fff;
   --color-button-border: #0000001d;
-  --color-button-background: var(--zinc-150);
+  --color-button-background: var(--zinc-100);
   --color-label-border: #0000001d;
   --color-label-foreground: var(--color-text);
   --color-label-background: #cacaca7b;
@@ -180,7 +177,7 @@
   --color-box-highlight-background: var(--zinc-200);
   --color-box-active-background: var(--zinc-300);
   --color-box-overlay-background: #0000000a;
-  --color-heatmap-background-1: #d4d4d899;
+  --color-heatmap-background-1: var(--zinc-300);
   --color-heatmap-background-2: color-mix(var(--color-primary), white 65%);
   --color-heatmap-background-3: color-mix(var(--color-primary), white 40%);
   --color-heatmap-background-4: var(--color-primary);
@@ -197,6 +194,7 @@
   --color-code-inline-background: var(--zinc-200);
   --color-backdrop-background: #080808c0;
   --color-border: var(--zinc-400);
+  --color-border-subtle: var(--zinc-200);
   --color-border-dim: var(--zinc-300);
   --color-text-subtle: var(--color-text-light);
   --color-text-dim: var(--zinc-650);

@@ -125,14 +125,11 @@
   --color-text-dark: #fff;
   --color-text: var(--steel-100);
   --color-text-light: var(--steel-150);
-  --color-timeline: var(--steel-650);
   --color-light: #00000028;
   --color-light-mimic-enabled: rgba(0, 0, 0, calc(40 / 255 * 222 / 255 / var(--opacity-disabled)));
   --color-hover: var(--steel-600);
   --color-active: var(--steel-650);
-  --color-menu: var(--steel-700);
   --color-shadow: #00000060;
-  --color-expand-button: #3c404d;
   --color-accent: var(--color-primary-light-1);
   --color-small-accent: #9a3412;
   --color-indicator-offline: #a1a1aa;
@@ -151,7 +148,7 @@
   --color-secondary-nav-background: var(--steel-800);
   --color-page-background: var(--steel-800);
   --color-button-border: #ffffff28;
-  --color-button-background: var(--steel-600);
+  --color-button-background: var(--steel-700);
   --color-label-border: #ffffff28;
   --color-label-foreground: #fff;
   --color-label-background: var(--steel-600);
@@ -172,7 +169,7 @@
   --color-diff-moved-row-background: #825718;
   --color-diff-added-word-background: #255c39;
   --color-diff-removed-word-background: #783030;
-  --color-diff-inactive-background: var(--steel-650);
+  --color-diff-inactive-background: var(--steel-700);
   --color-diff-changed-foreground: var(--color-yellow);
   --color-diff-additions-foreground: var(--color-green);
   --color-diff-deletions-foreground: var(--color-red);
@@ -190,7 +187,7 @@
   --color-box-highlight-background: var(--steel-650);
   --color-box-active-background: var(--steel-450);
   --color-box-overlay-background: #ffffff12;
-  --color-heatmap-background-1: #2b364299;
+  --color-heatmap-background-1: var(--steel-700);
   --color-heatmap-background-2: color-mix(var(--color-primary), black 50%);
   --color-heatmap-background-3: color-mix(var(--color-primary), black 25%);
   --color-heatmap-background-4: var(--color-primary);
@@ -208,6 +205,7 @@
   --color-code-inline-background: var(--steel-850);
   --color-backdrop-background: #080808c0;
   --color-border: var(--steel-350);
+  --color-border-subtle: var(--steel-700);
   --color-border-dim: var(--steel-550);
   --color-text-subtle: var(--color-text-light);
   --color-text-dim: var(--steel-250);
