@@ -59,7 +59,29 @@ type ExtendedCommitStats struct {
 	Stats  *api.CommitStats `json:"stats"`
 }
 
-const layout = time.DateOnly
+const (
+	layout = time.DateOnly
+
+	// These control characters are very unlikely to occur in commit author
+	// names or email addresses, so they can be used to delimit `git log` output.
+	commitStatsRecordSeparator = "\x1e"
+	commitStatsFieldSeparator  = "\x1f"
+)
+
+func parseCommitStatsHeader(header string) (authorName, authorEmail, date string, ok bool) {
+	fields := strings.Split(header, commitStatsFieldSeparator)
+	if len(fields) != 3 {
+		return "", "", "", false
+	}
+
+	authorName = strings.TrimSpace(fields[0])
+	authorEmail = strings.TrimSpace(fields[1])
+	date = strings.TrimSpace(fields[2])
+	if authorName == "" || authorEmail == "" || date == "" {
+		return "", "", "", false
+	}
+	return authorName, authorEmail, date, true
+}
 
 func findLastSundayBeforeDate(dateStr string) (string, error) {
 	date, err := time.Parse(layout, dateStr)
@@ -125,7 +147,7 @@ func getExtendedCommitStats(repo *git.Repository, revision string /*, limit int 
 		_ = stdoutWriter.Close()
 	}()
 
-	gitCmd := git.NewCommand(repo.Ctx, "log", "--shortstat", "--no-merges", "--pretty=format:---%n%aN%n%aE%n%as", "--reverse")
+	gitCmd := git.NewCommand(repo.Ctx, "log", "--numstat", "--no-merges", "--pretty=format:"+commitStatsRecordSeparator+"%aN"+commitStatsFieldSeparator+"%aE"+commitStatsFieldSeparator+"%as", "--reverse")
 	// AddOptionFormat("--max-count=%d", limit)
 	gitCmd.AddDynamicArguments(baseCommit.ID.String())
 
@@ -139,54 +161,58 @@ func getExtendedCommitStats(repo *git.Repository, revision string /*, limit int 
 			_ = stdoutWriter.Close()
 			scanner := bufio.NewScanner(stdoutReader)
 
+			var current *ExtendedCommitStats
+			flush := func() {
+				if current == nil {
+					return
+				}
+				current.Stats.Total = current.Stats.Additions + current.Stats.Deletions
+				extendedCommitStats = append(extendedCommitStats, current)
+				current = nil
+			}
+
 			for scanner.Scan() {
-				line := strings.TrimSpace(scanner.Text())
-				if line != "---" {
-					continue
-				}
-				scanner.Scan()
-				authorName := strings.TrimSpace(scanner.Text())
-				scanner.Scan()
-				authorEmail := strings.TrimSpace(scanner.Text())
-				scanner.Scan()
-				date := strings.TrimSpace(scanner.Text())
-				scanner.Scan()
-				stats := strings.TrimSpace(scanner.Text())
-				if authorName == "" || authorEmail == "" || date == "" || stats == "" {
-					// FIXME: find a better way to parse the output so that we will handle this properly
-					log.Warn("Something is wrong with git log output, skipping...")
-					log.Warn("authorName: %s,  authorEmail: %s,  date: %s,  stats: %s", authorName, authorEmail, date, stats)
-					continue
-				}
-				//  1 file changed, 1 insertion(+), 1 deletion(-)
-				fields := strings.Split(stats, ",")
+				line := scanner.Text()
+				if strings.HasPrefix(line, commitStatsRecordSeparator) {
+					flush()
 
-				commitStats := api.CommitStats{}
-				for _, field := range fields[1:] {
-					parts := strings.Split(strings.TrimSpace(field), " ")
-					value, contributionType := parts[0], parts[1]
-					amount, _ := strconv.Atoi(value)
-
-					if strings.HasPrefix(contributionType, "insertion") {
-						commitStats.Additions = amount
-					} else {
-						commitStats.Deletions = amount
+					authorName, authorEmail, date, ok := parseCommitStatsHeader(strings.TrimPrefix(line, commitStatsRecordSeparator))
+					if !ok {
+						log.Warn("Something is wrong with git log output, skipping...")
+						continue
 					}
-				}
-				commitStats.Total = commitStats.Additions + commitStats.Deletions
-				scanner.Text() // empty line at the end
 
-				res := &ExtendedCommitStats{
-					Author: &api.CommitUser{
-						Identity: api.Identity{
-							Name:  authorName,
-							Email: authorEmail,
+					current = &ExtendedCommitStats{
+						Author: &api.CommitUser{
+							Identity: api.Identity{
+								Name:  authorName,
+								Email: authorEmail,
+							},
+							Date: date,
 						},
-						Date: date,
-					},
-					Stats: &commitStats,
+						Stats: &api.CommitStats{},
+					}
+					continue
 				}
-				extendedCommitStats = append(extendedCommitStats, res)
+
+				if current == nil {
+					continue
+				}
+
+				// <additions>\t<deletions>\t<path>; binary files use "-" for both counts
+				fields := strings.Split(line, "\t")
+				if len(fields) != 3 {
+					continue
+				}
+				additions, _ := strconv.Atoi(fields[0])
+				deletions, _ := strconv.Atoi(fields[1])
+				current.Stats.Additions += additions
+				current.Stats.Deletions += deletions
+			}
+			flush()
+
+			if err := scanner.Err(); err != nil {
+				return fmt.Errorf("scan git log output: %w", err)
 			}
 			_ = stdoutReader.Close()
 			return nil

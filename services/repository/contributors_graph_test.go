@@ -5,12 +5,16 @@
 package repository
 
 import (
+	"os"
+	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
 	repo_model "forgejo.org/models/repo"
 	"forgejo.org/models/unittest"
+	"forgejo.org/modules/git"
 	"forgejo.org/modules/json"
 	"forgejo.org/modules/log"
 	"forgejo.org/modules/test"
@@ -112,6 +116,56 @@ func TestRepository_ContributorsGraph(t *testing.T) {
 			},
 		}, data["total"])
 	})
+}
+
+func TestGetExtendedCommitStatsWithEmptyCommit(t *testing.T) {
+	require.NoError(t, unittest.PrepareTestDatabase())
+
+	repoPath := t.TempDir()
+	require.NoError(t, git.InitRepository(t.Context(), repoPath, false, git.Sha1ObjectFormat.Name()))
+	gitRepo, err := git.OpenRepository(t.Context(), repoPath)
+	require.NoError(t, err)
+	defer gitRepo.Close()
+
+	runGit := func(args ...string) {
+		t.Helper()
+		require.NoError(t, git.NewCommand(t.Context(), git.ToTrustedCmdArgs(args)...).Run(&git.RunOpts{Dir: repoPath}))
+	}
+
+	require.NoError(t, os.WriteFile(filepath.Join(repoPath, "file.txt"), []byte("first\n"), 0o600))
+	runGit("add", "file.txt")
+	runGit("commit", "-m", "first")
+	runGit("commit", "--allow-empty", "-m", "empty")
+	require.NoError(t, os.WriteFile(filepath.Join(repoPath, "file.txt"), []byte("first\nsecond\n"), 0o600))
+	runGit("commit", "-am", "after empty")
+
+	// Verify that the statistics of a commit that touches multiple files are summed up.
+	require.NoError(t, os.WriteFile(filepath.Join(repoPath, "file.txt"), []byte("first\n"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(repoPath, "other.txt"), []byte("first\nsecond\n"), 0o600))
+	runGit("add", "other.txt")
+	runGit("commit", "-am", "multiple files")
+
+	head, _, err := git.NewCommand(t.Context(), "rev-parse", "HEAD").RunStdString(&git.RunOpts{Dir: repoPath})
+	require.NoError(t, err)
+
+	stats, err := getExtendedCommitStats(gitRepo, strings.TrimSpace(head))
+	require.NoError(t, err)
+	require.Len(t, stats, 4)
+
+	for _, commit := range stats {
+		assert.NotEmpty(t, commit.Author.Name)
+		assert.NotEmpty(t, commit.Author.Email)
+		assert.NotEmpty(t, commit.Author.Date)
+	}
+	assert.Equal(t, 1, stats[0].Stats.Additions)
+	assert.Equal(t, 0, stats[0].Stats.Deletions)
+	assert.Equal(t, 0, stats[1].Stats.Additions)
+	assert.Equal(t, 0, stats[1].Stats.Deletions)
+	assert.Equal(t, 1, stats[2].Stats.Additions)
+	assert.Equal(t, 0, stats[2].Stats.Deletions)
+	assert.Equal(t, 2, stats[3].Stats.Additions)
+	assert.Equal(t, 1, stats[3].Stats.Deletions)
+	assert.Equal(t, 3, stats[3].Stats.Total)
 }
 
 func TestGetContributorStats(t *testing.T) {
