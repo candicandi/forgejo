@@ -6,6 +6,7 @@ package migrations
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"strconv"
@@ -54,6 +55,7 @@ type GiteaLocalUploader struct {
 	gitRepo        *git.Repository
 	prHeadCache    map[string]string
 	sameApp        bool
+	directUserMapping bool
 	userMap        map[int64]int64 // external user id mapping to user id
 	prCache        map[int64]*issues_model.PullRequest
 	commentMap     map[commentKey]migratedComment // foreign comment index to inserted comment, to resolve reply links
@@ -157,6 +159,11 @@ func (g *GiteaLocalUploader) CreateRepo(repo *base.Repository, opts base.Migrate
 	}, allowlist.NewMigrationHTTPTransport())
 
 	g.sameApp = strings.HasPrefix(repo.OriginalURL, setting.AppURL)
+	g.directUserMapping = opts.DirectUserMapping
+	if g.directUserMapping && !g.doer.IsAdmin {
+		// For now we caution on the safe side
+		return errors.New("Only admins are allowed to use direct user mapping")
+	}
 	g.repo = r
 	if err != nil {
 		return err
@@ -1070,6 +1077,8 @@ func (g *GiteaLocalUploader) remapUser(source user_model.ExternalUserMigrated, t
 	var err error
 	if g.sameApp {
 		userID, err = g.remapLocalUser(source)
+	} else if g.directUserMapping {
+		userID, err = g.remapUserName(source);
 	} else {
 		userID, err = g.remapExternalUser(source)
 	}
@@ -1110,6 +1119,20 @@ func (g *GiteaLocalUploader) remapExternalUser(source user_model.ExternalUserMig
 			return 0, err
 		}
 		g.userMap[source.GetExternalID()] = userid
+	}
+	return userid, nil
+}
+
+func (g *GiteaLocalUploader) remapUserName(source user_model.ExternalUserMigrated) (userid int64, err error) {
+	userid, ok := g.userMap[source.GetExternalID()]
+	if !ok {
+		var user *user_model.User
+		user, err := user_model.GetUserByName(g.ctx, source.GetExternalName())
+		if err != nil {
+			log.Error("GetUserByName: %v", err)
+			return 0, err
+		}
+		g.userMap[source.GetExternalID()] = user.ID
 	}
 	return userid, nil
 }

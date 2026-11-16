@@ -55,6 +55,7 @@ func Migrate(ctx *context.Context) {
 	ctx.Data["private"] = getRepoPrivate(ctx)
 	ctx.Data["mirror"] = ctx.FormString("mirror") == "1"
 	ctx.Data["lfs"] = ctx.FormString("lfs") == "1"
+	ctx.Data["direct_user_mapping"] = ctx.FormString("direct_user_mapping") == "1"
 	ctx.Data["wiki"] = ctx.FormString("wiki") == "1"
 	ctx.Data["milestones"] = ctx.FormString("milestones") == "1"
 	ctx.Data["labels"] = ctx.FormString("labels") == "1"
@@ -220,6 +221,7 @@ func MigratePost(ctx *context.Context) {
 		Mirror:         form.Mirror,
 		LFS:            form.LFS,
 		LFSEndpoint:    form.LFSEndpoint,
+		DirectUserMapping: form.DirectUserMapping,
 		AuthUsername:   form.AuthUsername,
 		AuthPassword:   form.AuthPassword,
 		AuthToken:      form.AuthToken,

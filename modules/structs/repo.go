@@ -392,6 +392,7 @@ type MigrateRepoOptions struct {
 	Mirror         bool   `json:"mirror"`
 	LFS            bool   `json:"lfs"`
 	LFSEndpoint    string `json:"lfs_endpoint"`
+	DirectUserMapping bool `json:"direct_user_mapping"`
 	Private        bool   `json:"private"`
 	Description    string `json:"description" binding:"MaxSize(2048)"`
 	Wiki           bool   `json:"wiki"`

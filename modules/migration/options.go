@@ -24,6 +24,7 @@ type MigrateOptions struct {
 	Mirror          bool   `json:"mirror"`
 	LFS             bool   `json:"lfs"`
 	LFSEndpoint     string `json:"lfs_endpoint"`
+	DirectUserMapping bool `json:"direct_user_mapping"`
 	Private         bool   `json:"private"`
 	Description     string `json:"description"`
 	OriginalURL     string

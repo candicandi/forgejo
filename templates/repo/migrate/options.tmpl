@@ -24,3 +24,12 @@
 	</div>
 </div>
 {{end}}
+{{if .IsAdmin}}
+<div class="inline field">
+	<label>{{ctx.Locale.Tr "repo.migrate_options_use_direct_user_mapping"}}</label>
+	<div class="ui checkbox">
+		<input id="direct_user_mapping" name="direct_user_mapping" type="checkbox" {{if .direct_user_mapping}} checked{{end}}>
+		<label>{{ctx.Locale.Tr "repo.migrate_options_use_direct_user_mapping_helper"}}</label>
+	</div>
+</div>
+{{end}}

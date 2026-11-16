@@ -8,6 +8,7 @@ const mirror = document.getElementById('mirror');
 const lfs = document.getElementById('lfs');
 const lfsSettings = document.getElementById('lfs_settings');
 const lfsEndpoint = document.getElementById('lfs_endpoint');
+const directUserMapping = document.getElementById('direct_user_mapping');
 const items = document.querySelectorAll('#migrate_items input[type=checkbox]');
 
 export function initRepoMigration() {
