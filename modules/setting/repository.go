@@ -5,6 +5,7 @@
 package setting
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -381,7 +382,7 @@ func loadRepositoryFrom(rootCfg ConfigProvider) error {
 
 	if Repository.Signing.Format == "ssh" {
 		if Repository.Signing.SigningKey == "none" || Repository.Signing.SigningKey == "" || Repository.Signing.SigningKey == "default" {
-			return fmt.Errorf("missing [repository.signing].SIGNING_KEY for signing format ssh")
+			return errors.New("missing [repository.signing].SIGNING_KEY for signing format ssh")
 		}
 		sshPublicKey, err := os.ReadFile(Repository.Signing.SigningKey)
 		if err != nil {

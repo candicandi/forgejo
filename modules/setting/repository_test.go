@@ -73,7 +73,7 @@ func TestSSHInstanceKey(t *testing.T) {
 FORMAT = ssh
 `)
 		require.NoError(t, err)
-		require.Errorf(t, loadRepositoryFrom(cfg), "missing [repository.signing].SIGNING_KEY for signing format ssh")
+		require.ErrorContains(t, loadRepositoryFrom(cfg), "missing [repository.signing].SIGNING_KEY for signing format ssh")
 	})
 
 	t.Run("No value", func(t *testing.T) {
@@ -83,7 +83,7 @@ FORMAT = ssh
 SIGNING_KEY =
 `)
 		require.NoError(t, err)
-		require.Errorf(t, loadRepositoryFrom(cfg), "missing [repository.signing].SIGNING_KEY for signing format ssh")
+		require.ErrorContains(t, loadRepositoryFrom(cfg), "missing [repository.signing].SIGNING_KEY for signing format ssh")
 	})
 
 	t.Run("None value", func(t *testing.T) {
@@ -93,7 +93,7 @@ FORMAT = ssh
 SIGNING_KEY = none
 `)
 		require.NoError(t, err)
-		require.Errorf(t, loadRepositoryFrom(cfg), "missing [repository.signing].SIGNING_KEY for signing format ssh")
+		require.ErrorContains(t, loadRepositoryFrom(cfg), "missing [repository.signing].SIGNING_KEY for signing format ssh")
 	})
 
 	t.Run("Key does not exist", func(t *testing.T) {
