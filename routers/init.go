@@ -203,6 +203,7 @@ func NormalRoutes() *web.Route {
 		r.Mount(prefix, actions_router.ArtifactsV4Routes(prefix))
 	}
 
+	// TODO if setting.SCIM.Enabled ...
 	r.Any("/api/scim/*", scim_router.Handler())
 
 	return r

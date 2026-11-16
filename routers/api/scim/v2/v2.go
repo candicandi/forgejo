@@ -63,6 +63,7 @@ func Handler() http.HandlerFunc {
 			providerEncoded, _, _ = strings.Cut(rawRest, "/")
 		}
 
+		// TODO the oauth 2 source provides the source.ID and the token
 		source, err := auth.GetActiveOAuth2SourceByName(r.Context(), providerName)
 		if err != nil {
 			http.NotFound(w, r)
@@ -84,7 +85,6 @@ func Handler() http.HandlerFunc {
 			return
 		}
 
-		// TODO If we want an internal token, we'd retrieve its hash here
 		token := authHeader[len(bearerPrefix):]
 		if cfg.ScimToken == "" || subtle.ConstantTimeCompare([]byte(token), []byte(cfg.ScimToken)) != 1 {
 			w.Header().Set("WWW-Authenticate", `Bearer realm="SCIM"`)
