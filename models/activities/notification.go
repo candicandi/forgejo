@@ -191,7 +191,10 @@ func createOrUpdateReleaseNotificationForUser(ctx context.Context, userID int64,
 	notification.Status = NotificationStatusUnread
 	notification.Source = NotificationSourceRelease
 	_, err = db.GetEngine(ctx).Insert(notification)
-	return fmt.Errorf("Could not create a new notification for a release: %w", err)
+	if err != nil {
+		return fmt.Errorf("Could not create a new notification for a release: %w", err)
+	}
+	return nil
 }
 
 // GetReleaseNotification return the notification about a release
@@ -408,7 +411,10 @@ func SetReleaseReadBy(ctx context.Context, releaseID, userID int64) error {
 	notification.Status = NotificationStatusRead
 
 	_, err = db.GetEngine(ctx).ID(notification.ID).Cols("status").Update(notification)
-	return fmt.Errorf("Could not update the notification status: %w", err)
+	if err != nil {
+		return fmt.Errorf("Could not update the notification status: %w", err)
+	}
+	return nil
 }
 
 // SetNotificationStatus change the notification status
