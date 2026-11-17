@@ -164,5 +164,5 @@ func TestReadAllLayerFiles(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.Len(t, files, 3)
-	assert.Equal(t, "A", string(files["l1"]))
+	assert.Equal(t, "A", string(files[0]))
 }

@@ -87,11 +87,11 @@ func (l *LayeredFS) Open(name string) (fs.File, error) {
 }
 
 // ReadLayerFiles use this when you need contents of all layers,
-func (l *LayeredFS) ReadAllLayerFiles(elems ...string) (map[string][]byte, error) {
+func (l *LayeredFS) ReadAllLayerFiles(elems ...string) ([][]byte, error) {
 	name := util.PathJoinRel(elems...)
 	len := len(l.layers)
-	res := make(map[string][]byte, len)
-	for _, layer := range l.layers {
+	fileSlice := make([][]byte, len)
+	for i, layer := range l.layers {
 		bs, err := fs.ReadFile(layer, name)
 		if errors.Is(err, fs.ErrNotExist) {
 			// Its okay if a file is missing in a layer
@@ -99,9 +99,9 @@ func (l *LayeredFS) ReadAllLayerFiles(elems ...string) (map[string][]byte, error
 		} else if err != nil {
 			return nil, err
 		}
-		res[layer.Name()] = bs
+		fileSlice[i] = bs
 	}
-	return res, nil
+	return fileSlice, nil
 }
 
 // ReadFile reads the named file.

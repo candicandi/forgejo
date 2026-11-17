@@ -74,13 +74,9 @@ func AllLangs() []*LangType {
 
 func refreshNewStyleLocales(lang string) error {
 	key := "locale_next/locale_" + lang + ".json"
-	fileMap, err := options.AssetFS().ReadAllLayerFiles(key)
+	files, err := options.AssetFS().ReadAllLayerFiles(key)
 	if err != nil {
 		return err
-	}
-	files := make([][]byte, 0, len(fileMap))
-	for _, v := range fileMap {
-		files = append(files, v)
 	}
 	// We want the custom layer to be last so it takes precedence over builtin layers
 	slices.Reverse(files)
