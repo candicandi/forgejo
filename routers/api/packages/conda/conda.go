@@ -61,7 +61,6 @@ func EnumeratePackages(ctx *context.Context) {
 		Info          Info                    `json:"info"`
 		Packages      map[string]*PackageInfo `json:"packages"`
 		PackagesConda map[string]*PackageInfo `json:"packages.conda"`
-		Removed       []string                `json:"removed"`
 	}
 
 	repoData := &RepoData{
