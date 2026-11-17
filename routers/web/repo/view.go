@@ -1198,6 +1198,7 @@ PostRecentBranchCheck:
 		if syncForkInfo.Allowed {
 			ctx.Data["CanSyncFork"] = true
 			ctx.Data["ForkCommitsBehind"] = syncForkInfo.CommitsBehind
+			ctx.Data["BehindCompareLink"] = fmt.Sprintf("%s/compare/%s...%s", ctx.Repo.Repository.BaseRepo.Link(), syncForkInfo.ForkCommit, syncForkInfo.BaseCommit)
 			ctx.Data["BaseBranchLink"] = fmt.Sprintf("%s/src/branch/%s", ctx.Repo.Repository.BaseRepo.HTMLURL(), util.PathEscapeSegments(ctx.Repo.BranchName))
 		}
 	}

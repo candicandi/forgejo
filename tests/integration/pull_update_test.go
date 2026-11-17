@@ -514,6 +514,13 @@ func assertViewPullUpdate(t *testing.T, pr *issues_model.PullRequest, session *T
 	message := htmlDoc.Find(".merge-section .item-section .flex-text-inline")
 	assert.Equal(t, "This branch is 1 commit behind main", strings.TrimSpace(message.Text()))
 	assert.Equal(t, "main", message.Find("code").Text())
+	link := message.Find("a")
+	assert.Equal(t, "1", link.Text())
+	href, exists := link.Attr("href")
+	require.True(t, exists)
+	compare := NewHTMLParser(t, session.MakeRequest(t, NewRequest(t, "GET", href), http.StatusOK).Body)
+	assert.Contains(t, compare.Find(".commit-list").Text(), "Add File A")
+	assert.NotContains(t, compare.Find(".commit-list").Text(), "Add File on PR branch")
 
 	// Verify that URL of the update button is shown correctly.
 	var mainExpectedURL string

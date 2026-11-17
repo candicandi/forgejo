@@ -781,6 +781,8 @@ func PrepareViewPullInfo(ctx *context.Context, issue *issues_model.Issue) *git.C
 		return nil
 	}
 
+	ctx.Data["BehindCompareLink"] = fmt.Sprintf("%s/compare/%s...%s", ctx.Repo.RepoLink, compareInfo.HeadCommitID, compareInfo.BaseCommitID)
+
 	if compareInfo.HeadCommitID == compareInfo.MergeBase {
 		ctx.Data["IsNothingToCompare"] = true
 	}
