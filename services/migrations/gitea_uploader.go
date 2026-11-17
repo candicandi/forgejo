@@ -1132,7 +1132,8 @@ func (g *GiteaLocalUploader) remapUserName(source user_model.ExternalUserMigrate
 			log.Error("GetUserByName: %v", err)
 			return 0, err
 		}
-		g.userMap[source.GetExternalID()] = user.ID
+		userid = user.ID
+		g.userMap[source.GetExternalID()] = userid
 	}
 	return userid, nil
 }
