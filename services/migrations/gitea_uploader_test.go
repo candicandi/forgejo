@@ -679,6 +679,54 @@ func TestGiteaUploadRemapExternalUser(t *testing.T) {
 	assert.Equal(t, linkedUser.ID, target.GetUserID())
 }
 
+func TestGiteaUploadRemapUserName(t *testing.T) {
+	unittest.PrepareTestEnv(t)
+	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 1})
+
+	repoName := "migrated"
+	uploader := NewGiteaLocalUploader(t.Context(), doer, doer.Name, repoName)
+	uploader.gitServiceType = structs.GiteaService
+	// call remapUserName
+	uploader.directUserMapping = true
+
+	externalID := int64(1234567)
+	externalName := "unknown"
+	unknown := base.Release{
+		PublisherID:   externalID,
+		PublisherName: externalName,
+	}
+
+	//
+	// When there is no user linked to the external name, we fail fast.
+	// The assumptions is that the user list is equal on both instances.
+	//
+	uploader.userMap = make(map[int64]int64)
+	target := repo_model.Release{}
+	err := uploader.remapUser(&unknown, &target)
+	assert.ErrorContains(t, err, "user does not exist");
+
+	linkedUser := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
+
+	//
+	// Note that we purposely set a "bad" externalID to simulate the
+	// it coming from the other instance.
+	//
+	known := base.Release{
+		PublisherID:   externalID,
+		PublisherName: linkedUser.Name,
+	}
+
+	//
+	// When a user is linked to the external name, it becomes the author of
+	// the migrated data
+	//
+	uploader.userMap = make(map[int64]int64)
+	target = repo_model.Release{}
+	err = uploader.remapUser(&known, &target)
+	require.NoError(t, err)
+	assert.Equal(t, linkedUser.ID, target.GetUserID())
+}
+
 func TestGiteaUploadUpdateGitForPullRequest(t *testing.T) {
 	unittest.PrepareTestEnv(t)
 
