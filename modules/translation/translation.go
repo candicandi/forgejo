@@ -71,6 +71,18 @@ func AllLangs() []*LangType {
 	return allLangs
 }
 
+func refreshNewStyleLocales(lang string) error {
+	key := "locale_next/locale_" + lang + ".json"
+	if bytes, err := options.AssetFS().ReadFile(key); err == nil {
+		if err = i18n.DefaultLocales.AddToLocaleFromJSON(lang, bytes); err != nil {
+			return err
+		}
+	} else {
+		return err
+	}
+	return nil
+}
+
 func refreshLocales() {
 	i18n.ResetDefaultLocales()
 	localeNames, err := options.AssetFS().ListFiles("locale", true)
@@ -108,13 +120,8 @@ func refreshLocales() {
 			log.Error("Failed to set old-style messages to %s: %v", setting.Langs[i], err)
 		}
 
-		key = "locale_next/locale_" + setting.Langs[i] + ".json"
-		if bytes, err := options.AssetFS().ReadFile(key); err == nil {
-			if err = i18n.DefaultLocales.AddToLocaleFromJSON(setting.Langs[i], bytes); err != nil {
-				log.Error("Failed to add new-style messages to %s: %v", setting.Langs[i], err)
-			}
-		} else {
-			log.Error("Failed to open new-style messages for %s: %v", setting.Langs[i], err)
+		if err := refreshNewStyleLocales(setting.Langs[i]); err != nil {
+			log.Error("Failed to add new-style messages to %s: %v", setting.Langs[i], err)
 		}
 	}
 	if len(setting.Langs) != 0 {
