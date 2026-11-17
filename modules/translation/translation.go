@@ -7,6 +7,7 @@ package translation
 import (
 	"context"
 	"html/template"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -73,12 +74,21 @@ func AllLangs() []*LangType {
 
 func refreshNewStyleLocales(lang string) error {
 	key := "locale_next/locale_" + lang + ".json"
-	if bytes, err := options.AssetFS().ReadFile(key); err == nil {
+	fileMap, err := options.AssetFS().ReadAllLayerFiles(key)
+	if err != nil {
+		return err
+	}
+	files := make([][]byte, 0, len(fileMap))
+	for _, v := range fileMap {
+		files = append(files, v)
+	}
+	// We want the custom layer to be last so it takes precedence over builtin layers
+	slices.Reverse(files)
+	for _, bytes := range files {
+		// AddToLocaleFromJSON simply iterates over the json values and adds them to the locale map
 		if err = i18n.DefaultLocales.AddToLocaleFromJSON(lang, bytes); err != nil {
 			return err
 		}
-	} else {
-		return err
 	}
 	return nil
 }
