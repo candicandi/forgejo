@@ -703,7 +703,7 @@ func TestGiteaUploadRemapUserName(t *testing.T) {
 	uploader.userMap = make(map[int64]int64)
 	target := repo_model.Release{}
 	err := uploader.remapUser(&unknown, &target)
-	assert.ErrorContains(t, err, "user does not exist");
+	require.ErrorContains(t, err, "user does not exist")
 
 	linkedUser := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
 

@@ -44,22 +44,22 @@ var _ base.Uploader = &GiteaLocalUploader{}
 
 // GiteaLocalUploader implements an Uploader to gitea sites
 type GiteaLocalUploader struct {
-	ctx            context.Context
-	doer           *user_model.User
-	repoOwner      string
-	repoName       string
-	repo           *repo_model.Repository
-	labels         map[string]*issues_model.Label
-	milestones     map[string]int64
-	issues         map[int64]*issues_model.Issue
-	gitRepo        *git.Repository
-	prHeadCache    map[string]string
-	sameApp        bool
+	ctx               context.Context
+	doer              *user_model.User
+	repoOwner         string
+	repoName          string
+	repo              *repo_model.Repository
+	labels            map[string]*issues_model.Label
+	milestones        map[string]int64
+	issues            map[int64]*issues_model.Issue
+	gitRepo           *git.Repository
+	prHeadCache       map[string]string
+	sameApp           bool
 	directUserMapping bool
-	userMap        map[int64]int64 // external user id mapping to user id
-	prCache        map[int64]*issues_model.PullRequest
-	commentMap     map[commentKey]migratedComment // foreign comment index to inserted comment, to resolve reply links
-	gitServiceType structs.GitServiceType
+	userMap           map[int64]int64 // external user id mapping to user id
+	prCache           map[int64]*issues_model.PullRequest
+	commentMap        map[commentKey]migratedComment // foreign comment index to inserted comment, to resolve reply links
+	gitServiceType    structs.GitServiceType
 }
 
 // NewGiteaLocalUploader creates an gitea Uploader via gitea API v1
@@ -1078,7 +1078,7 @@ func (g *GiteaLocalUploader) remapUser(source user_model.ExternalUserMigrated, t
 	if g.sameApp {
 		userID, err = g.remapLocalUser(source)
 	} else if g.directUserMapping {
-		userID, err = g.remapUserName(source);
+		userID, err = g.remapUserName(source)
 	} else {
 		userID, err = g.remapExternalUser(source)
 	}
