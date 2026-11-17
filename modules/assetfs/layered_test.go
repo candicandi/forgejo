@@ -144,10 +144,15 @@ func TestReadAllLayerFiles(t *testing.T) {
 	dir1 := filepath.Join(dir, "l1")
 	dir2 := filepath.Join(dir, "l2")
 	dir3 := filepath.Join(dir, "l3")
+	// dir4 and dir5 are empty
+	dir4 := filepath.Join(dir, "l4")
+	dir5 := filepath.Join(dir, "l5")
 
 	mkdir(t, dir1)
 	mkdir(t, dir2)
 	mkdir(t, dir3)
+	mkdir(t, dir4)
+	mkdir(t, dir5)
 
 	// Folders hold files of same name
 	write(t, "A", dir1, "locale_test.json")
@@ -158,11 +163,22 @@ func TestReadAllLayerFiles(t *testing.T) {
 		Local("l1", dir1),
 		Local("l2", dir2),
 		Local("l3", dir3),
+		Local("l4", dir4),
+		Local("l5", dir5),
 	)
 
 	files, err := layers.ReadAllLayerFiles("locale_test.json")
 	require.NoError(t, err)
 
-	assert.Len(t, files, 3)
+	assert.Len(t, files, 5)
 	assert.Equal(t, "A", string(files[0]))
+	assert.Equal(t, "B", string(files[1]))
+	assert.Equal(t, "C", string(files[2]))
+
+	empty := Layered(
+		Local("l4", dir4),
+		Local("l5", dir5),
+	)
+	_, err = empty.ReadAllLayerFiles("locale_test.json")
+	assert.ErrorIs(t, err, fs.ErrNotExist)
 }

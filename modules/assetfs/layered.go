@@ -91,15 +91,20 @@ func (l *LayeredFS) ReadAllLayerFiles(elems ...string) ([][]byte, error) {
 	name := util.PathJoinRel(elems...)
 	len := len(l.layers)
 	fileSlice := make([][]byte, len)
+	var notExistCount int
 	for i, layer := range l.layers {
 		bs, err := fs.ReadFile(layer, name)
 		if errors.Is(err, fs.ErrNotExist) {
 			// Its okay if a file is missing in a layer
+			notExistCount++
 			continue
 		} else if err != nil {
 			return nil, err
 		}
 		fileSlice[i] = bs
+	}
+	if notExistCount == len {
+		return nil, fs.ErrNotExist
 	}
 	return fileSlice, nil
 }
