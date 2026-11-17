@@ -69,7 +69,6 @@ func EnumeratePackages(ctx *context.Context) {
 		},
 		Packages:      make(map[string]*PackageInfo),
 		PackagesConda: make(map[string]*PackageInfo),
-		Removed:       []string{},
 	}
 
 	pfs, err := conda_model.SearchFiles(ctx, &conda_model.FileSearchOptions{
