@@ -219,6 +219,7 @@
 							const defaultSquashMergeTitle = {{.DefaultSquashMergeMessage}};
 							const defaultMergeMessage = {{.DefaultMergeBody}};
 							const defaultSquashMergeMessage = {{.DefaultSquashMergeBody}};
+							const allowScheduleAutoMerge = {{$prConfig.AllowScheduleAutoMerge}};
 							const mergeForm = {
 								'baseLink': {{.Link}},
 								'textCancel': {{ctx.Locale.Tr "cancel"}},
@@ -244,7 +245,7 @@
 								'hasPendingPullRequestMergeTip': {{$hasPendingPullRequestMergeTip}},
 							};
 
-							const generalHideAutoMerge = mergeForm.canMergeNow && mergeForm.allOverridableChecksOk; // if this pr can be merged now, then hide the auto merge
+							const generalHideAutoMerge = (mergeForm.canMergeNow && mergeForm.allOverridableChecksOk) || !allowScheduleAutoMerge// if this pr can be merged now, then hide the auto merge
 							mergeForm['mergeStyles'] = [
 								{
 									'name': 'merge',

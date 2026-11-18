@@ -201,6 +201,7 @@ type RepoUnitSettingForm struct {
 	EnableTimetracker                     bool
 	AllowOnlyContributorsToTrackTime      bool
 	EnableIssueDependencies               bool
+	AllowScheduleAutoMerge                bool
 }
 
 // Validate validates the fields

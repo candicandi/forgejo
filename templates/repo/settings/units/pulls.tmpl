@@ -54,7 +54,6 @@
 				<label>{{ctx.Locale.Tr "repo.pulls.merge_manually"}}</label>
 			</div>
 		</div>
-
 		<div class="field">
 			<p>
 				{{ctx.Locale.Tr "repo.settings.default_merge_style_desc"}}
@@ -91,6 +90,12 @@
 					<div class="item" data-value="squash">{{ctx.Locale.Tr "repo.pulls.squash_merge_pull_request"}}</div>
 					<div class="item" data-value="fast-forward-only">{{ctx.Locale.Tr "repo.pulls.fast_forward_only_merge_pull_request"}}</div>
 				</div>
+			</div>
+		</div>
+		<div class="field">
+			<div class="ui checkbox">
+				<input name="allow_schedule_auto_merge" type="checkbox" {{if or (not $pullRequestEnabled) ($prUnit.PullRequestsConfig.AllowScheduleAutoMerge)}}checked{{end}}>
+				<label>{{ctx.Locale.Tr "repo.pulls.allow_schedule_auto_merge"}}</label>
 			</div>
 		</div>
 		<div class="field">

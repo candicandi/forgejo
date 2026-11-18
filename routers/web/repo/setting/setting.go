@@ -270,6 +270,7 @@ func UnitsPost(ctx *context.Context) {
 				DefaultMergeStyle:             repo_model.MergeStyle(form.PullsDefaultMergeStyle),
 				DefaultUpdateStyle:            repo_model.UpdateStyle(form.PullsDefaultUpdateStyle),
 				DefaultAllowMaintainerEdit:    form.DefaultAllowMaintainerEdit,
+				AllowScheduleAutoMerge:        form.AllowScheduleAutoMerge,
 			},
 		})
 	} else if !unit_model.TypePullRequests.UnitGlobalDisabled() {

@@ -164,6 +164,7 @@ type PullRequestsConfig struct {
 	DefaultMergeStyle             MergeStyle
 	DefaultUpdateStyle            UpdateStyle
 	DefaultAllowMaintainerEdit    bool
+	AllowScheduleAutoMerge        bool
 }
 
 // FromDB fills up a PullRequestsConfig from serialized format.
@@ -218,6 +219,10 @@ func (cfg *PullRequestsConfig) GetDefaultUpdateStyle() UpdateStyle {
 	}
 
 	return UpdateStyleMerge
+}
+
+func (cfg *PullRequestsConfig) IsScheduledAutoMergeAllowed() bool {
+	return cfg.AllowScheduleAutoMerge
 }
 
 // Represents the current format for `sub` claim generation when using `enable-openid-connect: true` on an Action.
