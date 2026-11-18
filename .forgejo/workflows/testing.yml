@@ -100,11 +100,12 @@ jobs:
           ./release-notes-assistant.sh test_main
       - run: echo "GOTEST=go tool teest -stats=15s -actions-summary=$FORGEJO_STEP_SUMMARY -- go test -json" >> "$FORGEJO_ENV"
       - run: |
-          su forgejo -c '${{ env.UNIT_TESTS_ENV }} make COVERAGE_TEST_ARGS=-race coverage-run'
+          su forgejo -c '${{ env.UNIT_TESTS_ENV }} make coverage-run'
           su forgejo -c 'make test-check'
         timeout-minutes: 120
         env:
-          RACE_ENABLED: 'true'
+          COVERAGE_TEST_ARGS: '-race'
+          GORACE: 'atexit_sleep_ms=0'
           TAGS: bindata
           TEST_ELASTICSEARCH_URL: http://elasticsearch:9200
           TEST_MINIO_ENDPOINT: minio:9000

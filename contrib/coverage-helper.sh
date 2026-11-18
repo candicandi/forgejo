@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 set -e
 #set -x
@@ -19,6 +19,7 @@ excluded+='FAKETERMINATOR'                                # do not modify
 : ${COVERAGEDIR:=$(pwd)/coverage/data}
 : ${COVERAGE_TEST_NAME:=unit}
 : ${GO:=$(go env GOROOT)/bin/go}
+: ${GOTEST:=$GO test}
 
 DEFAULT_TEST_PACKAGES=$($GO list ./... | grep -E -v "$excluded")
 
@@ -37,7 +38,7 @@ function run_test() {
   mkdir -p $coverage
 
   set -o pipefail
-  run_verbose $GO test -timeout=120m -tags='sqlite sqlite_unlock_notify' -covermode atomic -cover $package -coverpkg $COVERED_PACKAGES $COVERAGE_TEST_ARGS -args -test.gocoverdir=$coverage |& grep --text -v 'warning: no packages being tested depend on matches for pattern'
+  run_verbose $GOTEST -timeout=120m -tags='sqlite sqlite_unlock_notify' -covermode atomic -cover $package -coverpkg $COVERED_PACKAGES $COVERAGE_TEST_ARGS -args -test.gocoverdir=$coverage |& grep --text -v 'warning: no packages being tested depend on matches for pattern'
   set +o pipefail
 }
 
