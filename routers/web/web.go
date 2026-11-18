@@ -792,6 +792,10 @@ func registerRoutes(m *web.Route) {
 				m.Post("/toggle_visibility", security.ToggleOpenIDVisibility)
 			}, openIDSignInEnabled)
 			m.Post("/account_link", linkAccountEnabled, security.DeleteAccountLink)
+			m.Group("/sessions", func() {
+				m.Post("/revoke", security.RevokeSession)
+				m.Post("/revoke_others", security.RevokeOtherSessions)
+			})
 		}, requiredTwoFactor)
 
 		m.Group("/applications", func() {

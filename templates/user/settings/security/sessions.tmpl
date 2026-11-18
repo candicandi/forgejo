@@ -1,0 +1,63 @@
+{{if .LoginSessions}}
+<h4 class="ui top attached header">
+	{{ctx.Locale.Tr "settings.sessions"}}
+	{{if gt (len .LoginSessions) 1}}
+		<div class="ui right">
+			<button class="ui red tiny button delete-button" data-modal-id="revoke-other-sessions" data-url="{{AppSubUrl}}/user/settings/security/sessions/revoke_others">
+				{{ctx.Locale.Tr "settings.sessions_revoke_others"}}
+			</button>
+		</div>
+	{{end}}
+</h4>
+<div class="ui attached segment">
+	<div class="flex-list">
+		<div class="flex-item">
+			{{ctx.Locale.Tr "settings.sessions_desc"}}
+		</div>
+		{{range .LoginSessions}}
+			<div class="flex-item tw-items-center">
+				<div class="flex-item-leading">
+					{{svg "octicon-device-desktop" 32}}
+				</div>
+				<div class="flex-item-main">
+					<div class="flex-item-title">
+						{{if .UserAgent}}{{.UserAgent}}{{else}}{{ctx.Locale.Tr "settings.session_unknown_device"}}{{end}}
+						{{if .IsCurrent}}<span class="ui green tiny label">{{ctx.Locale.Tr "settings.session_current"}}</span>{{end}}
+					</div>
+					<div class="flex-item-body">
+						{{ctx.Locale.Tr "settings.session_ip_address" .IPAddress}} — {{ctx.Locale.Tr "settings.added_on" (DateUtils.AbsoluteShort .CreatedUnix)}}
+					</div>
+				</div>
+				{{if not .IsCurrent}}
+					<div class="flex-item-trailing">
+						<button class="ui red tiny button delete-button" data-modal-id="revoke-session" data-url="{{AppSubUrl}}/user/settings/security/sessions/revoke" data-id="{{.ID}}">
+							{{ctx.Locale.Tr "settings.session_revoke"}}
+						</button>
+					</div>
+				{{end}}
+			</div>
+		{{end}}
+	</div>
+</div>
+
+<div class="ui g-modal-confirm delete modal" id="revoke-session">
+	<div class="header">
+		{{svg "octicon-trash"}}
+		{{ctx.Locale.Tr "settings.session_revoke"}}
+	</div>
+	<div class="content">
+		<p>{{ctx.Locale.Tr "settings.session_revoke_desc"}}</p>
+	</div>
+	{{template "base/modal_actions_confirm" .}}
+</div>
+<div class="ui g-modal-confirm delete modal" id="revoke-other-sessions">
+	<div class="header">
+		{{svg "octicon-trash"}}
+		{{ctx.Locale.Tr "settings.sessions_revoke_others"}}
+	</div>
+	<div class="content">
+		<p>{{ctx.Locale.Tr "settings.sessions_revoke_others_desc"}}</p>
+	</div>
+	{{template "base/modal_actions_confirm" .}}
+</div>
+{{end}}

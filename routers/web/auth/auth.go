@@ -7,6 +7,7 @@ package auth
 import (
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"net/url"
 	"strings"
@@ -424,6 +425,9 @@ func getUserName(gothUser *goth.User) (string, error) {
 
 // HandleSignOut resets the session and sets the cookies
 func HandleSignOut(ctx *context.Context) {
+	if err := auth.DeleteLoginSessionBySessionID(ctx, ctx.Session.ID()); err != nil {
+		log.Error("DeleteLoginSessionBySessionID: %v", err)
+	}
 	_ = ctx.Session.Flush()
 	_ = ctx.Session.Destroy(ctx.Resp, ctx.Req)
 	ctx.DeleteSiteCookie(setting.CookieRememberName)
@@ -937,6 +941,7 @@ func ActivateEmail(ctx *context.Context) {
 }
 
 func updateSession(ctx *context.Context, deletes []string, updates map[string]any) error {
+	oldSessID := ctx.Session.ID()
 	if _, err := session.RegenerateSession(ctx.Resp, ctx.Req); err != nil {
 		return fmt.Errorf("regenerate session: %w", err)
 	}
@@ -954,6 +959,20 @@ func updateSession(ctx *context.Context, deletes []string, updates map[string]an
 	}
 	if err := sess.Release(); err != nil {
 		return fmt.Errorf("store session[%s]: %w", sessID, err)
+	}
+
+	// Keep track of the sessions in which a user is signed in, so that they can be listed and revoked.
+	if err := auth.DeleteLoginSessionBySessionID(ctx, oldSessID); err != nil {
+		return fmt.Errorf("delete login session[%s]: %w", oldSessID, err)
+	}
+	if uid, ok := updates["uid"].(int64); ok {
+		ip, _, err := net.SplitHostPort(ctx.RemoteAddr())
+		if err != nil {
+			ip = ctx.RemoteAddr()
+		}
+		if err := auth.CreateLoginSession(ctx, uid, sessID, ip, ctx.Req.UserAgent()); err != nil {
+			return fmt.Errorf("create login session[%s]: %w", sessID, err)
+		}
 	}
 	return nil
 }

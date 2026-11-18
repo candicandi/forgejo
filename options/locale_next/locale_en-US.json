@@ -1294,5 +1294,18 @@
 	"form.Server": "Deploy server",
 	"webhooks.git_pages.server.required_for_this_site": "Must be provided for an initial deploy to an %[1]s site URL.",
 	"webhooks.git_pages.site_url_and_server_dns_mismatch": "The hostname of site %[1]s resolves to A/AAAA DNS records that are not present for the specified deploy server %[2]s. Verify that the correct deploy server has been configured.",
+	"settings.sessions": "Active sessions",
+	"settings.sessions_desc": "These browsers and devices are signed in to your account. Revoke the sessions you do not recognize.",
+	"settings.session_current": "Current session",
+	"settings.session_unknown_device": "Unknown device",
+	"settings.session_ip_address": "IP address: %[1]s",
+	"settings.session_revoke": "Revoke session",
+	"settings.session_revoke_desc": "The device using this session will be signed out. Continue?",
+	"settings.session_revoked": "The session has been revoked.",
+	"settings.session_revoke_current": "The current session cannot be revoked, sign out instead.",
+	"settings.session_not_found": "The session does not exist.",
+	"settings.sessions_revoke_others": "Revoke all other sessions",
+	"settings.sessions_revoke_others_desc": "All devices except this one will be signed out. Continue?",
+	"settings.sessions_revoked_others": "All other sessions have been revoked.",
 	"meta.last_line": "Thank you for translating Forgejo! This line isn't seen by the users but it serves other purposes in the translation management. You can place a fun fact in the translation instead of translating it."
 }
