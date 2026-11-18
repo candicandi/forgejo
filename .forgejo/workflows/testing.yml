@@ -107,6 +107,7 @@ jobs:
           TAGS: bindata
           TEST_ELASTICSEARCH_URL: http://elasticsearch:9200
           TEST_MINIO_ENDPOINT: minio:9000
+          GOTEST: "go tool teest -stats=5s -actions-summary=$FORGEJO_STEP_SUMMARY -- go test -json"
       - name: upload coverage data
         uses: https://data.forgejo.org/actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -211,6 +212,7 @@ jobs:
           RACE_ENABLED: 'true'
           TAGS: bindata
           TEST_REDIS_SERVER: cacher:6379
+          GOTEST: "go tool teest -stats=5s -actions-summary=$FORGEJO_STEP_SUMMARY -- go test -json"
   test-mysql:
     if: vars.ROLE == 'forgejo-coding' || vars.ROLE == 'forgejo-testing'
     runs-on: docker
@@ -241,6 +243,7 @@ jobs:
         timeout-minutes: 120
         env:
           USE_REPO_TEST_DIR: 1
+          GOTEST: "go tool teest -stats=5s -actions-summary=$FORGEJO_STEP_SUMMARY -- go test -json"
   test-pgsql:
     if: vars.ROLE == 'forgejo-coding' || vars.ROLE == 'forgejo-testing'
     runs-on: docker
@@ -280,6 +283,7 @@ jobs:
           RACE_ENABLED: true
           USE_REPO_TEST_DIR: 1
           TEST_LDAP: 1
+          GOTEST: "go tool teest -stats=5s -actions-summary=$FORGEJO_STEP_SUMMARY -- go test -json"
   test-sqlite:
     if: vars.ROLE == 'forgejo-coding' || vars.ROLE == 'forgejo-testing'
     runs-on: docker
@@ -302,6 +306,7 @@ jobs:
           TAGS: sqlite sqlite_unlock_notify
           TEST_TAGS: sqlite sqlite_unlock_notify
           USE_REPO_TEST_DIR: 1
+          GOTEST: "go tool teest -stats=5s -actions-summary=$FORGEJO_STEP_SUMMARY -- go test -json"
       - name: upload coverage data
         uses: https://data.forgejo.org/actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
