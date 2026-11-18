@@ -98,6 +98,7 @@ jobs:
         run: |
           apt-get -q install -qq -y jq
           ./release-notes-assistant.sh test_main
+      - run: echo "GOTEST=go tool teest -stats=15s -actions-summary=$FORGEJO_STEP_SUMMARY -- go test -json" >> "$FORGEJO_ENV"
       - run: |
           su forgejo -c '${{ env.UNIT_TESTS_ENV }} make COVERAGE_TEST_ARGS=-race coverage-run'
           su forgejo -c 'make test-check'
@@ -204,6 +205,7 @@ jobs:
     steps:
       - uses: https://data.forgejo.org/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.forgejo/workflows-composite/setup-env
+      - run: echo "GOTEST=go tool teest -stats=15s -actions-summary=$FORGEJO_STEP_SUMMARY -- go test -json" >> "$FORGEJO_ENV"
       - run: |
           su forgejo -c 'make test-remote-cacher test-check'
         timeout-minutes: 120
@@ -236,6 +238,7 @@ jobs:
         run: apt-get update -qq && apt-get -q install -qq -y git-lfs
         env:
           DEBIAN_FRONTEND: noninteractive
+      - run: echo "GOTEST=go tool teest -stats=15s -actions-summary=$FORGEJO_STEP_SUMMARY -- go test -json" >> "$FORGEJO_ENV"
       - run: |
           su forgejo -c 'make test-mysql-migration test-mysql'
         timeout-minutes: 120
@@ -273,6 +276,7 @@ jobs:
         run: apt-get update -qq && apt-get -q install -qq -y git-lfs
         env:
           DEBIAN_FRONTEND: noninteractive
+      - run: echo "GOTEST=go tool teest -stats=15s -actions-summary=$FORGEJO_STEP_SUMMARY -- go test -json" >> "$FORGEJO_ENV"
       - run: |
           su forgejo -c 'make test-pgsql-migration test-pgsql'
         timeout-minutes: 120
@@ -294,6 +298,7 @@ jobs:
         run: apt-get update -qq && apt-get -q install -qq -y git-lfs
         env:
           DEBIAN_FRONTEND: noninteractive
+      - run: echo "GOTEST=go tool teest -stats=15s -actions-summary=$FORGEJO_STEP_SUMMARY -- go test -json" >> "$FORGEJO_ENV"
       - run: |
           su forgejo -c 'make test-sqlite-migration'
           su forgejo -c '${{ env.INTEGRATION_TESTS_ENV }} make coverage-run-sqlite'
