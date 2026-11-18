@@ -108,32 +108,37 @@ func TestLocalePrecedence(t *testing.T) {
 	enTr := "one"
 	enAlt := "1"
 	filenameDE := "locale_de-DE.json"
-	// localeDE := "de-DE"
-	localeEN := "en-US"
-	options := "options"
-	custom := "custom"
-	ln := "locale_next"
+	filenameEN := "locale_en-US.json"
+	localeDE := "de-DE"
+	//localeEN := "en-US"
 
+	baseDir := t.TempDir()
+
+	options := baseDir + "/" + "options"
+	custom := baseDir + "/" + "custom"
+	builtInLn := options + "/" + "locale_next"
+	customLn := custom + "/" + "options" + "/" + "locale_next"
+	setting.StaticRootPath = baseDir
 	setting.CustomPath = custom
-	setting.Names = []string{"English, German"}
+	setting.Names = []string{"English", "German"}
 	setting.Langs = []string{"en-US", "de-DE"}
-	mkdir(t, custom, options, ln)
-	mkdir(t, options, ln)
+
+	mkdir(t, builtInLn)
+	mkdir(t, customLn)
 
 	localeDEBuiltin := fmt.Sprintf("{ \"%s\": \"%s\" }", key, deTr)
 	localeDECustom := fmt.Sprintf("{ \"%s\": \"%s\" }", key, deAlt)
 
-	localeENDefault := fmt.Sprintf("{ \"%s\": \"%s\" }", key, enTr)
+	localeENBuiltin := fmt.Sprintf("{ \"%s\": \"%s\" }", key, enTr)
 	localeENCustom := fmt.Sprintf("{ \"%s\": \"%s\" }", key, enAlt)
-	filenameEN := "locale_en-US.json"
 
-	write(t, localeDEBuiltin, options, ln, filenameDE)
-	write(t, localeDECustom, custom, options, ln, filenameDE)
-	write(t, localeENDefault, options, ln, filenameEN)
-	write(t, localeENCustom, custom, options, ln, filenameEN)
+	write(t, localeDEBuiltin, builtInLn, filenameDE)
+	write(t, localeDECustom, customLn, filenameDE)
+	write(t, localeENBuiltin, builtInLn, filenameEN)
+	write(t, localeENCustom, customLn, filenameEN)
 
 	refreshLocales()
-	tl, _ := i18n.DefaultLocales.Locale(localeEN)
-	assert.Equal(t, enAlt, tl.TrString(key))
+	tl, _ := i18n.DefaultLocales.Locale(localeDE)
+	assert.Equal(t, deAlt, tl.TrString(key))
 
 }
