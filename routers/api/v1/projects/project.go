@@ -192,11 +192,28 @@ func DeleteProject(ctx *context.APIContext) {
 
 // ListProjectIssues lists project issues
 func ListProjectIssues(ctx *context.APIContext) {
+	ownerType, owner, repo := getOwnerTypeAndOwnerAndRepoFromData(ctx)
+	var err error
+	var project *project_model.Project
+	if ownerType == project_module.APIOwnerTypeRepository {
+		project, err = project_service.GetProjectByIDForOwner(ctx, ctx.Project().ProjectID, 0, repo)
+	} else {
+		project, err = project_service.GetProjectByIDForOwner(ctx, ctx.Project().ProjectID, owner.ID, repo)
+	}
+	if err != nil {
+		if project_model.IsErrProjectNotExist(err) || project_module.IsErrMismatchedOwner(err) {
+			ctx.NotFound("List Project Issues", err)
+		} else {
+			ctx.ServerError("List Project Issues", err)
+		}
+		return
+	}
+
 	// get project issues
 	listOptions := utils.GetListOptions(ctx)
 	projectIssues, total, err := db.FindAndCount[project_model.ProjectIssue](ctx, project_model.FindProjectIssueOptions{
 		ListOptions: listOptions,
-		ProjectID:   ctx.Project().ProjectID,
+		ProjectID:   project.ID,
 	})
 	if err != nil {
 		ctx.ServerError("List Project Issues", err)
