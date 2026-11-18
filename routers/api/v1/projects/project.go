@@ -232,6 +232,23 @@ func CreateProjectIssue(ctx *context.APIContext) {
 
 // createProjectColumnIssue creates an issue in a column of a project.
 func createProjectColumnIssue(ctx *context.APIContext) {
+	ownerType, owner, repo := getOwnerTypeAndOwnerAndRepoFromData(ctx)
+	var err error
+	var project *project_model.Project
+	if ownerType == project_module.APIOwnerTypeRepository {
+		project, err = project_service.GetProjectByIDForOwner(ctx, ctx.Project().ProjectID, 0, repo)
+	} else {
+		project, err = project_service.GetProjectByIDForOwner(ctx, ctx.Project().ProjectID, owner.ID, repo)
+	}
+	if err != nil {
+		if project_model.IsErrProjectNotExist(err) || project_module.IsErrMismatchedOwner(err) {
+			ctx.NotFound("Create Project Column Issue", err)
+		} else {
+			ctx.ServerError("Create Project Column Issue", err)
+		}
+		return
+	}
+
 	// get form parameters
 	form := web.GetForm(ctx).(*api.CreateProjectIssueOptions)
 	issueID := form.IssueID
@@ -267,7 +284,7 @@ func createProjectColumnIssue(ctx *context.APIContext) {
 	}
 
 	// create project issue
-	projIssue, err := project_service.CreateIssueInProject(ctx, issue, ctx.Doer(), ctx.Project().ProjectID, ctx.Project().ProjectColumnID)
+	projIssue, err := project_service.CreateIssueInProject(ctx, issue, ctx.Doer(), project.ID, ctx.Project().ProjectColumnID)
 	if err != nil {
 		ctx.ServerError("CreateProjectColumnIssue", err)
 		return

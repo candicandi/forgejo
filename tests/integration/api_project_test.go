@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	auth_model "forgejo.org/models/auth"
+	issues_model "forgejo.org/models/issues"
 	"forgejo.org/models/organization"
 	"forgejo.org/models/perm"
 	project_model "forgejo.org/models/project"
@@ -985,6 +986,310 @@ func TestProjectAPIListProjectIssues(t *testing.T) {
 			// list project issues
 			endpoint := fmt.Sprintf("%s/projects/%d/issues", tt.baseURL, tt.project.ID)
 			requestWithAuth(t, tt.token, "GET", endpoint, tt.status)
+		})
+	}
+}
+
+func TestProjectAPICreateProjectIssue(t *testing.T) {
+	defer tests.PrepareTestEnv(t)()
+	err := unittest.PrepareTestDatabase()
+	require.NoError(t, err)
+
+	// user
+	user := forgery.CreateUser(t, nil)
+	userSession := loginUser(t, user.Name)
+	userWriteToken := getTokenForLoggedInUser(t, userSession,
+		auth_model.AccessTokenScopeWriteProject,
+	)
+	userReadToken := getTokenForLoggedInUser(t, userSession,
+		auth_model.AccessTokenScopeReadProject,
+	)
+	userRepo := forgery.CreateRepository(t, user, nil)
+	userRepo2 := forgery.CreateRepository(t, user, nil)
+	userOrg := forgery.CreateOrganisation(t, user, nil)
+	userOrgRepo := forgery.CreateRepository(t, userOrg.AsUser(), nil)
+
+	// other user
+	other := forgery.CreateUser(t, nil)
+	otherSession := loginUser(t, other.Name)
+	otherWriteToken := getTokenForLoggedInUser(t, otherSession,
+		auth_model.AccessTokenScopeWriteProject,
+	)
+	otherRepo := forgery.CreateRepository(t, other, nil)
+	otherOrg := forgery.CreateOrganisation(t, other, nil)
+	otherOrgRepo := forgery.CreateRepository(t, otherOrg.AsUser(), nil)
+
+	// projects for user
+	userProject := createProject(t, &runOpts{
+		token:     userWriteToken,
+		owner:     user,
+		ownerType: project_module.APIOwnerTypeIndividual,
+	}, "User Project")
+	orgProject := createProject(t, &runOpts{
+		token:     userWriteToken,
+		owner:     userOrg.AsUser(),
+		ownerType: project_module.APIOwnerTypeOrganization,
+	}, "User Project")
+	repoProject := createProject(t, &runOpts{
+		token:     userWriteToken,
+		owner:     user,
+		repo:      userRepo,
+		ownerType: project_module.APIOwnerTypeRepository,
+	}, "Repo Project")
+
+	// issues for user
+	repoIssue := forgery.CreateIssue(t, user, userRepo, "repo issue", "repo issue")
+	orgRepoIssue := forgery.CreateIssue(t, userOrg.AsUser(), userOrgRepo, "org repo issue", "org repo issue")
+
+	// test creates
+	for _, tt := range []struct {
+		name    string
+		baseURL string
+		token   string
+		project api.Project
+		issue   *issues_model.Issue
+		status  int
+	}{
+		// user project, user
+		{
+			"user project, create by user, read token",
+			fmt.Sprintf("/api/v1/users/%s", user.Name),
+			userReadToken,
+			userProject,
+			repoIssue,
+			http.StatusForbidden,
+		},
+		{
+			"user project, create by user, via org endpoint",
+			fmt.Sprintf("/api/v1/orgs/%s", userOrg.Name),
+			userWriteToken,
+			userProject,
+			repoIssue,
+			http.StatusNotFound,
+		},
+		{
+			"user project, create by user, via repo endpoint",
+			fmt.Sprintf("/api/v1/repos/%s/%s", user.Name, userRepo.Name),
+			userWriteToken,
+			userProject,
+			repoIssue,
+			http.StatusNotFound,
+		},
+
+		// user project, other
+		{
+			"user project, create by other",
+			fmt.Sprintf("/api/v1/users/%s", user.Name),
+			otherWriteToken,
+			userProject,
+			repoIssue,
+			http.StatusForbidden,
+		},
+		{
+			"user project, create by other, via other's user endpoint",
+			fmt.Sprintf("/api/v1/users/%s", other.Name),
+			otherWriteToken,
+			userProject,
+			repoIssue,
+			http.StatusNotFound,
+		},
+		{
+			"user project, create by other, via other's org endpoint",
+			fmt.Sprintf("/api/v1/orgs/%s", otherOrg.Name),
+			otherWriteToken,
+			userProject,
+			repoIssue,
+			http.StatusNotFound,
+		},
+		{
+			"user project, create by other, via other's org repo endpoint",
+			fmt.Sprintf("/api/v1/repos/%s/%s", otherOrg.Name, otherOrgRepo.Name),
+			otherWriteToken,
+			userProject,
+			repoIssue,
+			http.StatusNotFound,
+		},
+
+		// org project, user
+		{
+			"org project, create by user, read token",
+			fmt.Sprintf("/api/v1/orgs/%s", userOrg.Name),
+			userReadToken,
+			orgProject,
+			orgRepoIssue,
+			http.StatusForbidden,
+		},
+		{
+			"org project, creste by user, via user endpoint",
+			fmt.Sprintf("/api/v1/users/%s/%s", user.Name, userRepo.Name),
+			userWriteToken,
+			orgProject,
+			orgRepoIssue,
+			http.StatusNotFound,
+		},
+		{
+			"org project, create by user, via repo endpoint",
+			fmt.Sprintf("/api/v1/repos/%s/%s", user.Name, userRepo.Name),
+			userWriteToken,
+			orgProject,
+			orgRepoIssue,
+			http.StatusNotFound,
+		},
+
+		// org project, other
+		{
+			"org project, create by other",
+			fmt.Sprintf("/api/v1/orgs/%s", userOrg.Name),
+			otherWriteToken,
+			orgProject,
+			orgRepoIssue,
+			http.StatusForbidden,
+		},
+		{
+			"org project, create by other, via other's user endpoint",
+			fmt.Sprintf("/api/v1/users/%s", other.Name),
+			otherWriteToken,
+			orgProject,
+			orgRepoIssue,
+			http.StatusNotFound,
+		},
+		{
+			"org project, create by other, via other's org endpoint",
+			fmt.Sprintf("/api/v1/orgs/%s", otherOrg.Name),
+			otherWriteToken,
+			orgProject,
+			orgRepoIssue,
+			http.StatusNotFound,
+		},
+		{
+			"org project, create by other, via other's org repo endpoint",
+			fmt.Sprintf("/api/v1/repos/%s/%s", otherOrg.Name, otherOrgRepo.Name),
+			otherWriteToken,
+			orgProject,
+			orgRepoIssue,
+			http.StatusNotFound,
+		},
+
+		// repo project, user
+		{
+			"repo project, create by user, read token",
+			fmt.Sprintf("/api/v1/repos/%s/%s", user.Name, userRepo.Name),
+			userReadToken,
+			repoProject,
+			repoIssue,
+			http.StatusForbidden,
+		},
+		{
+			"repo project, create by user, via wrong repo endpoint",
+			fmt.Sprintf("/api/v1/repos/%s/%s", user.Name, userRepo2.Name),
+			userWriteToken,
+			repoProject,
+			repoIssue,
+			http.StatusNotFound,
+		},
+		{
+			"repo project, create by user, via user endpoint",
+			fmt.Sprintf("/api/v1/users/%s", user.Name),
+			userWriteToken,
+			repoProject,
+			repoIssue,
+			http.StatusNotFound,
+		},
+		{
+			"repo project, create by user, via org endpoint",
+			fmt.Sprintf("/api/v1/orgs/%s", userOrg.Name),
+			userWriteToken,
+			repoProject,
+			repoIssue,
+			http.StatusNotFound,
+		},
+		{
+			"repo project, create by user, via org repo endpoint",
+			fmt.Sprintf("/api/v1/repos/%s/%s", userOrg.Name, userOrgRepo.Name),
+			userWriteToken,
+			repoProject,
+			repoIssue,
+			http.StatusNotFound,
+		},
+
+		// repo project, other
+		{
+			"repo project, create by other",
+			fmt.Sprintf("/api/v1/repos/%s/%s", user.Name, userRepo.Name),
+			otherWriteToken,
+			repoProject,
+			repoIssue,
+			http.StatusForbidden,
+		},
+		{
+			"repo project, create by other, via other's repo endpoint",
+			fmt.Sprintf("/api/v1/repos/%s/%s", other.Name, otherRepo.Name),
+			otherWriteToken,
+			repoProject,
+			repoIssue,
+			http.StatusNotFound,
+		},
+		{
+			"repo project, create by other, via other's user endpoint",
+			fmt.Sprintf("/api/v1/users/%s", other.Name),
+			otherWriteToken,
+			repoProject,
+			repoIssue,
+			http.StatusNotFound,
+		},
+		{
+			"repo project, create by other, via other's org endpoint",
+			fmt.Sprintf("/api/v1/orgs/%s", otherOrg.Name),
+			otherWriteToken,
+			repoProject,
+			repoIssue,
+			http.StatusNotFound,
+		},
+		{
+			"repo project, create by other, via other's org repo endpoint",
+			fmt.Sprintf("/api/v1/repos/%s/%s", otherOrg.Name, otherOrgRepo.Name),
+			otherWriteToken,
+			repoProject,
+			repoIssue,
+			http.StatusNotFound,
+		},
+
+		// successful creates
+		{
+			"user project, create by user, write token",
+			fmt.Sprintf("/api/v1/users/%s", user.Name),
+			userWriteToken,
+			userProject,
+			repoIssue,
+			http.StatusCreated,
+		},
+		{
+			"org project, create by user, write token",
+			fmt.Sprintf("/api/v1/orgs/%s", userOrg.Name),
+			userWriteToken,
+			orgProject,
+			orgRepoIssue,
+			http.StatusCreated,
+		},
+		{
+			"repo project, create by user, write token",
+			fmt.Sprintf("/api/v1/repos/%s/%s", user.Name, userRepo.Name),
+			userWriteToken,
+			repoProject,
+			repoIssue,
+			http.StatusCreated,
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			defer tests.PrintCurrentTest(t)()
+
+			// create project issue
+			endpoint := fmt.Sprintf("%s/projects/%d/issues", tt.baseURL, tt.project.ID)
+			jsonRequestWithAuth(t, tt.token, "POST", endpoint, tt.status,
+				&api.CreateProjectIssueOptions{
+					IssueID: tt.issue.ID,
+				},
+			)
 		})
 	}
 }
