@@ -32,9 +32,20 @@ func canExpandBasedOnOwnerVisibility(thisOwnerID int64, owner *user_model.User) 
 }
 
 func canExpandBasedOnRepoVisibility(thisRepo, repo *repo_model.Repository, owner *user_model.User) bool {
-	_ = owner
-	_ = thisRepo
-	return !repo.IsPrivate
+	// can always use workflows from fully public repos
+	if !repo.IsPrivate && owner.Visibility.IsPublic() {
+		return true
+	}
+	// otherwise, can only use workflows if they are being exposed
+	if !repo.IsExposeWorkflowsEnabled {
+		return false
+	}
+	// also, can never use workflows from a private repo in a public repo
+	if repo.IsPrivate && !thisRepo.IsPrivate {
+		return false
+	}
+	// finally, can only use private workflows belonging to the same user
+	return thisRepo.OwnerID == repo.OwnerID
 }
 
 // Provide a closure for `jobparser.ExpandLocalReusableWorkflows` which resolves reusable workflow references local to
