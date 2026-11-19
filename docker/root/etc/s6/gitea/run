@@ -2,5 +2,5 @@
 [[ -f ./setup ]] && source ./setup
 
 pushd /app/gitea >/dev/null
-exec su-exec $USER /usr/local/bin/gitea web
+exec su-exec $USER /usr/local/bin/gitea --work-path ${FORGEJO_WORK_DIR} --custom-path ${FORGEJO_CUSTOM} web
 popd

@@ -1,25 +1,25 @@
 #!/bin/bash
 
-if [ ! -d /data/git/.ssh ]; then
-    mkdir -p /data/git/.ssh
+if [ ! -d ${FORGEJO__git__HOME_PATH}/.ssh ]; then
+    mkdir -p ${FORGEJO__git__HOME_PATH}/.ssh
 fi
 
 # Set the correct permissions on the .ssh directory and authorized_keys file,
 # or sshd will refuse to use them and lead to clone/push/pull failures.
 # It could happen when users have copied their data to a new volume and changed the file permission by accident,
 # and it would be very hard to troubleshoot unless users know how to check the logs of sshd which is started by s6.
-chmod 700 /data/git/.ssh
-if [ -f /data/git/.ssh/authorized_keys ]; then
-    chmod 600 /data/git/.ssh/authorized_keys
+chmod 700 ${FORGEJO__git__HOME_PATH}/.ssh
+if [ -f ${FORGEJO__git__HOME_PATH}/.ssh/authorized_keys ]; then
+    chmod 600 ${FORGEJO__git__HOME_PATH}/.ssh/authorized_keys
 fi
 
-if [ ! -f /data/git/.ssh/environment ]; then
-    echo "GITEA_CUSTOM=$GITEA_CUSTOM" >| /data/git/.ssh/environment
-    chmod 600 /data/git/.ssh/environment
+if [ ! -f ${FORGEJO__git__HOME_PATH}/.ssh/environment ]; then
+    echo "GITEA_CUSTOM=$GITEA_CUSTOM" >| ${FORGEJO__git__HOME_PATH}/.ssh/environment
+    chmod 600 ${FORGEJO__git__HOME_PATH}/.ssh/environment
 
-elif ! grep -q "^GITEA_CUSTOM=$GITEA_CUSTOM$" /data/git/.ssh/environment; then
-    sed -i /^GITEA_CUSTOM=/d /data/git/.ssh/environment
-    echo "GITEA_CUSTOM=$GITEA_CUSTOM" >> /data/git/.ssh/environment
+elif ! grep -q "^GITEA_CUSTOM=$GITEA_CUSTOM$" ${FORGEJO__git__HOME_PATH}/.ssh/environment; then
+    sed -i /^GITEA_CUSTOM=/d ${FORGEJO__git__HOME_PATH}/.ssh/environment
+    echo "GITEA_CUSTOM=$GITEA_CUSTOM" >> ${FORGEJO__git__HOME_PATH}/.ssh/environment
 fi
 
 if [ ! -f ${GITEA_CUSTOM}/conf/app.ini ]; then
@@ -60,7 +60,7 @@ fi
 environment-to-ini --config ${GITEA_CUSTOM}/conf/app.ini
 
 # only chown if current owner is not already the gitea ${USER}. No recursive check to save time
-if ! [[ $(ls -ld /data/gitea | awk '{print $3}') = ${USER} ]]; then chown -R ${USER}:git /data/gitea; fi
+if ! [[ $(ls -ld ${FORGEJO_WORK_DIR} | awk '{print $3}') = ${USER} ]]; then chown -R ${USER}:git ${FORGEJO_WORK_DIR}; fi
 if ! [[ $(ls -ld /app/gitea  | awk '{print $3}') = ${USER} ]]; then chown -R ${USER}:git /app/gitea;  fi
-if ! [[ $(ls -ld /data/git   | awk '{print $3}') = ${USER} ]]; then chown -R ${USER}:git /data/git;   fi
-chmod 0755 /data/gitea /app/gitea /data/git
+if ! [[ $(ls -ld ${FORGEJO__git__HOME_PATH}   | awk '{print $3}') = ${USER} ]]; then chown -R ${USER}:git ${FORGEJO__git__HOME_PATH};   fi
+chmod 0755 ${FORGEJO_WORK_DIR} /app/gitea ${FORGEJO__git__HOME_PATH}
