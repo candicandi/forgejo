@@ -31,6 +31,10 @@ func canExpandBasedOnOwnerVisibility(thisOwnerID int64, owner *user_model.User) 
 	return owner.Visibility.IsPublic() || owner.ID == thisOwnerID
 }
 
+func canExpandBasedOnRepoVisibility(repo *repo_model.Repository) bool {
+	return !repo.IsPrivate
+}
+
 // Provide a closure for `jobparser.ExpandLocalReusableWorkflows` which resolves reusable workflow references local to
 // the given commit.  A reusable workflow reference is a job with a `uses: ./.forgejo/workflows/some-path.yaml`, and
 // resolving it involves reading the target file in the target commit and returning the file contents.
@@ -135,7 +139,7 @@ var expandInstanceReusableWorkflows = func(ctx context.Context, repoID int64) jo
 		}
 
 		repo, err := repo_model.GetRepositoryByName(ctx, owner.ID, ref.Repo)
-		if (err != nil && repo_model.IsErrRepoNotExist(err)) || repo.IsPrivate {
+		if (err != nil && repo_model.IsErrRepoNotExist(err)) || !canExpandBasedOnRepoVisibility(repo) {
 			// Same error message is returned for non-existing & non-visible to avoid information leak
 			return nil, fmt.Errorf("expanding reusable workflow failed to access repo %s: repo does not exist", ref.Repo)
 		} else if err != nil {
