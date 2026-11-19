@@ -96,21 +96,6 @@ func cleanUpFiles(t *testing.T, location, filename string) {
 }
 
 func TestLocalePrecedence(t *testing.T) {
-	// super cases
-	// 	non english and english builtin and custom translations present
-	// 	-> non english custom translation takes precedence
-	// 	english builtin and custom translations present
-	// 	-> english custom takes precedence
-	// 	non english builtin, english builtin and custom are present
-	// 	-> non english builtin takes precedence (for all existing keys), additinal keys in non english custom could be used
-
-	// sub cases
-	// 	Ein key ersetzt, die anderen bleiben die gleichen
-	// 	Mehrere keys werden ersetzt, die anderen bleiben die gleichen
-	// 	Alle keys werden ersetzt
-	// 	Zusätzliche keys werden übernommen, andere keys werden nicht überschrieben
-	// 	Bei leerer datei werden keine keys ersetzt
-
 	keys := []string{"test.one", "test.two", "test.three", "test.four", "test.custom", "test.other"}
 	valsDEAlt := []string{"einse", "zweie", "dreie", "viere", "eigene", "andere"}
 	valsDE := []string{"eins", "zwei", "drei", "vier", "eigen", "anderes"}
