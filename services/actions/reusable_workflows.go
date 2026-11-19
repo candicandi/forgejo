@@ -26,7 +26,8 @@ func expandForJob(job *jobparser.Job) bool {
 	return len(job.RunsOn()) == 0
 }
 
-func canExpandBasedOnOwnerVisibility(owner *user_model.User) bool {
+func canExpandBasedOnOwnerVisibility(thisOwnerID int64, owner *user_model.User) bool {
+	_ = thisOwnerID
 	return owner.Visibility.IsPublic()
 }
 
@@ -122,12 +123,11 @@ var expandInstanceReusableWorkflows = func(ctx context.Context, repoID int64) jo
 		if err != nil {
 			return nil, fmt.Errorf("expanding reusable workflow failed to get repo: %w", err)
 		}
-		_ = thisRepo
 		owner, err := user_model.GetUserByName(ctx, ref.Org)
 		// Reusable workflows don't currently support access to any private repos -- that's implemented here as well,
 		// although in the future it might be possible to use context information about the executing workflow to
 		// broaden access (eg. repos within an org could access other repos within the same org, perhaps).
-		if (err != nil && user_model.IsErrUserNotExist(err)) || !canExpandBasedOnOwnerVisibility(owner) {
+		if (err != nil && user_model.IsErrUserNotExist(err)) || !canExpandBasedOnOwnerVisibility(thisRepo.OwnerID, owner) {
 			// Same error message is returned for non-existing & non-visible to avoid information leak
 			return nil, fmt.Errorf("expanding reusable workflow failed to access user %s: user does not exist", ref.Org)
 		} else if err != nil {
