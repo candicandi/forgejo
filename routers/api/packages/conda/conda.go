@@ -50,7 +50,7 @@ func EnumeratePackages(ctx *context.Context) {
 		Build         string   `json:"build"`
 		BuildNumber   int64    `json:"build_number"`
 		Dependencies  []string `json:"depends"`
-		License       string   `json:"license"`
+		License       string   `json:"license,omitempty"`
 		LicenseFamily string   `json:"license_family,omitempty"`
 		HashMD5       string   `json:"md5"`
 		HashSHA256    string   `json:"sha256"`
