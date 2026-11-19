@@ -1,66 +1,70 @@
 #!/bin/bash
 
-if [ ! -d /data/ssh ]; then
-    mkdir -p /data/ssh
-fi
+# Read config file as SSH_SERVER_HOST_KEYS may be defined there
+eval $(grep "SSH_SERVER_HOST_KEYS.*=" ${FORGEJO_CUSTOM}/conf/app.ini 2>/dev/null | sed -e 's/;*//' -e 's/[[:space:]]*//g')
 
-if [ ! -f /data/ssh/ssh_host_ed25519_key ]; then
-    echo "Generating /data/ssh/ssh_host_ed25519_key..."
-    ssh-keygen -t ed25519 -f /data/ssh/ssh_host_ed25519_key -N "" > /dev/null
-fi
-
-if [ ! -f /data/ssh/ssh_host_rsa_key ]; then
-    echo "Generating /data/ssh/ssh_host_rsa_key..."
-    ssh-keygen -t rsa -b 3072 -f /data/ssh/ssh_host_rsa_key -N "" > /dev/null
-fi
-
-if [ ! -f /data/ssh/ssh_host_ecdsa_key ]; then
-    echo "Generating /data/ssh/ssh_host_ecdsa_key..."
-    ssh-keygen -t ecdsa -b 256 -f /data/ssh/ssh_host_ecdsa_key -N "" > /dev/null
-fi
-
-if [ -e /data/ssh/ssh_host_ed25519_cert ]; then
-  SSH_ED25519_CERT=${SSH_ED25519_CERT:-"/data/ssh/ssh_host_ed25519_cert"}
-fi
-
-if [ -e /data/ssh/ssh_host_rsa_cert ]; then
-  SSH_RSA_CERT=${SSH_RSA_CERT:-"/data/ssh/ssh_host_rsa_cert"}
-fi
-
-if [ -e /data/ssh/ssh_host_ecdsa_cert ]; then
-  SSH_ECDSA_CERT=${SSH_ECDSA_CERT:-"/data/ssh/ssh_host_ecdsa_cert"}
-fi
-
-# In case someone wants to sign the `{keyname}.pub` key by `ssh-keygen -s ca -I identity ...` to
-# make use of the ssh-key certificate authority feature (see ssh-keygen CERTIFICATES section),
-# the generated key file name is `{keyname}-cert.pub`
-if [ -e /data/ssh/ssh_host_ed25519_key-cert.pub ]; then
-  SSH_ED25519_CERT=${SSH_ED25519_CERT:-"/data/ssh/ssh_host_ed25519_key-cert.pub"}
-fi
-
-if [ -e /data/ssh/ssh_host_rsa_key-cert.pub ]; then
-  SSH_RSA_CERT=${SSH_RSA_CERT:-"/data/ssh/ssh_host_rsa_key-cert.pub"}
-fi
-
-if [ -e /data/ssh/ssh_host_ecdsa_key-cert.pub ]; then
-  SSH_ECDSA_CERT=${SSH_ECDSA_CERT:-"/data/ssh/ssh_host_ecdsa_key-cert.pub"}
-fi
-
+# Preconfigure SSH from template
 if [ -d /etc/ssh ]; then
-    SSH_PORT=${SSH_PORT:-"22"} \
-    SSH_LISTEN_PORT=${SSH_LISTEN_PORT:-"${SSH_PORT}"} \
-    SSH_ED25519_CERT="${SSH_ED25519_CERT:+"HostCertificate "}${SSH_ED25519_CERT}" \
-    SSH_RSA_CERT="${SSH_RSA_CERT:+"HostCertificate "}${SSH_RSA_CERT}" \
-    SSH_ECDSA_CERT="${SSH_ECDSA_CERT:+"HostCertificate "}${SSH_ECDSA_CERT}" \
+    SSH_PORT=${SSH_PORT:-${FORGEJO__server__SSH_PORT:-"22"}} \
+    SSH_LISTEN_PORT=${SSH_LISTEN_PORT:-${FORGEJO__server__SSH_LISTEN_PORT:-${SSH_PORT}}} \
     SSH_MAX_STARTUPS="${SSH_MAX_STARTUPS:+"MaxStartups "}${SSH_MAX_STARTUPS}" \
     SSH_MAX_SESSIONS="${SSH_MAX_SESSIONS:+"MaxSessions "}${SSH_MAX_SESSIONS}" \
     SSH_INCLUDE_FILE="${SSH_INCLUDE_FILE:+"Include "}${SSH_INCLUDE_FILE}" \
     SSH_LOG_LEVEL=${SSH_LOG_LEVEL:-"INFO"} \
     envsubst < /etc/templates/sshd_config > /etc/ssh/sshd_config
-
     chmod 0644 /etc/ssh/sshd_config
 fi
 
-chown root:root /data/ssh/*
-chmod 0700 /data/ssh
-chmod 0600 /data/ssh/*
+CUSTOM_KEYS=${FORGEJO__server__SSH_SERVER_HOST_KEYS:-${SSH_SERVER_HOST_KEYS}}
+
+# Generate keys ONLY if no custom ones
+if [ -z "$CUSTOM_KEYS" ]
+then
+    mkdir -p /data/ssh
+    if [ ! -f /data/ssh/ssh_host_ed25519_key ]; then
+        echo "Generating /data/ssh/ssh_host_ed25519_key..."
+        ssh-keygen -t ed25519 -f /data/ssh/ssh_host_ed25519_key -N "" > /dev/null
+    fi
+
+    if [ ! -f /data/ssh/ssh_host_rsa_key ]; then
+        echo "Generating /data/ssh/ssh_host_rsa_key..."
+        ssh-keygen -t rsa -b 3072 -f /data/ssh/ssh_host_rsa_key -N "" > /dev/null
+    fi
+
+    if [ ! -f /data/ssh/ssh_host_ecdsa_key ]; then
+        echo "Generating /data/ssh/ssh_host_ecdsa_key..."
+        ssh-keygen -t ecdsa -b 256 -f /data/ssh/ssh_host_ecdsa_key -N "" > /dev/null
+    fi
+fi
+
+# Keys defined in environment or config, defaulting to original
+CUSTOM_KEYS=${CUSTOM_KEYS:-"/data/ssh/ssh_host_ed25519_key,/data/ssh/ssh_host_ecdsa_key,/data/ssh/ssh_host_rsa_key"}
+
+# Add Keys into openssh config file
+OLD_IFS="$IFS"
+IFS=','
+for key in $CUSTOM_KEYS
+do
+    [ -z "$key" ] && continue
+    if [ -e "$key" ]
+    then
+        echo "HostKey $key" >> /etc/ssh/sshd_config
+        echo "Configured key $key"
+        if [ -e "${key%_key}_cert" ]
+        then
+            echo "HostCertificate ${key%_key}_cert" >> /etc/ssh/sshd_config
+            echo "Added certificate ${key%_key}_cert"
+        fi
+        if [ -e "${key}-cert.pub" ]
+        then
+            echo "HostCertificate ${key}-cert.pub" >> /etc/ssh/sshd_config
+            echo "Added certificate ${key}-cert.pub"
+        fi
+        chown root:root $key 2>/dev/null
+        chmod 0700 $(dirname $key) 2>/dev/null
+        chmod 0600 $key $key.pub $key-cert.pub ${key%_key}_cert 2>/dev/null
+    else
+        echo "$key Not found!"
+    fi
+done
+IFS="$OLD_IFS"
