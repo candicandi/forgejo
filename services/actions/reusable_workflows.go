@@ -31,7 +31,8 @@ func canExpandBasedOnOwnerVisibility(thisOwnerID int64, owner *user_model.User) 
 	return owner.Visibility.IsPublic() || owner.ID == thisOwnerID
 }
 
-func canExpandBasedOnRepoVisibility(repo *repo_model.Repository) bool {
+func canExpandBasedOnRepoVisibility(thisRepo, repo *repo_model.Repository) bool {
+	_ = thisRepo
 	return !repo.IsPrivate
 }
 
@@ -139,7 +140,7 @@ var expandInstanceReusableWorkflows = func(ctx context.Context, repoID int64) jo
 		}
 
 		repo, err := repo_model.GetRepositoryByName(ctx, owner.ID, ref.Repo)
-		if (err != nil && repo_model.IsErrRepoNotExist(err)) || !canExpandBasedOnRepoVisibility(repo) {
+		if (err != nil && repo_model.IsErrRepoNotExist(err)) || !canExpandBasedOnRepoVisibility(thisRepo, repo) {
 			// Same error message is returned for non-existing & non-visible to avoid information leak
 			return nil, fmt.Errorf("expanding reusable workflow failed to access repo %s: repo does not exist", ref.Repo)
 		} else if err != nil {
