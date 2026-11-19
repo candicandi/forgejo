@@ -98,6 +98,7 @@ func CreateRepositoryByExample(ctx context.Context, doer, u *user_model.User, re
 					DefaultUpdateStyle:         repo_model.UpdateStyle(setting.Repository.PullRequest.DefaultUpdateStyle),
 					AllowRebaseUpdate:          true,
 					DefaultAllowMaintainerEdit: true,
+					AllowScheduleAutoMerge:     true,
 				},
 			})
 		default:
