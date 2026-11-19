@@ -27,8 +27,8 @@ func expandForJob(job *jobparser.Job) bool {
 }
 
 func canExpandBasedOnOwnerVisibility(thisOwnerID int64, owner *user_model.User) bool {
-	_ = thisOwnerID
-	return owner.Visibility.IsPublic()
+	// can use workflows from repos where owner is public or the same
+	return owner.Visibility.IsPublic() || owner.ID == thisOwnerID
 }
 
 // Provide a closure for `jobparser.ExpandLocalReusableWorkflows` which resolves reusable workflow references local to
