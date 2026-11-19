@@ -57,7 +57,7 @@ func handler(items ...string) []string {
 type ErrScheduleToAutoMergeDisabled struct{}
 
 func (err ErrScheduleToAutoMergeDisabled) Error() string {
-	return fmt.Sprintf("schedueling to automerge is disabled")
+	return "schedueling to automerge is disabled"
 }
 
 func IsErrScheduleToAutoMergeDisabled(err error) bool {
@@ -67,7 +67,6 @@ func IsErrScheduleToAutoMergeDisabled(err error) bool {
 
 // ScheduleAutoMerge if schedule is false and no error, pull can be merged directly
 func ScheduleAutoMerge(ctx context.Context, doer *user_model.User, pull *issues_model.PullRequest, style repo_model.MergeStyle, message string, deleteBranch bool) (scheduled bool, err error) {
-
 	prUnit, err := pull.BaseRepo.GetUnit(ctx, unit.TypePullRequests)
 	if err != nil {
 		log.Error("pr.BaseRepo.GetUnit(unit.TypePullRequests): %v", err)

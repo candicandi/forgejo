@@ -221,10 +221,6 @@ func (cfg *PullRequestsConfig) GetDefaultUpdateStyle() UpdateStyle {
 	return UpdateStyleMerge
 }
 
-func (cfg *PullRequestsConfig) IsScheduledAutoMergeAllowed() bool {
-	return cfg.AllowScheduleAutoMerge
-}
-
 // Represents the current format for `sub` claim generation when using `enable-openid-connect: true` on an Action.
 //
 // We try to follow GitHub's format for the `sub` claim because it should allow third-party integrations, which may have
