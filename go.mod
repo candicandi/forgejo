@@ -279,4 +279,4 @@ replace github.com/gliderlabs/ssh => code.forgejo.org/forgejo/ssh v0.0.0-2024121
 
 replace git.sr.ht/~mariusor/go-xsd-duration => code.forgejo.org/forgejo/go-xsd-duration v0.0.0-20220703122237-02e73435a078
 
-replace code.forgejo.org/forgejo/runner/v13 => code.forgejo.org/forgejo/runner/v13 v13.2.2-0.20261117213223-649b2e5eba37
+replace code.forgejo.org/forgejo/runner/v13 => code.forgejo.org/forgejo/runner/v13 v13.2.2-0.20261119131807-0e61343d1cb9
