@@ -205,7 +205,6 @@
 						{{ctx.Locale.Tr "repo.pulls.is_empty"}}
 					</div>
 				{{end}}
-				{{$canMergeNow}}{{$prConfig.AllowScheduleAutoMerge}}
 				{{if .AllowMerge}} {{/* user is allowed to merge */}}
 					{{if or $prConfig.AllowMerge $prConfig.AllowRebase $prConfig.AllowRebaseMerge $prConfig.AllowSquash $prConfig.AllowFastForwardOnly $prConfig.AllowManualMerge}}
 						{{$hasPendingPullRequestMergeTip := ""}}
