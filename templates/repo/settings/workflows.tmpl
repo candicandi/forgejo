@@ -1,0 +1,22 @@
+{{template "repo/settings/layout_head" (dict "ctxData" . "pageClass" "repository settings options")}}
+	<div class="user-main-content twelve wide column">
+		<h4 class="ui top attached header">
+			{{ctx.Locale.Tr "repo.settings.workflows_settings"}}
+		</h4>
+		<div class="ui attached segment">
+			<form class="ui form" action="{{.Link}}" method="post">
+				{{template "base/disable_form_autofill"}}
+				<div class="inline field">
+					<label>{{ctx.Locale.Tr "repo.settings.actions.expose_workflows"}}</label>
+					<div class="ui checkbox">
+						<input name="enable_expose_workflows" type="checkbox" {{if .Repository.IsExposeWorkflowsEnabled}}checked{{end}}>
+						<label>{{ctx.Locale.Tr "repo.settings.actions.expose_workflows_helper"}}</label>
+					</div>
+				</div>
+				<div class="field">
+					<button class="ui primary button">{{ctx.Locale.Tr "repo.settings.update_settings"}}</button>
+				</div>
+			</form>
+		</div>
+	</div>
+{{template "repo/settings/layout_footer" .}}
