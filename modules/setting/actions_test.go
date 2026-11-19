@@ -29,7 +29,7 @@ STORAGE_TYPE = minio
 	require.NoError(t, err)
 	// Transition only works if OAuth is initialized first, otherwise we get a
 	// random secret
-	InstallLock = true
+	defer test.MockVariableValue(&InstallLock, true)()
 	loadOAuth2From(cfg)
 	require.NoError(t, loadActionsFrom(cfg))
 
