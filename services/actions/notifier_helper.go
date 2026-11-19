@@ -442,7 +442,7 @@ func handleWorkflows(
 				jobparser.WithJobOutputs(map[string]map[string]string{}),
 				jobparser.SupportIncompleteRunsOn(),
 				jobparser.ExpandLocalReusableWorkflows(expandLocalReusableWorkflows(workflowSourceCommit)),
-				jobparser.ExpandInstanceReusableWorkflows(expandInstanceReusableWorkflows(ctx)),
+				jobparser.ExpandInstanceReusableWorkflows(expandInstanceReusableWorkflows(ctx, input.Repo.ID)),
 				jobparser.WithGitContext(generateGiteaContextForRun(run)),
 				jobparser.EnableNamespaces(),
 			)

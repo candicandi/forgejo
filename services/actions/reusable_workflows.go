@@ -112,12 +112,13 @@ var lazyRepoExpandLocalReusableWorkflow = func(ctx context.Context, repoID int64
 // target repo & commit and returning the file contents.
 //
 // See `expandForJob` for information about jobs that are exempt from expansion.
-var expandInstanceReusableWorkflows = func(ctx context.Context) jobparser.InstanceWorkflowFetcher {
+var expandInstanceReusableWorkflows = func(ctx context.Context, repoID int64) jobparser.InstanceWorkflowFetcher {
 	return func(job *jobparser.Job, ref *model.NonLocalReusableWorkflowReference) ([]byte, error) {
 		if !expandForJob(job) {
 			return nil, jobparser.ErrUnsupportedReusableWorkflowFetch
 		}
 
+		_ = repoID
 		owner, err := user_model.GetUserByName(ctx, ref.Org)
 		// Reusable workflows don't currently support access to any private repos -- that's implemented here as well,
 		// although in the future it might be possible to use context information about the executing workflow to

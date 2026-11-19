@@ -340,7 +340,7 @@ func prepareJobForEmitting(ctx context.Context, blockedJob *actions_model.Action
 		jobparser.WithWorkflowNeeds(jobNeeds),
 		jobparser.SupportIncompleteRunsOn(),
 		jobparser.ExpandLocalReusableWorkflows(expandLocalReusableWorkflow),
-		jobparser.ExpandInstanceReusableWorkflows(expandInstanceReusableWorkflows(ctx)),
+		jobparser.ExpandInstanceReusableWorkflows(expandInstanceReusableWorkflows(ctx, blockedJob.RepoID)),
 		jobparser.WithVars(vars),
 		jobparser.WithInputs(getRunInputs(blockedJob.Run)),
 		jobparser.WithGitContext(generateGiteaContextForRun(blockedJob.Run)),
