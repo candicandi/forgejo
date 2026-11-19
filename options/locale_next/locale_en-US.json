@@ -1276,8 +1276,8 @@
 	"mirror_settings.push_mirror.copy_public_key": "Copy public key",
 	"mirror_settings.header": "Mirror settings",
 	"sync_fork.branch_behind_link": {
-		"one": "This branch is %[1]s commit behind %[2]s",
-		"other": "This branch is %[1]s commits behind %[2]s"
+		"one": "This branch is <a href=\"%[3]s\">%[1]d commit</a> behind %[2]s",
+		"other": "This branch is <a href=\"%[3]s\">%[1]d commits</a> behind %[2]s"
 	},
 	"sync_fork.sync.button": "Sync",
 	"modal.close": "Close",

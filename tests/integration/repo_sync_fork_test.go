@@ -135,11 +135,11 @@ func TestWebRepoSyncForkHomepage(t *testing.T) {
 
 		// Verify correct escaping of branch name in the message
 		raw, _ := doc.Find("#sync_fork_msg").Html()
-		assert.Contains(t, raw, fmt.Sprintf(`commit behind <a href="http://localhost:%s/user2/repo1/src/branch/%s">user2/repo1:%s</a>`,
+		assert.Contains(t, raw, fmt.Sprintf(`commit</a> behind <a href="http://localhost:%s/user2/repo1/src/branch/%s">user2/repo1:%s</a>`,
 			u.Port(), branchURLEscaped, branchHTMLEscaped))
 
 		link := doc.Find("#sync_fork_msg .tw-flex-1 a").First()
-		assert.Equal(t, "1", link.Text())
+		assert.Equal(t, "1 commit", link.Text())
 		href, exists := link.Attr("href")
 		require.True(t, exists)
 		compare := NewHTMLParser(t, forkOwnerSession.MakeRequest(t, NewRequest(t, "GET", href), http.StatusOK).Body)

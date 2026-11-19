@@ -515,7 +515,7 @@ func assertViewPullUpdate(t *testing.T, pr *issues_model.PullRequest, session *T
 	assert.Equal(t, "This branch is 1 commit behind main", strings.TrimSpace(message.Text()))
 	assert.Equal(t, "main", message.Find("code").Text())
 	link := message.Find("a")
-	assert.Equal(t, "1", link.Text())
+	assert.Equal(t, "1 commit", link.Text())
 	href, exists := link.Attr("href")
 	require.True(t, exists)
 	compare := NewHTMLParser(t, session.MakeRequest(t, NewRequest(t, "GET", href), http.StatusOK).Body)

@@ -4,8 +4,7 @@
 		<div class="flex-text-inline">
 			{{svg "octicon-alert"}}
 			{{$baseBranchHTML := HTMLFormat "<code>%s</code>" $.Issue.PullRequest.BaseBranch}}
-			{{$commitsHTML := HTMLFormat "<a href='%s'>%d</a>" .BehindCompareLink $.Issue.PullRequest.CommitsBehind}}
-			{{ctx.Locale.TrPluralString $.Issue.PullRequest.CommitsBehind "sync_fork.branch_behind_link" $commitsHTML $baseBranchHTML}}
+			{{ctx.Locale.TrPluralString $.Issue.PullRequest.CommitsBehind "sync_fork.branch_behind_link" $.Issue.PullRequest.CommitsBehind $baseBranchHTML .BehindCompareLink}}
 		</div>
 		<div>
 			{{if and $.UpdateAllowed $.UpdateByRebaseAllowed}}
