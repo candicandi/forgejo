@@ -46,7 +46,7 @@ func CreateAuthorizationToken(u *user_model.User, scope auth_model.AccessTokenSc
 	}
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 
-	tokenString, err := token.SignedString(setting.GetGeneralTokenSigningSecret())
+	tokenString, err := token.SignedString(setting.GetGeneralTokenSigningSecret().Secret)
 	if err != nil {
 		return "", err
 	}
@@ -70,7 +70,7 @@ func ParseAuthorizationToken(req *http.Request) (int64, auth_model.AccessTokenSc
 		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
 			return nil, fmt.Errorf("unexpected signing method: %v", t.Header["alg"])
 		}
-		return setting.GetGeneralTokenSigningSecret(), nil
+		return setting.GetGeneralTokenSigningSecret().Secret, nil
 	})
 	if err != nil {
 		return 0, "", err

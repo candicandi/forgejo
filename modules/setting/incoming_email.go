@@ -51,7 +51,7 @@ func loadIncomingEmailFrom(rootCfg ConfigProvider) {
 	if sec.HasKey("PASSWD_URI") && !sec.HasKey("PASSWORD_URI") {
 		sec.Key("PASSWORD_URI").SetValue(sec.Key("PASSWD_URI").String())
 	}
-	IncomingEmail.Password = loadSecret(sec, "PASSWORD_URI", "PASSWORD")
+	IncomingEmail.Password, _ = loadSecret(sec, "PASSWORD_URI", "PASSWORD")
 
 	// Infer Port if not set
 	if IncomingEmail.Port == 0 {

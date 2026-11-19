@@ -150,7 +150,8 @@ func loadMailerFrom(rootCfg ConfigProvider) {
 	if sec.HasKey("PASSWORD_URI") && !sec.HasKey("PASSWD_URI") {
 		sec.Key("PASSWD_URI").SetValue(sec.Key("PASSWORD_URI").String())
 	}
-	sec.Key("PASSWD").SetValue(loadSecret(sec, "PASSWD_URI", "PASSWD"))
+	passwd, _ := loadSecret(sec, "PASSWD_URI", "PASSWD")
+	sec.Key("PASSWD").SetValue(passwd)
 
 	// Set default values & validate
 	sec.Key("NAME").MustString(AppName)

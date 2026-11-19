@@ -6,6 +6,7 @@ package setting
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -36,6 +37,35 @@ STORAGE_TYPE = minio
 	sec := cfg.Section("actions")
 	assert.NotNil(t, sec)
 	assert.Equal(t, secret, sec.Key("ARTIFACTSV4_SECRET").String())
+	assert.Empty(t, sec.Key("ARTIFACTSV4_SECRET_URI").MustString(""))
+}
+
+func Test_ActionsGeneralTokenSigningSecretURITransition(t *testing.T) {
+	secret := "forgejoforgejoforgejoforgejoforgejoforgejo8"
+	dir := t.TempDir()
+	path := filepath.Join(dir, "secretFile")
+	if err := os.WriteFile(path, []byte(secret), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	uri := "file:" + path
+	iniStr := fmt.Sprintf(`
+[oauth2]
+JWT_SECRET_URI = %s
+[storage]
+STORAGE_TYPE = minio
+`, uri)
+	cfg, err := NewVolatileConfigProvider(NewConfigProviderFromData(iniStr))
+	require.NoError(t, err)
+	// Transition only works if OAuth is initialized first, otherwise we get a
+	// random secret
+	defer test.MockVariableValue(&InstallLock, true)()
+	loadOAuth2From(cfg)
+	require.NoError(t, loadActionsFrom(cfg))
+
+	sec := cfg.Section("actions")
+	assert.NotNil(t, sec)
+	assert.Empty(t, sec.Key("ARTIFACTSV4_SECRET").MustString(""))
+	assert.Equal(t, uri, sec.Key("ARTIFACTSV4_SECRET_URI").String())
 }
 
 var iniPfx = `

@@ -78,7 +78,7 @@ func buildConnectionString(sec ConfigSection) string {
 	connURL.Path = sec.Key("ISSUE_INDEXER_PATH").String()
 
 	username := sec.Key("ISSUE_INDEXER_USER").String()
-	passwd := loadSecret(sec, "ISSUE_INDEXER_PASSWD_URI", "ISSUE_INDEXER_PASSWD")
+	passwd, _ := loadSecret(sec, "ISSUE_INDEXER_PASSWD_URI", "ISSUE_INDEXER_PASSWD")
 	if passwd != "" {
 		// If password is set we need to generate the user info part of the URL, the username being empty/unset is a feature (for instance with meilisearch)
 		connURL.User = url.UserPassword(username, passwd)

@@ -70,7 +70,8 @@ var (
 
 // loadSecret load the secret from ini by uriKey or verbatimKey, only one of them could be set
 // If the secret is loaded from uriKey (file), the file should be non-empty, to guarantee the behavior stable and clear.
-func loadSecret(sec ConfigSection, uriKey, verbatimKey string) string {
+// the second return value is the uri if it was used
+func loadSecret(sec ConfigSection, uriKey, verbatimKey string) (string, string) {
 	// don't allow setting both URI and verbatim string
 	uri := sec.Key(uriKey).String()
 	verbatim := sec.Key(verbatimKey).String()
@@ -80,15 +81,15 @@ func loadSecret(sec ConfigSection, uriKey, verbatimKey string) string {
 
 	// if we have no URI, use verbatim
 	if uri == "" {
-		return verbatim
+		return verbatim, uri
 	}
 	verbatim, err := loadSecretFromURI(uri)
 	if err == nil {
-		return verbatim
+		return verbatim, uri
 	}
 	log.Fatal("%s: %w", uriKey, err)
 	// unreached
-	return ""
+	return "", ""
 }
 
 func loadSecretFromURI(uri string) (string, error) {
@@ -138,27 +139,45 @@ func createSymmetricSigningKeyCfg(rootCfg ConfigProvider, cfgSection, cfgSecret 
 	return nil
 }
 
+// createSymmetricSigningKeyURICfg creates a new symmetric signing key URL
+// configuration and saves it ti
+// the setting named cfgSecretURI (usually [PFX_]SECRET_URI) in section cfgSection
+// this is a transitional helper until GetGeneralTokenSigningSecret() can
+// hopefully be retired eventually
+func createSymmetricSigningKeyURICfg(rootCfg ConfigProvider, cfgSection, cfgSecretURI, uri string) error {
+	saveCfg, err := rootCfg.PrepareSaving()
+	if err == nil {
+		rootCfg.Section(cfgSection).Key(cfgSecretURI).SetValue(uri)
+		saveCfg.Section(cfgSection).Key(cfgSecretURI).SetValue(uri)
+		err = saveCfg.Save()
+	}
+	if err != nil {
+		return fmt.Errorf("save %s.%s failed: %v", cfgSection, cfgSecretURI, err)
+	}
+	return nil
+}
+
 // loadSymmetricSigningKey loads a signing key and creates it unless present
 // loads from [pfx]SECRET_URI
 // loads from or saves to [pfx]SECRET
 // in section sec
-func loadSymmetricSigningKeyCfg(rootCfg ConfigProvider, sec ConfigSection, pfx string) (*[]byte, error) {
+func loadSymmetricSigningKeyCfg(rootCfg ConfigProvider, sec ConfigSection, pfx string) (*[]byte, string, error) {
 	cfgSecretURI := pfx + "SECRET_URI"
 	cfgSecret := pfx + "SECRET"
 
-	secretBase64 := loadSecret(sec, cfgSecretURI, cfgSecret)
+	secretBase64, sourceURI := loadSecret(sec, cfgSecretURI, cfgSecret)
 	secret, err := generate.DecodeJwtSecret(secretBase64)
 	if err == nil {
-		return &secret, nil
+		return &secret, sourceURI, nil
 	}
 
 	log.Info("[%s] %s or %s failed loading: %v - creating new key", sec.Name(), cfgSecret, cfgSecretURI, err)
 	secret = util.CryptoRandomBytes(32)
 	err = createSymmetricSigningKeyCfg(rootCfg, sec.Name(), cfgSecret, secret)
 	if err == nil {
-		return &secret, nil
+		return &secret, "", nil
 	}
-	return nil, err
+	return nil, "", err
 }
 
 // loadAsymmetricSigningKey loads a signing key from [pfx]SIGNING_PRIVATE_KEY_FILE
@@ -330,7 +349,7 @@ func loadSigningKeyCfg(rootCfg ConfigProvider, cfgSection, pfx, defaultAlg, defa
 	var err error
 
 	if jwtx.IsValidSymmetricAlgorithm(algorithm) {
-		cfg.SecretBytes, err = loadSymmetricSigningKeyCfg(rootCfg, sec, pfx)
+		cfg.SecretBytes, _, err = loadSymmetricSigningKeyCfg(rootCfg, sec, pfx)
 	} else if jwtx.IsValidAsymmetricAlgorithm(algorithm) {
 		cfg.PrivateKeyPath = loadAsymmetricSigningKeyPath(sec, pfx, defaultPrivateKeyFile)
 	} else {
@@ -502,7 +521,13 @@ func loadKeyCfgTransition(rootCfg ConfigProvider, cfgSection, pfx, defaultAlg, d
 	if (!sec.HasKey(cfgAlg) || jwtx.IsValidSymmetricAlgorithm(sec.Key(cfgAlg).String())) &&
 		!sec.HasKey(cfgSecret) &&
 		!sec.HasKey(cfgSecretURI) {
-		err := createSymmetricSigningKeyCfg(rootCfg, cfgSection, cfgSecret, GetGeneralTokenSigningSecret())
+		legacy := GetGeneralTokenSigningSecret()
+		var err error
+		if legacy.keyFile != "" {
+			err = createSymmetricSigningKeyURICfg(rootCfg, cfgSection, cfgSecretURI, legacy.keyFile)
+		} else {
+			err = createSymmetricSigningKeyCfg(rootCfg, cfgSection, cfgSecret, legacy.Secret)
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -515,7 +540,7 @@ func loadSecurityFrom(rootCfg ConfigProvider) {
 	sec := rootCfg.Section("security")
 	InstallLock = HasInstallLock(rootCfg)
 	LogInRememberDays = sec.Key("LOGIN_REMEMBER_DAYS").MustInt(31)
-	SecretKey = loadSecret(sec, "SECRET_KEY_URI", "SECRET_KEY")
+	SecretKey, _ = loadSecret(sec, "SECRET_KEY_URI", "SECRET_KEY")
 	if SecretKey == "" {
 		// FIXME: https://github.com/go-gitea/gitea/issues/16832
 		// Until it supports rotating an existing secret key, we shouldn't move users off of the widely used default value

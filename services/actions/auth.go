@@ -115,7 +115,7 @@ func CreateAuthorizationToken(task *actions_model.ActionTask, gitGtx map[string]
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 
-	tokenString, err := token.SignedString(setting.GetGeneralTokenSigningSecret())
+	tokenString, err := token.SignedString(setting.GetGeneralTokenSigningSecret().Secret)
 	if err != nil {
 		return "", err
 	}
@@ -200,7 +200,7 @@ func TokenToTaskID(token string) (int64, error) {
 		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
 			return nil, fmt.Errorf("unexpected signing method: %v", t.Header["alg"])
 		}
-		return setting.GetGeneralTokenSigningSecret(), nil
+		return setting.GetGeneralTokenSigningSecret().Secret, nil
 	})
 	if err != nil {
 		return 0, err
@@ -248,7 +248,7 @@ func decodeTokenClaims(token string) (*AuthorizationTokenClaims, error) {
 		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
 			return nil, fmt.Errorf("unexpected signing method: %v", t.Header["alg"])
 		}
-		return setting.GetGeneralTokenSigningSecret(), nil
+		return setting.GetGeneralTokenSigningSecret().Secret, nil
 	})
 	if err != nil {
 		return nil, err

@@ -130,11 +130,11 @@ func loadOAuth2From(rootCfg ConfigProvider) {
 	// Including: CSRF token, account validation token, etc ...
 	// In main branch, the signing token should be refactored (eg: one unique for LFS/OAuth2/etc ...)
 	if InstallLock {
-		signingKey, err := loadSymmetricSigningKeyCfg(rootCfg, sec, "JWT_")
+		signingKey, sourceURI, err := loadSymmetricSigningKeyCfg(rootCfg, sec, "JWT_")
 		if err != nil {
 			log.Fatal("%v", err)
 		}
-		generalSigningSecret.Store(signingKey)
+		generalSigningSecret.Store(&LegacySigningSecret{*signingKey, sourceURI})
 	}
 
 	if !OAuth2.Enabled {
@@ -148,14 +148,23 @@ func loadOAuth2From(rootCfg ConfigProvider) {
 	}
 }
 
-var generalSigningSecret atomic.Pointer[[]byte]
+type LegacySigningSecret struct {
+	Secret  []byte
+	keyFile string
+}
 
-func GetGeneralTokenSigningSecret() []byte {
+var generalSigningSecret atomic.Pointer[LegacySigningSecret]
+
+func GetGeneralTokenSigningSecret() LegacySigningSecret {
 	old := generalSigningSecret.Load()
-	if old == nil || len(*old) == 0 {
-		jwtSecret, _ := generate.NewJwtSecret()
-		if generalSigningSecret.CompareAndSwap(old, &jwtSecret) {
-			return jwtSecret
+	if old == nil || len(old.Secret) == 0 {
+		secretBytes, _ := generate.NewJwtSecret()
+		secret := LegacySigningSecret{
+			secretBytes,
+			"",
+		}
+		if generalSigningSecret.CompareAndSwap(old, &secret) {
+			return secret
 		}
 		return *generalSigningSecret.Load()
 	}

@@ -17,9 +17,9 @@ import (
 func TestGetGeneralSigningSecret(t *testing.T) {
 	// when there is no general signing secret, it should be generated, and keep the same value
 	generalSigningSecret.Store(nil)
-	s1 := GetGeneralTokenSigningSecret()
+	s1 := GetGeneralTokenSigningSecret().Secret
 	assert.NotNil(t, s1)
-	s2 := GetGeneralTokenSigningSecret()
+	s2 := GetGeneralTokenSigningSecret().Secret
 	assert.Equal(t, s1, s2)
 
 	// the config value should always override any pre-generated value
@@ -29,7 +29,7 @@ JWT_SECRET = BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
 `)
 	defer test.MockVariableValue(&InstallLock, true)()
 	loadOAuth2From(cfg)
-	actual := GetGeneralTokenSigningSecret()
+	actual := GetGeneralTokenSigningSecret().Secret
 	expected, _ := generate.DecodeJwtSecret("BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB")
 	assert.Len(t, actual, 32)
 	assert.Equal(t, expected, actual)
@@ -38,21 +38,21 @@ JWT_SECRET = BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
 func TestGetGeneralSigningSecretSave(t *testing.T) {
 	defer test.MockVariableValue(&InstallLock, true)()
 
-	old := GetGeneralTokenSigningSecret()
+	old := GetGeneralTokenSigningSecret().Secret
 	assert.Len(t, old, 32)
 
 	tmpFile := t.TempDir() + "/app.ini"
 	_ = os.WriteFile(tmpFile, nil, 0o644)
 	cfg, _ := NewConfigProviderFromFile(tmpFile)
 	loadOAuth2From(cfg)
-	generated := GetGeneralTokenSigningSecret()
+	generated := GetGeneralTokenSigningSecret().Secret
 	assert.Len(t, generated, 32)
 	assert.NotEqual(t, old, generated)
 
 	generalSigningSecret.Store(nil)
 	cfg, _ = NewConfigProviderFromFile(tmpFile)
 	loadOAuth2From(cfg)
-	again := GetGeneralTokenSigningSecret()
+	again := GetGeneralTokenSigningSecret().Secret
 	assert.Equal(t, generated, again)
 
 	iniContent, err := os.ReadFile(tmpFile)

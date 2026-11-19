@@ -70,7 +70,7 @@ func TestCreateAuthorizationToken(t *testing.T) {
 			assert.NotEmpty(t, token)
 			claims := jwt.MapClaims{}
 			_, err = jwt.ParseWithClaims(token, claims, func(t *jwt.Token) (any, error) {
-				return setting.GetGeneralTokenSigningSecret(), nil
+				return setting.GetGeneralTokenSigningSecret().Secret, nil
 			})
 			require.NoError(t, err)
 			scp, ok := claims["scp"]
@@ -112,7 +112,7 @@ func TestCreateAuthorizationToken(t *testing.T) {
 			assert.NotEmpty(t, token)
 			claims = jwt.MapClaims{}
 			_, err = jwt.ParseWithClaims(token, claims, func(t *jwt.Token) (any, error) {
-				return setting.GetGeneralTokenSigningSecret(), nil
+				return setting.GetGeneralTokenSigningSecret().Secret, nil
 			})
 			require.NoError(t, err)
 			if tc.enableOpenIDConnect {
