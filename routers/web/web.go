@@ -617,6 +617,12 @@ var (
 func registerRoutes(m *web.Route) {
 	validation.AddBindingRules()
 
+	addSettingsWorkflowsRoutes := func() {
+		m.Group("/workflows", func() {
+			m.Combo("").Get(repo_setting.Workflows).Post(web.Bind(forms.RepoWorkflowsSettingForm{}), repo_setting.WorkflowsPost)
+		})
+	}
+
 	addSettingsVariablesRoutes := func() {
 		m.Group("/variables", func() {
 			m.Get("", repo_setting.Variables)
@@ -1366,6 +1372,7 @@ func registerRoutes(m *web.Route) {
 				addSettingsRunnersRoutes()
 				addSettingsSecretsRoutes()
 				addSettingsVariablesRoutes()
+				addSettingsWorkflowsRoutes()
 			}, actions.MustEnableActions)
 			// the follow handler must be under "settings", otherwise this incomplete repo can't be accessed
 			m.Group("/migrate", func() {
