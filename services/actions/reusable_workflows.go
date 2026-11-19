@@ -118,7 +118,11 @@ var expandInstanceReusableWorkflows = func(ctx context.Context, repoID int64) jo
 			return nil, jobparser.ErrUnsupportedReusableWorkflowFetch
 		}
 
-		_ = repoID
+		thisRepo, err := repo_model.GetRepositoryByID(ctx, repoID)
+		if err != nil {
+			return nil, fmt.Errorf("expanding reusable workflow failed to get repo: %w", err)
+		}
+		_ = thisRepo
 		owner, err := user_model.GetUserByName(ctx, ref.Org)
 		// Reusable workflows don't currently support access to any private repos -- that's implemented here as well,
 		// although in the future it might be possible to use context information about the executing workflow to
