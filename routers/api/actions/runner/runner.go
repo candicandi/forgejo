@@ -180,7 +180,13 @@ func (s *Service) FetchTask(
 
 	var task *runnerv1.Task
 	var additionalTasks []*runnerv1.Task
-	if req.Msg.TasksVersion != latestVersion {
+
+	requestedCapacity := int64(1)
+	if req.Msg.TaskCapacity != nil {
+		requestedCapacity = req.Msg.GetTaskCapacity()
+	}
+
+	if req.Msg.TasksVersion != latestVersion && requestedCapacity > 0 {
 		// if the task version in request is not equal to the version in db,
 		// it means there may still be some tasks not be assigned.
 		// try to pick a task for the runner that send the request.
@@ -192,9 +198,8 @@ func (s *Service) FetchTask(
 		} else {
 			task = t
 
-			taskCapacity := req.Msg.GetTaskCapacity()
-			taskCapacity-- // remove 1 for the task already fetched as `task`
-			for taskCapacity > 0 {
+			remainingCapacity := requestedCapacity - 1 // remove 1 for the task already fetched as `task`
+			for remainingCapacity > 0 {
 				t, err := actions_service.PickTask(ctx, runner, requestKey, nil)
 				if err != nil {
 					if !actions_service.IsNoTaskAvailable(err) {
@@ -207,7 +212,7 @@ func (s *Service) FetchTask(
 				}
 
 				additionalTasks = append(additionalTasks, t)
-				taskCapacity--
+				remainingCapacity--
 			}
 		}
 	}

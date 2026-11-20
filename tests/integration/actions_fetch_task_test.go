@@ -526,3 +526,43 @@ jobs:
 		assert.Equal(t, 25*time.Second, job2.Duration())
 	})
 }
+
+func TestActionFetchTask_ZeroCapacity(t *testing.T) {
+	if !setting.Database.Type.IsSQLite3() {
+		// mock repo runner only supported on SQLite testing
+		t.Skip()
+	}
+
+	onApplicationRun(t, func(t *testing.T, u *url.URL) {
+		user2 := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
+
+		// create the repo
+		repo := createFetchTaskTestRepository(t, user2, "simple.yml", `
+on:
+  push:
+jobs:
+  job1:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo OK
+`)
+
+		runner := newMockRunner()
+		runner.registerAsRepoRunner(t, user2.Name, repo.Name, "mock-runner", []string{"ubuntu-latest"})
+
+		job1 := unittest.AssertExistsAndLoadBean(t, &actions_model.ActionRunJob{RepoID: repo.ID, Name: "job1"})
+		assert.Equal(t, actions_model.StatusWaiting, job1.Status)
+		assert.Zero(t, job1.TaskID)
+
+		// Fetch with an explicit TaskCapacity of 0: no task may be claimed.
+		capacity := int64(0)
+		task, addt := runner.maybeFetchMultipleTasks(t, &capacity)
+		assert.Nil(t, task, "task")
+		assert.Nil(t, addt, "addt")
+
+		job1 = unittest.AssertExistsAndLoadBean(t, &actions_model.ActionRunJob{RepoID: repo.ID, Name: "job1"})
+		assert.Equal(t, actions_model.StatusWaiting, job1.Status)
+		assert.Zero(t, job1.TaskID)
+		unittest.AssertNotExistsBean(t, &actions_model.ActionTask{JobID: job1.ID})
+	})
+}

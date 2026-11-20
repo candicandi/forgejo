@@ -6,6 +6,7 @@ package integration
 import (
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	actions_model "forgejo.org/models/actions"
@@ -468,4 +469,83 @@ func TestAPIAdminActionsRunnerOperations(t *testing.T) {
 
 		assert.Equal(t, "token does not have at least one of required scope(s): [write:admin]", errorMessage.Message)
 	})
+}
+
+func TestAPIAdminActionsGetJobsFilters(t *testing.T) {
+	defer tests.PrepareTestEnv(t)()
+
+	token := getUserToken(t, "user1", auth_model.AccessTokenScopeWriteAdmin)
+
+	decodeIDs := func(t *testing.T, res *httptest.ResponseRecorder) []int64 {
+		t.Helper()
+		var jobs []*api.ActionRunJob
+		DecodeJSON(t, res, &jobs)
+		ids := make([]int64, len(jobs))
+		for i, j := range jobs {
+			ids[i] = j.ID
+		}
+		return ids
+	}
+
+	t.Run("status=waiting excludes running", func(t *testing.T) {
+		req := NewRequest(t, "GET", "/api/v1/admin/actions/runners/jobs?status=waiting")
+		req.AddTokenAuth(token)
+		res := MakeRequest(t, req, http.StatusOK)
+		assert.Equal(t, []int64{397, 396, 395, 394, 393, 196}, decodeIDs(t, res))
+	})
+
+	t.Run("status=running returns only running", func(t *testing.T) {
+		req := NewRequest(t, "GET", "/api/v1/admin/actions/runners/jobs?status=running")
+		req.AddTokenAuth(token)
+		res := MakeRequest(t, req, http.StatusOK)
+		assert.Equal(t, []int64{198}, decodeIDs(t, res))
+	})
+
+	t.Run("no params returns both and is unchanged", func(t *testing.T) {
+		defaultReq := NewRequest(t, "GET", "/api/v1/admin/actions/runners/jobs")
+		defaultReq.AddTokenAuth(token)
+		defaultIDs := decodeIDs(t, MakeRequest(t, defaultReq, http.StatusOK))
+		assert.Equal(t, []int64{397, 396, 395, 394, 393, 198, 196}, defaultIDs)
+
+		bothReq := NewRequest(t, "GET", "/api/v1/admin/actions/runners/jobs?status=waiting&status=running")
+		bothReq.AddTokenAuth(token)
+		bothIDs := decodeIDs(t, MakeRequest(t, bothReq, http.StatusOK))
+		assert.Equal(t, defaultIDs, bothIDs)
+	})
+
+	t.Run("runnable=true returns only unclaimed waiting jobs", func(t *testing.T) {
+		// Every waiting job in the shared fixture has a non-zero (or NULL) task_id, so none are
+		// unclaimed: runnable only matches jobs with task_id=0.
+		req := NewRequest(t, "GET", "/api/v1/admin/actions/runners/jobs?runnable=true")
+		req.AddTokenAuth(token)
+		res := MakeRequest(t, req, http.StatusOK)
+		assert.Empty(t, decodeIDs(t, res))
+	})
+
+	t.Run("unknown status returns 400", func(t *testing.T) {
+		req := NewRequest(t, "GET", "/api/v1/admin/actions/runners/jobs?status=bogus")
+		req.AddTokenAuth(token)
+		MakeRequest(t, req, http.StatusBadRequest)
+	})
+}
+
+func TestAPIAdminActionsGetRunnableJobs(t *testing.T) {
+	defer unittest.OverrideFixtures("tests/integration/fixtures/TestAPIAdminActionsGetRunnableJobs")()
+	require.NoError(t, unittest.PrepareTestDatabase())
+
+	token := getUserToken(t, "user1", auth_model.AccessTokenScopeWriteAdmin)
+
+	req := NewRequest(t, "GET", "/api/v1/admin/actions/runners/jobs?runnable=true&labels=fedora")
+	req.AddTokenAuth(token)
+	res := MakeRequest(t, req, http.StatusOK)
+
+	var jobs []*api.ActionRunJob
+	DecodeJSON(t, res, &jobs)
+	ids := make([]int64, len(jobs))
+	for i, j := range jobs {
+		ids[i] = j.ID
+	}
+	assert.Contains(t, ids, int64(980))
+	assert.NotContains(t, ids, int64(982))
+	assert.NotContains(t, ids, int64(983))
 }

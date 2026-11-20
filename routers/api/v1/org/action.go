@@ -211,6 +211,14 @@ func (Action) SearchActionRunJobs(ctx *context.APIContext) {
 	//   in: query
 	//   description: a comma separated list of run job labels to search for
 	//   type: string
+	// - name: status
+	//   in: query
+	//   description: a comma separated list of statuses to search for (waiting, running)
+	//   type: string
+	// - name: runnable
+	//   in: query
+	//   description: only return unclaimed jobs this runner could run
+	//   type: boolean
 	// responses:
 	//   "200":
 	//     "$ref": "#/responses/RunJobList"

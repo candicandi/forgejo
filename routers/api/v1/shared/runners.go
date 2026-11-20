@@ -55,14 +55,47 @@ func GetActionRunJobs(ctx *context.APIContext, ownerID, repoID int64) {
 		labels = strings.Split(ctx.FormTrim("labels"), ",")
 	}
 
-	jobs, err := db.Find[actions_model.ActionRunJob](ctx, &actions_model.FindTaskOptions{
-		Status:  []actions_model.Status{actions_model.StatusWaiting, actions_model.StatusRunning},
-		OwnerID: ownerID,
-		RepoID:  repoID,
-	})
-	if err != nil {
-		ctx.Error(http.StatusInternalServerError, "CountWaitingActionRunJobs", err)
-		return
+	statuses := []actions_model.Status{actions_model.StatusWaiting, actions_model.StatusRunning}
+	statusStrings := ctx.FormStrings("status")
+	statusGiven := len(statusStrings) > 0
+	if statusGiven {
+		statuses = make([]actions_model.Status, 0, len(statusStrings))
+		for _, s := range statusStrings {
+			status, exists := actions_model.StatusFromString(s)
+			if !exists {
+				ctx.Error(http.StatusBadRequest, "StatusFromString", fmt.Sprintf("unknown status: %s", s))
+				return
+			}
+			statuses = append(statuses, status)
+		}
+	}
+
+	var jobs []*actions_model.ActionRunJob
+	var err error
+	if ctx.FormBool("runnable") {
+		if statusGiven {
+			for _, status := range statuses {
+				if status != actions_model.StatusWaiting {
+					ctx.Error(http.StatusBadRequest, "", "runnable is incompatible with non-waiting status")
+					return
+				}
+			}
+		}
+		jobs, err = actions_model.GetAvailableJobsForRunner(db.GetEngine(ctx), &actions_model.ActionRunner{OwnerID: ownerID, RepoID: repoID})
+		if err != nil {
+			ctx.Error(http.StatusInternalServerError, "GetAvailableJobsForRunner", err)
+			return
+		}
+	} else {
+		jobs, err = db.Find[actions_model.ActionRunJob](ctx, &actions_model.FindTaskOptions{
+			Status:  statuses,
+			OwnerID: ownerID,
+			RepoID:  repoID,
+		})
+		if err != nil {
+			ctx.Error(http.StatusInternalServerError, "CountWaitingActionRunJobs", err)
+			return
+		}
 	}
 
 	var res []*structs.ActionRunJob
