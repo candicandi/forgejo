@@ -46,25 +46,25 @@ IFS=','
 for key in $CUSTOM_KEYS
 do
     [ -z "$key" ] && continue
-    if [ -e "$key" ]
-    then
-        echo "HostKey $key" >> /etc/ssh/sshd_config
-        echo "Configured key $key"
-        if [ -e "${key%_key}_cert" ]
-        then
-            echo "HostCertificate ${key%_key}_cert" >> /etc/ssh/sshd_config
-            echo "Added certificate ${key%_key}_cert"
-        fi
-        if [ -e "${key}-cert.pub" ]
-        then
-            echo "HostCertificate ${key}-cert.pub" >> /etc/ssh/sshd_config
-            echo "Added certificate ${key}-cert.pub"
-        fi
-        chown root:root $key 2>/dev/null
-        chmod 0700 $(dirname $key) 2>/dev/null
-        chmod 0600 $key $key.pub $key-cert.pub ${key%_key}_cert 2>/dev/null
-    else
-        echo "$key Not found!"
+    [ ! -f "$key" ] && continue
+    if [ ! -f $key.pub ]; then
+        # Extract public key
+        ssh-keygen -y -f $key > $key.pub
     fi
+    echo "HostKey $key" >> /etc/ssh/sshd_config
+    echo "Configured key $key"
+    if [ -e "${key%_key}_cert" ]
+    then
+        echo "HostCertificate ${key%_key}_cert" >> /etc/ssh/sshd_config
+        echo "Added certificate ${key%_key}_cert"
+    fi
+    if [ -e "${key}-cert.pub" ]
+    then
+        echo "HostCertificate ${key}-cert.pub" >> /etc/ssh/sshd_config
+        echo "Added certificate ${key}-cert.pub"
+    fi
+    chown root:root $key 2>/dev/null
+    chmod 0700 $(dirname $key) 2>/dev/null
+    chmod 0600 $key $key.pub $key-cert.pub ${key%_key}_cert 2>/dev/null
 done
 IFS="$OLD_IFS"
