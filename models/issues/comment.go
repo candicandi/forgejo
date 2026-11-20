@@ -1271,6 +1271,7 @@ type FindCommentsOptions struct {
 	Line        int64
 	TreePath    string
 	Type        CommentType
+	TypeExclude []CommentType
 	IssueIDs    []int64
 	Invalidated optional.Option[bool]
 	IsPull      optional.Option[bool]
@@ -1298,6 +1299,9 @@ func (opts FindCommentsOptions) ToConds() builder.Cond {
 	}
 	if opts.Type != CommentTypeUndefined {
 		cond = cond.And(builder.Eq{"comment.type": opts.Type})
+	}
+	if len(opts.TypeExclude) > 0 {
+		cond = cond.And(builder.NotIn("comment.type", opts.TypeExclude))
 	}
 	if opts.Line != 0 {
 		cond = cond.And(builder.Eq{"comment.line": opts.Line})
