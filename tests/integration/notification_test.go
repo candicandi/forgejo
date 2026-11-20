@@ -20,6 +20,7 @@ import (
 	"forgejo.org/modules/timeutil"
 	"forgejo.org/tests"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -92,13 +93,18 @@ func TestTeamInviteNotification(t *testing.T) {
 	user2 := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
 	user10 := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 10})
 	publicTeam := unittest.AssertExistsAndLoadBean(t, &org_model.Team{ID: 1})
+	publicTeam2 := unittest.AssertExistsAndLoadBean(t, &org_model.Team{ID: 2})
 	publicOrg := unittest.AssertExistsAndLoadBean(t, &org_model.Organization{ID: publicTeam.OrgID})
+	// both teams are part of the same org
+	assert.Equal(t, publicTeam.OrgID, publicTeam2.OrgID)
 
 	privateTeam := unittest.AssertExistsAndLoadBean(t, &org_model.Team{ID: 16})
 	privateOrg := unittest.AssertExistsAndLoadBean(t, &org_model.Organization{ID: privateTeam.OrgID})
 
-	// create an invitation for user10 to org3
+	// create an invitation for user10 to org3, to both teams
 	invite, err := org_model.CreateTeamInviteForUser(t.Context(), user2, user10, publicTeam)
+	require.NoError(t, err)
+	invite2, err := org_model.CreateTeamInviteForUser(t.Context(), user2, user10, publicTeam2)
 	require.NoError(t, err)
 	// create an invitation for user10 to the private org
 	invitePrivateOrg, err := org_model.CreateTeamInviteForUser(t.Context(), user2, user10, privateTeam)
@@ -120,8 +126,9 @@ func TestTeamInviteNotification(t *testing.T) {
 	session := loginUser(t, "user10")
 	doc := NewHTMLParser(t, session.MakeRequest(t, NewRequest(t, "GET", "/notifications"), http.StatusOK).Body)
 
-	// the valid invitation to a public org is advertised on the notification page
-	doc.AssertElement(t, fmt.Sprintf("a[href^='/org/invite/%s']", invite.Token), true)
+	// the valid invitation to a public org is advertised on the notification page.
+	// only one of the links to the team invites is shown.
+	doc.AssertElement(t, fmt.Sprintf("a[href^='/org/invite/%s'], a[href^='/org/invite/%s']", invite.Token, invite2.Token), true)
 	doc.AssertElement(t, fmt.Sprintf("a[href^='%s']", publicOrg.HomeLink()), true)
 	// the valid invitation to a private org is advertised too, but without a link to the org
 	doc.AssertElement(t, fmt.Sprintf("a[href^='/org/invite/%s']", invitePrivateOrg.Token), true)

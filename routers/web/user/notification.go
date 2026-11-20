@@ -201,13 +201,17 @@ func getTeamInvites(ctx *context.Context) {
 	if err != nil {
 		log.Error("db.Find[org_model.TeamInvite]: %s", err)
 	}
+	deduplicatedInvites := []*org_model.TeamInvite{}
 	for _, invite := range teamInvites {
 		err = invite.LoadOrg(ctx)
 		if err != nil {
 			log.Error("LoadOrg: %s", err)
 		}
+		if !slices.ContainsFunc(deduplicatedInvites, func(otherInvite *org_model.TeamInvite) bool { return otherInvite.OrgID == invite.OrgID }) {
+			deduplicatedInvites = append(deduplicatedInvites, invite)
+		}
 	}
-	ctx.Data["TeamInvites"] = teamInvites
+	ctx.Data["TeamInvites"] = deduplicatedInvites
 }
 
 // NotificationStatusPost is a route for changing the status of a notification
