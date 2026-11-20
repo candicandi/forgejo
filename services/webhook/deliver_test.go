@@ -140,7 +140,7 @@ func TestWebhookDeliverHookTask(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, `{"data": 42}`, string(body))
 
-		case "/webhook/OWkz2tnGWTev7X-soFlJGDJYtqaL_or14nskUb5Ath0":
+		case "/webhook/bsvukA0mevDavf6iJRB75R8UZQr77Si4LLe3kwf8Nho":
 			// Version 2
 			assert.Equal(t, "application/json", r.Header.Get("Content-Type"))
 			body, err := io.ReadAll(r.Body)
