@@ -10,6 +10,7 @@ import (
 
 	actions_model "forgejo.org/models/actions"
 	"forgejo.org/models/db"
+	access_model "forgejo.org/models/perm/access"
 	repo_model "forgejo.org/models/repo"
 	"forgejo.org/models/unit"
 	actions_module "forgejo.org/modules/actions"
@@ -581,4 +582,100 @@ func logFileName(repo *repo_model.Repository, taskID int64) string {
 	}
 
 	return ret
+}
+
+const (
+	listAvailableJobsDefaultLimit int32 = 100
+	listAvailableJobsMaxLimit     int32 = 500
+)
+
+// ListAvailableJobs returns the runnable jobs visible to the runner without claiming them. Only
+// scheduling metadata is returned; for a global runner the repo, owner and name are included only
+// when the job's repository is readable without authentication.
+func ListAvailableJobs(ctx context.Context, runner *actions_model.ActionRunner, labels []string, matchAllLabels bool, limit int32) ([]*runnerv1.AvailableJob, error) {
+	if runner.Ephemeral {
+		hasRunnerAssignedTask, err := actions_model.HasTaskForRunner(ctx, runner.ID)
+		if err != nil {
+			return nil, err
+		}
+		if hasRunnerAssignedTask {
+			return []*runnerv1.AvailableJob{}, nil
+		}
+	}
+
+	jobs, err := actions_model.GetAvailableJobsForRunner(db.GetEngine(ctx), runner)
+	if err != nil {
+		return nil, err
+	}
+
+	effectiveLabels := runner.AgentLabels
+	if len(labels) > 0 {
+		effectiveLabels = labels
+	}
+
+	if limit <= 0 {
+		limit = listAvailableJobsDefaultLimit
+	}
+	if limit > listAvailableJobsMaxLimit {
+		limit = listAvailableJobsMaxLimit
+	}
+
+	globalScope := runner.OwnerID == 0 && runner.RepoID == 0
+	repoReadable := make(map[int64]bool)
+
+	available := make([]*runnerv1.AvailableJob, 0, len(jobs))
+	for _, job := range jobs {
+		if len(job.RunsOn) == 0 {
+			continue
+		}
+		if !matchAllLabels && !job.ItRunsOn(effectiveLabels) {
+			continue
+		}
+
+		aj := &runnerv1.AvailableJob{
+			Id:        job.ID,
+			RunId:     job.RunID,
+			Attempt:   job.Attempt,
+			Handle:    job.Handle,
+			RunsOn:    job.RunsOn,
+			CreatedAt: timestamppb.New(job.Created.AsTime()),
+		}
+
+		includeIdentifying := true
+		if globalScope {
+			readable, ok := repoReadable[job.RepoID]
+			if !ok {
+				readable, err = repoActionsReadableAnonymously(ctx, job.RepoID)
+				if err != nil {
+					return nil, err
+				}
+				repoReadable[job.RepoID] = readable
+			}
+			includeIdentifying = readable
+		}
+		if includeIdentifying {
+			aj.RepoId = job.RepoID
+			aj.OwnerId = job.OwnerID
+			aj.Name = job.Name
+		}
+
+		available = append(available, aj)
+		if int32(len(available)) >= limit {
+			break
+		}
+	}
+
+	return available, nil
+}
+
+func repoActionsReadableAnonymously(ctx context.Context, repoID int64) (bool, error) {
+	repo, err := repo_model.GetRepositoryByID(ctx, repoID)
+	if err != nil {
+		return false, err
+	}
+	perm, err := access_model.GetUserRepoPermission(ctx, repo, nil)
+	if err != nil {
+		return false, err
+	}
+	return perm.CanRead(unit.TypeActions), nil
 }

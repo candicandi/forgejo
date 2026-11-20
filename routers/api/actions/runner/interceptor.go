@@ -15,6 +15,7 @@ import (
 	"forgejo.org/modules/timeutil"
 	"forgejo.org/modules/util"
 
+	runnerv1 "code.forgejo.org/forgejo/actions-proto/runner/v1"
 	"connectrpc.com/connect"
 )
 
@@ -44,14 +45,23 @@ var withRunner = connect.WithInterceptors(connect.UnaryInterceptorFunc(func(unar
 			return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("unregistered runner"))
 		}
 
-		cols := []string{"last_online"}
-		runner.LastOnline = timeutil.TimeStampNow()
-		if methodName == "UpdateTask" || methodName == "UpdateLog" {
-			runner.LastActive = timeutil.TimeStampNow()
-			cols = append(cols, "last_active")
+		updateOnline := true
+		if methodName == "ListAvailableJobs" {
+			updateOnline = false
+			if r, ok := request.Any().(*runnerv1.ListAvailableJobsRequest); ok {
+				updateOnline = r.GetUpdateOnline()
+			}
 		}
-		if err := actions_model.UpdateRunner(ctx, runner, cols...); err != nil {
-			log.Error("can't update runner status: %v", err)
+		if updateOnline {
+			cols := []string{"last_online"}
+			runner.LastOnline = timeutil.TimeStampNow()
+			if methodName == "UpdateTask" || methodName == "UpdateLog" {
+				runner.LastActive = timeutil.TimeStampNow()
+				cols = append(cols, "last_active")
+			}
+			if err := actions_model.UpdateRunner(ctx, runner, cols...); err != nil {
+				log.Error("can't update runner status: %v", err)
+			}
 		}
 
 		ctx = context.WithValue(ctx, runnerCtxKey{}, runner)

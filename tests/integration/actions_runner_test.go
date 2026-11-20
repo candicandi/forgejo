@@ -197,6 +197,12 @@ func (r *mockRunner) maybeFetchSingleTask(t *testing.T, handle *string) *runnerv
 	return resp.Msg.Task
 }
 
+func (r *mockRunner) listAvailableJobs(t *testing.T, req *runnerv1.ListAvailableJobsRequest) *runnerv1.ListAvailableJobsResponse {
+	resp, err := r.client.runnerServiceClient.ListAvailableJobs(t.Context(), connect.NewRequest(req))
+	require.NoError(t, err)
+	return resp.Msg
+}
+
 func (r *mockRunner) fetchTask(t *testing.T, timeout ...time.Duration) *runnerv1.Task {
 	fetchTimeout := 10 * time.Second
 	if len(timeout) > 0 {

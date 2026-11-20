@@ -270,6 +270,31 @@ func (*Service) FetchSingleTask(
 	return res, nil
 }
 
+func (*Service) ListAvailableJobs(
+	ctx context.Context,
+	req *connect.Request[runnerv1.ListAvailableJobsRequest],
+) (*connect.Response[runnerv1.ListAvailableJobsResponse], error) {
+	runner := GetRunner(ctx)
+
+	latestVersion, err := getLatestTasksVersion(ctx, runner.OwnerID, runner.RepoID)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+
+	var jobs []*runnerv1.AvailableJob
+	if req.Msg.GetTasksVersion() == 0 || req.Msg.GetTasksVersion() != latestVersion {
+		jobs, err = actions_service.ListAvailableJobs(ctx, runner, req.Msg.GetLabels(), req.Msg.GetMatchAllLabels(), req.Msg.GetLimit())
+		if err != nil {
+			return nil, connect.NewError(connect.CodeInternal, err)
+		}
+	}
+
+	return connect.NewResponse(&runnerv1.ListAvailableJobsResponse{
+		TasksVersion: latestVersion,
+		Jobs:         jobs,
+	}), nil
+}
+
 // UpdateTask updates the task status.
 func (*Service) UpdateTask(
 	ctx context.Context,
