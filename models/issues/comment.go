@@ -1275,6 +1275,15 @@ type FindCommentsOptions struct {
 	IssueIDs    []int64
 	Invalidated optional.Option[bool]
 	IsPull      optional.Option[bool]
+
+	// If a comment is a reference from another repository, then only return the comment if it is from one of the listed
+	// repositories.  If a comment is not a reference from another repository, it is not affected by this filter.
+	XRefAllow *FindCommentsXRefAllowOption
+}
+
+type FindCommentsXRefAllowOption struct {
+	IssueRepoIDs       []int64 // Only if comment is from an issue in these repositories
+	PullRequestRepoIDs []int64 // Only if comment is from a pull request in these repositories
 }
 
 // ToConds implements FindOptions interface
@@ -1315,6 +1324,19 @@ func (opts FindCommentsOptions) ToConds() builder.Cond {
 	if has, value := opts.IsPull.Get(); has {
 		cond = cond.And(builder.Eq{"issue.is_pull": value})
 	}
+	if opts.XRefAllow != nil {
+		// Allow comments that aren't xrefs
+		notXRef := builder.NotIn("comment.type", refCommentTypes...)
+
+		// Match PR or Issue against their allowed reference repos.  RefIsPull IS NULL is treated the same as false for
+		// compatibility with older server-side interpretation of the field in this visibility filter.
+		matchIssue := builder.IsNull{"comment.ref_is_pull"}.Or(builder.Eq{"comment.ref_is_pull": false}).
+			And(builder.In("comment.ref_repo_id", opts.XRefAllow.IssueRepoIDs))
+		matchPR := builder.Eq{"comment.ref_is_pull": true}.
+			And(builder.In("comment.ref_repo_id", opts.XRefAllow.PullRequestRepoIDs))
+
+		cond = cond.And(notXRef.Or(matchIssue).Or(matchPR))
+	}
 	return cond
 }
 
@@ -1345,6 +1367,23 @@ func CountComments(ctx context.Context, opts *FindCommentsOptions) (int64, error
 		sess.Join("INNER", "issue", "issue.id = comment.issue_id")
 	}
 	return sess.Count(&Comment{})
+}
+
+// For all the comments matching `opts` which are references to other repos (matching CommentTypeIsRef), get the
+// distinct set of the repository IDs referenced.  All repositories referenced are returned -- the pagination fields of
+// `FindCommentsOptions` are ignored.
+func FindXRefRepositoryIDs(ctx context.Context, opts *FindCommentsOptions) ([]int64, error) {
+	repositoryIDs := make([]int64, 0, 10)
+	err := db.GetEngine(ctx).
+		Table(&Comment{}).
+		Where(opts.ToConds().And(builder.In("type", refCommentTypes...))).
+		Distinct("ref_repo_id").
+		Select("ref_repo_id").
+		Find(&repositoryIDs)
+	if err != nil {
+		return nil, fmt.Errorf("query error in FindXRefRepositoryIDs: %w", err)
+	}
+	return repositoryIDs, nil
 }
 
 // UpdateCommentInvalidate updates comment invalidated column

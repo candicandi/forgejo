@@ -280,6 +280,9 @@ func (c *Comment) LoadRefIssue(ctx context.Context) (err error) {
 	return err
 }
 
+// Keep aligned w/ CommentTypeIsRef
+var refCommentTypes = []any{CommentTypeCommentRef, CommentTypePullRef, CommentTypeIssueRef}
+
 // CommentTypeIsRef returns true if CommentType is a reference from another issue
 func CommentTypeIsRef(t CommentType) bool {
 	return t == CommentTypeCommentRef || t == CommentTypePullRef || t == CommentTypeIssueRef

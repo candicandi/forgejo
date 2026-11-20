@@ -5,7 +5,6 @@
 package repo
 
 import (
-	stdCtx "context"
 	"errors"
 	"net/http"
 
@@ -18,7 +17,6 @@ import (
 	api "forgejo.org/modules/structs"
 	"forgejo.org/modules/web"
 	"forgejo.org/routers/api/v1/utils"
-	"forgejo.org/services/authz"
 	"forgejo.org/services/context"
 	"forgejo.org/services/convert"
 	issue_service "forgejo.org/services/issue"
@@ -195,6 +193,38 @@ func ListIssueCommentsAndTimeline(ctx *context.APIContext) {
 		TypeExclude: []issues_model.CommentType{issues_model.CommentTypeCode},
 	}
 
+	// We need to hide comments that are cross-references from other repositories if those other repositories aren't
+	// visible to the user.  This has to be implemented in the DB query in order to perform pagination on this API, but
+	// the repository perm checks require quite a bit of client-side implementation.  To bridge this gap, we first fetch
+	// all the repositories that might be cross-references on this issue's comments, calculate visibility, and then
+	// provide that as a simpler filter to the DB to only display comments with cross-references from visible
+	// repositories.
+	allRefRepoIDs, err := issues_model.FindXRefRepositoryIDs(ctx, opts)
+	if err != nil {
+		ctx.Error(http.StatusInternalServerError, "FindXRefRepositoryIDs", err)
+		return
+	}
+	allRefRepos, err := repo_model.GetRepositoriesMapByIDs(ctx, allRefRepoIDs)
+	allowedRefIssueRepos := make([]int64, 0, len(allRefRepoIDs)) // visibility to xref'ing issue & PR calculated separately
+	allowedRefPullRequestRepos := make([]int64, 0, len(allRefRepoIDs))
+	for _, refRepo := range allRefRepos {
+		perm, err := access_model.GetUserRepoPermissionWithReducer(ctx, refRepo, ctx.Doer(), ctx.Reducer())
+		if err != nil {
+			ctx.Error(http.StatusInternalServerError, "GetUserRepoPermissionWithReducer", err)
+			return
+		}
+		if perm.CanRead(unit.TypeIssues) {
+			allowedRefIssueRepos = append(allowedRefIssueRepos, refRepo.ID)
+		}
+		if perm.CanRead(unit.TypePullRequests) {
+			allowedRefPullRequestRepos = append(allowedRefPullRequestRepos, refRepo.ID)
+		}
+	}
+	opts.XRefAllow = &issues_model.FindCommentsXRefAllowOption{
+		IssueRepoIDs:       allowedRefIssueRepos,
+		PullRequestRepoIDs: allowedRefPullRequestRepos,
+	}
+
 	comments, err := issues_model.FindComments(ctx, opts)
 	if err != nil {
 		ctx.Error(http.StatusInternalServerError, "FindComments", err)
@@ -213,34 +243,13 @@ func ListIssueCommentsAndTimeline(ctx *context.APIContext) {
 
 	var apiComments []*api.TimelineComment
 	for _, comment := range comments {
-		if isXRefCommentAccessible(ctx, ctx.Doer(), comment, issue.RepoID, ctx.Reducer()) {
-			comment.Issue = issue
-			apiComments = append(apiComments, convert.ToTimelineComment(ctx, issue.Repo, comment, ctx.Doer()))
-		}
+		comment.Issue = issue
+		comment.RefRepo = allRefRepos[comment.RefRepoID]
+		apiComments = append(apiComments, convert.ToTimelineComment(ctx, issue.Repo, comment, ctx.Doer()))
 	}
 
 	ctx.SetTotalCountHeader(int64(len(apiComments)))
 	ctx.JSON(http.StatusOK, &apiComments)
-}
-
-func isXRefCommentAccessible(ctx stdCtx.Context, user *user_model.User, c *issues_model.Comment, issueRepoID int64, reducer authz.AuthorizationReducer) bool {
-	// Remove comments that the user has no permissions to see
-	if issues_model.CommentTypeIsRef(c.Type) && c.RefRepoID != issueRepoID && c.RefRepoID != 0 {
-		var err error
-		// Set RefRepo for description in template
-		c.RefRepo, err = repo_model.GetRepositoryByID(ctx, c.RefRepoID)
-		if err != nil {
-			return false
-		}
-		perm, err := access_model.GetUserRepoPermissionWithReducer(ctx, c.RefRepo, user, reducer)
-		if err != nil {
-			return false
-		}
-		if !perm.CanReadIssuesOrPulls(c.RefIsPull) {
-			return false
-		}
-	}
-	return true
 }
 
 // ListRepoIssueComments returns all issue-comments for a repo
