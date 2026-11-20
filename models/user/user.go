@@ -106,8 +106,9 @@ type User struct {
 	Location    string
 	Website     string
 	Pronouns    string
-	Rands       string `xorm:"VARCHAR(32)"`
-	Salt        string `xorm:"VARCHAR(32)"`
+	Rands             string `xorm:"VARCHAR(32)"`
+	Salt              string `xorm:"VARCHAR(32)"`
+	SessionGeneration int64  `xorm:"NOT NULL DEFAULT 0"`
 	Language    string `xorm:"VARCHAR(5)"`
 	Description string
 
@@ -463,6 +464,18 @@ func (u *User) SetPassword(passwd string) (err error) {
 	u.PasswdHashAlgo = setting.PasswordHashAlgo
 
 	return nil
+}
+
+// RevokeUserSessions increments the user's session generation so existing sessions are
+// rejected, and deletes all authorization tokens of the user.
+func RevokeUserSessions(ctx context.Context, u *User) error {
+	return db.WithTx(ctx, func(ctx context.Context) error {
+		if _, err := db.GetEngine(ctx).ID(u.ID).Incr("session_generation").Update(new(User)); err != nil {
+			return err
+		}
+		u.SessionGeneration++
+		return auth.DeleteAuthTokenByUser(ctx, u.ID)
+	})
 }
 
 // ValidatePassword checks if the given password matches the one belonging to the user.
