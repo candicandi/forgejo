@@ -171,6 +171,7 @@ func EnableRepoUnits(t testing.TB, repo *repo_model.Repository, units ...unit_mo
 				AllowFastForwardOnly:       true,
 				AllowManualMerge:           true,
 				AllowRebaseUpdate:          true,
+				AllowScheduleAutoMerge:     true,
 				DefaultMergeStyle:          repo_model.MergeStyleMerge,
 				DefaultUpdateStyle:         repo_model.UpdateStyleMerge,
 				DefaultAllowMaintainerEdit: true,

@@ -1005,6 +1005,7 @@ func updateRepoUnits(ctx *context.APIContext, owner string, repo *repo_model.Rep
 					AllowManualMerge:              true,
 					AutodetectManualMerge:         false,
 					AllowRebaseUpdate:             true,
+					AllowScheduleAutoMerge:        true,
 					DefaultDeleteBranchAfterMerge: false,
 					DefaultMergeStyle:             repo_model.MergeStyleMerge,
 					DefaultUpdateStyle:            repo_model.UpdateStyleMerge,
@@ -1040,6 +1041,9 @@ func updateRepoUnits(ctx *context.APIContext, owner string, repo *repo_model.Rep
 			}
 			if opts.AllowRebaseUpdate != nil {
 				config.AllowRebaseUpdate = *opts.AllowRebaseUpdate
+			}
+			if opts.AllowScheduleAutoMerge != nil {
+				config.AllowScheduleAutoMerge = *opts.AllowScheduleAutoMerge
 			}
 			if opts.DefaultDeleteBranchAfterMerge != nil {
 				config.DefaultDeleteBranchAfterMerge = *opts.DefaultDeleteBranchAfterMerge

@@ -110,6 +110,7 @@ type Repository struct {
 	DefaultDeleteBranchAfterMerge bool          `json:"default_delete_branch_after_merge"`
 	DefaultMergeStyle             string        `json:"default_merge_style"`
 	DefaultAllowMaintainerEdit    bool          `json:"default_allow_maintainer_edit"`
+	AllowScheduleAutoMerge        bool          `json:"allow_schedule_auto_merge"`
 	DefaultUpdateStyle            string        `json:"default_update_style"`
 	AvatarURL                     string        `json:"avatar_url"`
 	Internal                      bool          `json:"internal"`
@@ -227,6 +228,8 @@ type EditRepoOption struct {
 	AutodetectManualMerge *bool `json:"autodetect_manual_merge,omitempty"`
 	// either `true` to allow updating pull request branch by rebase, or `false` to prevent it.
 	AllowRebaseUpdate *bool `json:"allow_rebase_update,omitempty"`
+	// set to `true` to allow schedule automerge pull requests when checks pass
+	AllowScheduleAutoMerge *bool `json:"allow_schedule_auto_merge,omitempty"`
 	// set to `true` to delete pr branch after merge by default
 	DefaultDeleteBranchAfterMerge *bool `json:"default_delete_branch_after_merge,omitempty"`
 	// set to a merge style to be used by this repository: "merge", "rebase", "rebase-merge", "squash", "fast-forward-only", "manually-merged", or "rebase-update-only".
