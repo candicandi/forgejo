@@ -54,20 +54,8 @@ func handler(items ...string) []string {
 	return nil
 }
 
-type ErrScheduleToAutoMergeDisabled struct{}
-
-func (err ErrScheduleToAutoMergeDisabled) Error() string {
-	return "schedueling to automerge is disabled"
-}
-
-func IsErrScheduleToAutoMergeDisabled(err error) bool {
-	_, ok := err.(ErrScheduleToAutoMergeDisabled)
-	return ok
-}
-
 // ScheduleAutoMerge if schedule is false and no error, pull can be merged directly
 func ScheduleAutoMerge(ctx context.Context, doer *user_model.User, pull *issues_model.PullRequest, style repo_model.MergeStyle, message string, deleteBranch bool) (scheduled bool, err error) {
-
 	if err := pull.LoadBaseRepo(ctx); err != nil {
 		log.Error("Unable to load base repo: %v", err)
 		return false, fmt.Errorf("unable to load base repo: %w", err)
@@ -82,7 +70,7 @@ func ScheduleAutoMerge(ctx context.Context, doer *user_model.User, pull *issues_
 	prConfig := prUnit.PullRequestsConfig()
 
 	if !prConfig.AllowScheduleAutoMerge {
-		return false, ErrScheduleToAutoMergeDisabled{}
+		return false, fmt.Errorf("scheduele to automerge is disabled")
 	}
 
 	err = db.WithTx(ctx, func(ctx context.Context) error {
