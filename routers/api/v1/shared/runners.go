@@ -76,7 +76,7 @@ func GetActionRunJobs(ctx *context.APIContext, ownerID, repoID int64) {
 		if statusGiven {
 			for _, status := range statuses {
 				if status != actions_model.StatusWaiting {
-					ctx.Error(http.StatusBadRequest, "", "runnable is incompatible with non-waiting status")
+					ctx.Error(http.StatusBadRequest, "runnable", "runnable is incompatible with non-waiting status")
 					return
 				}
 			}
@@ -86,6 +86,14 @@ func GetActionRunJobs(ctx *context.APIContext, ownerID, repoID int64) {
 			ctx.Error(http.StatusInternalServerError, "GetAvailableJobsForRunner", err)
 			return
 		}
+		// a job with no runs_on can never be picked up, so it is not runnable
+		runnable := make([]*actions_model.ActionRunJob, 0, len(jobs))
+		for _, job := range jobs {
+			if len(job.RunsOn) > 0 {
+				runnable = append(runnable, job)
+			}
+		}
+		jobs = runnable
 	} else {
 		jobs, err = db.Find[actions_model.ActionRunJob](ctx, &actions_model.FindTaskOptions{
 			Status:  statuses,
@@ -93,7 +101,7 @@ func GetActionRunJobs(ctx *context.APIContext, ownerID, repoID int64) {
 			RepoID:  repoID,
 		})
 		if err != nil {
-			ctx.Error(http.StatusInternalServerError, "CountWaitingActionRunJobs", err)
+			ctx.Error(http.StatusInternalServerError, "FindActionRunJobs", err)
 			return
 		}
 	}
