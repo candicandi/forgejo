@@ -646,6 +646,7 @@ func TestAPIListIssueTimelinePagination(t *testing.T) {
 
 	req = NewRequest(t, "GET", fmt.Sprintf("/api/v1/repos/user2/repo1/issues/%d/timeline?page=1&limit=1", issue1.Index)).AddTokenAuth(repo2OnlyToken)
 	resp = MakeRequest(t, req, http.StatusOK)
+	assert.Equal(t, "2", resp.Header().Get("X-Total-Count"))
 	comments := []*api.TimelineComment{}
 	DecodeJSON(t, resp, &comments)
 	require.Len(t, comments, 1)
@@ -653,6 +654,7 @@ func TestAPIListIssueTimelinePagination(t *testing.T) {
 
 	req = NewRequest(t, "GET", fmt.Sprintf("/api/v1/repos/user2/repo1/issues/%d/timeline?page=2&limit=1", issue1.Index)).AddTokenAuth(repo2OnlyToken)
 	resp = MakeRequest(t, req, http.StatusOK)
+	assert.Equal(t, "2", resp.Header().Get("X-Total-Count"))
 	comments = []*api.TimelineComment{}
 	DecodeJSON(t, resp, &comments)
 	require.Len(t, comments, 1)
@@ -660,6 +662,7 @@ func TestAPIListIssueTimelinePagination(t *testing.T) {
 
 	req = NewRequest(t, "GET", fmt.Sprintf("/api/v1/repos/user2/repo1/issues/%d/timeline?page=3&limit=1", issue1.Index)).AddTokenAuth(repo2OnlyToken)
 	resp = MakeRequest(t, req, http.StatusOK)
+	assert.Equal(t, "2", resp.Header().Get("X-Total-Count"))
 	comments = []*api.TimelineComment{}
 	DecodeJSON(t, resp, &comments)
 	assert.Empty(t, comments)
