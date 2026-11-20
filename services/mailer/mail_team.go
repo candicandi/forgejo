@@ -20,7 +20,7 @@ const (
 )
 
 // MailAddTeamMember sends an email when a user is added to a team
-func MailAddTeamMember(ctx context.Context, member *user_model.User, team *org_model.Team) error {
+func MailAddTeamMember(ctx context.Context, doer, member *user_model.User, team *org_model.Team) error {
 	if setting.MailService == nil {
 		return nil
 	}
@@ -34,9 +34,10 @@ func MailAddTeamMember(ctx context.Context, member *user_model.User, team *org_m
 
 	teamURL := team.Link(ctx)
 
-	subject := locale.TrString("mail.add_team_member.subject", team.Name, org.DisplayName())
+	subject := locale.TrString("mail.add_team_member.subject", doer.Name, team.Name, org.DisplayName())
 	mailMeta := map[string]any{
 		"locale":       locale,
+		"Doer":         doer,
 		"Organization": org,
 		"Team":         team,
 		"Subject":      subject,

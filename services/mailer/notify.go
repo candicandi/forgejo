@@ -215,7 +215,7 @@ func (m *mailNotifier) RepoPendingTransfer(ctx context.Context, doer, newOwner *
 
 func (m *mailNotifier) AddTeamMember(ctx context.Context, doer, newMember *user_model.User, team *org_model.Team) {
 	if doer != newMember {
-		if err := MailAddTeamMember(ctx, newMember, team); err != nil {
+		if err := MailAddTeamMember(ctx, doer, newMember, team); err != nil {
 			log.Error("AddTeamMember: %v", err)
 		}
 	}

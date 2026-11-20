@@ -151,7 +151,7 @@ func TestAddMemberDirectly(t *testing.T) {
 		assert.Len(t, msgs, 1)
 		assert.Equal(t, user31.EmailTo(), msgs[0].To)
 		locale := translation.NewLocale("en-US")
-		subject := locale.TrString("mail.add_team_member.subject", team.Name, org.DisplayName())
+		subject := locale.TrString("mail.add_team_member.subject", user.Name, team.Name, org.DisplayName())
 		assert.Equal(t, msgs[0].Subject, subject)
 		mailerCalled = true
 	})()
