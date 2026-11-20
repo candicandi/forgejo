@@ -3,12 +3,14 @@
 export GITEA_CUSTOM=${FORGEJO_CUSTOM:-${GITEA_CUSTOM:-/data/gitea}}
 export FORGEJO_CUSTOM=${FORGEJO_CUSTOM:-${GITEA_CUSTOM}}
 export FORGEJO_WORK_DIR=${FORGEJO_WORK_DIR:-${FORGEJO_DIR:-/data/gitea}}
-export FORGEJO__git__HOME_PATH=${FORGEJO__git__HOME_PATH:-/data/git/}
 
 # Optional config file provided may be a docker config (read-only) copy it
 if [ -n "$FORGEJO_CONFIG" ]; then
     cp $FORGEJO_CONFIG $FORGEJO_CUSTOM/conf/app.ini
 fi
+# Need users HOME_PATH
+eval $(grep "HOME_PATH.*=" ${FORGEJO_CUSTOM}/conf/app.ini 2>/dev/null | sed -e 's/;*//' -e 's/[[:space:]]*//g')
+export HOME_PATH=${FORGEJO__git__HOME_PATH:-${HOME_PATH:-/data/git/}}
 
 # Protect against buggy runc in docker <20.10.6 causing problems in with Alpine >= 3.14
 if [ ! -x /bin/sh ]; then
@@ -41,7 +43,7 @@ if [ -n "${USER_UID}" ] && [ "${USER_UID}" != "`id -u ${USER}`" ]; then
 fi
 
 # Change HOME for USER
-sed -i -E "/^${USER}:/s|^(([^:]*:){5})[^:]*|\1${FORGEJO__git__HOME_PATH}|" /etc/passwd
+sed -i -E "/^${USER}:/s|^(([^:]*:){5})[^:]*|\1${HOME_PATH}|" /etc/passwd
 
 if [ $# -gt 0 ]; then
     exec "$@"
