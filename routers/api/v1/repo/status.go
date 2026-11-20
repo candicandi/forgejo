@@ -293,7 +293,7 @@ func GetCombinedCommitStatusByRef(ctx *context.APIContext) {
 	listOpts := utils.GetListOptions(ctx)
 	skip, take := listOpts.GetSkipTake()
 	start := min(skip, length)
-	end := min(skip+take, length)
+	end := min(start+take, length)
 	combiStatus.Statuses = combiStatus.Statuses[start:end]
 
 	ctx.SetTotalCountHeader(count)
