@@ -329,7 +329,9 @@ func verifyAuthWithOptions(options *common.VerifyOptions) func(ctx *context.Cont
 			}
 		}
 
-		if options.SignInRequired != nil && options.SignInRequired() {
+		headerRequireSignIn := ctx.Req.Header.Get("X-Forgejo-Require-Signin") == "1"
+
+		if (options.SignInRequired != nil && options.SignInRequired()) || headerRequireSignIn {
 			if !ctx.IsSigned {
 				if ctx.Req.URL.Path != "/user/events" {
 					middleware.SetRedirectToCookie(ctx.Resp, setting.AppSubURL+ctx.Req.URL.RequestURI())

@@ -63,4 +63,12 @@ func TestExploreUser(t *testing.T) {
 		resp := MakeRequest(t, req, http.StatusSeeOther)
 		assert.Equal(t, "/user/login", resp.Header().Get("Location"))
 	})
+
+	t.Run("X-Forgejo-Require-Signin", func(t *testing.T) {
+		defer tests.PrintCurrentTest(t)()
+		req := NewRequest(t, "GET", "/explore/users")
+		req.SetHeader("X-Forgejo-Require-Signin", "1")
+		resp := MakeRequest(t, req, http.StatusSeeOther)
+		assert.Equal(t, "/user/login", resp.Header().Get("Location"))
+	})
 }

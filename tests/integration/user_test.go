@@ -52,6 +52,19 @@ func TestViewUser(t *testing.T) {
 		resp := MakeRequest(t, req, http.StatusSeeOther)
 		assert.Equal(t, "/user/login", resp.Header().Get("Location"))
 	})
+
+	t.Run("X-Forgejo-Require-Signin", func(t *testing.T) {
+		defer tests.PrintCurrentTest(t)()
+		req := NewRequest(t, "GET", "/user2")
+		req.SetHeader("X-Forgejo-Require-Signin", "1")
+		resp := MakeRequest(t, req, http.StatusSeeOther)
+		assert.Equal(t, "/user/login", resp.Header().Get("Location"))
+
+		req2 := NewRequest(t, "GET", "/user2")
+		req2.SetHeader("X-Forgejo-Require-Signin", "1")
+		session := loginUser(t, "user1")
+		session.MakeRequest(t, req2, http.StatusOK)
+	})
 }
 
 func TestRenameUsername(t *testing.T) {
