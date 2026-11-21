@@ -180,13 +180,6 @@
   min-width: fit-content;
 }
 
-.ui.ui.ui.tag-label.IsRelease {
-  border-color: var(--color-primary);
-}
-.ui.ui.ui.tag-label.IsRelease:hover {
-  border-color: var(--color-primary-hover-foreground);
-}
-
 .repository .release-tag-name .ui.label.isSigned,
 .repository .release-title-wrap .ui.label.isSigned {
   padding: 0 0.5em;

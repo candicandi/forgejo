@@ -46,7 +46,7 @@ form input[type="checkbox"] {
   vertical-align: center !important; /* override fomantic */
 
   &:checked {
-    background: var(--color-accent);
+    background: var(--color-primary-active-background);
     border: none;
 
     &::after {

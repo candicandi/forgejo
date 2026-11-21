@@ -248,8 +248,8 @@
 }
 
 .changed-since-last-review {
-  border: 1px var(--color-accent) solid;
-  background-color: var(--color-small-accent);
+  border: 1px solid var(--color-orange-badge);
+  background-color: var(--color-orange-badge-bg);
   border-radius: var(--border-radius);
   padding: 4px 8px;
   margin: -8px 0; /* just like other buttons in the diff box header */
@@ -271,8 +271,8 @@
 }
 
 .viewed-file-checked-form {
-  background-color: var(--color-small-accent);
-  border-color: var(--color-accent);
+  background-color: var(--color-primary-dim-background);
+  border-color: var(--color-primary-active-background);
 }
 
 #viewed-files-summary {

@@ -23,11 +23,11 @@
   --is-dark-theme: true;
   --color-primary: #fb923c;
   --color-primary-contrast: #000;
-  --color-primary-hover-foreground: #fdba74;
   --color-primary-active-foreground: #fdba74;
-  --color-primary-light-1: #f97316;
-  --color-primary-hover: var(--color-primary-light-1);
+  --color-primary-hover: var(--color-primary-active-background);
   --color-primary-active: #ea580c;
+  --color-primary-dim-background: #9a3412;
+  --color-primary-active-background: #f97316;
   --color-secondary: var(--steel-700);
   /* colors */
   --color-red: #b91c1c;
@@ -129,15 +129,13 @@
   --color-hover: var(--steel-600);
   --color-active: var(--steel-650);
   --color-shadow: #00000060;
-  --color-accent: var(--color-primary-light-1);
-  --color-small-accent: #9a3412;
   --color-indicator-offline: #a1a1aa;
   --color-indicator-offline-20: #a1a1aa1a;
   --color-indicator-idle: #16a34a;
   --color-indicator-idle-20: #16a34a1a;
   --color-indicator-active: #2185d0;
   --color-indicator-active-20: #2185d033;
-  accent-color: var(--color-accent);
+  accent-color: var(--color-primary-active-background);
   color-scheme: dark;
 
   --color-primary-nav-border: var(--color-secondary);

@@ -23,11 +23,11 @@
   --zinc-900: #18181b;
   --color-primary: #c2410c;
   --color-primary-contrast: #ffffff;
-  --color-primary-hover-foreground: #c2410c;
   --color-primary-active-foreground: #9a3412;
-  --color-primary-light-1: #ea580c;
   --color-primary-hover: var(--color-primary-active-foreground);
   --color-primary-active: #7c2d12;
+  --color-primary-active-background: #ea580c;
+  --color-primary-dim-background: #fed7aa;
   --color-secondary: var(--zinc-200);
   /* colors */
   --color-red: #dc2626;
@@ -119,15 +119,13 @@
   --color-hover: #e4e4e4aa;
   --color-active: #e2e2e5;
   --color-shadow: #00000060;
-  --color-accent: var(--color-primary-light-1);
-  --color-small-accent: #fed7aa;
   --color-indicator-offline: #52525b;
   --color-indicator-offline-20: #52525b33;
   --color-indicator-idle: #16a34a;
   --color-indicator-idle-20: #16a34a33;
   --color-indicator-active: #2185d0;
   --color-indicator-active-20: #2185d033;
-  accent-color: var(--color-accent);
+  accent-color: var(--color-primary-active-background);
   color-scheme: light;
 
   --color-primary-nav-border: var(--color-secondary);

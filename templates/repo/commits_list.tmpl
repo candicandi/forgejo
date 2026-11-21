@@ -73,7 +73,7 @@
 								{{$tags := index $.CommitTagsMap .ID.String}}
 								{{if $tags}}
 									{{range $tags}}
-										{{- template "repo/tag/name" dict "RepoLink" $.Repository.Link "TagName" .TagName "IsRelease" (not .IsTag) -}}
+										{{- template "repo/tag/name" dict "RepoLink" $.Repository.Link "TagName" .TagName -}}
 									{{end}}
 								{{end}}
 							{{end}}

@@ -6,11 +6,11 @@
   --is-dark-theme: true;
   --color-primary: #4183c4;
   --color-primary-contrast: #ffffff;
-  --color-primary-hover-foreground: #548fca;
   --color-primary-active-foreground: #679cd0;
-  --color-primary-light-1: #3876b3;
-  --color-primary-hover: var(--color-primary-light-1);
+  --color-primary-hover: var(--color-primary-active-background);
   --color-primary-active: #31699f;
+  --color-primary-active-background: #3876b3;
+  --color-primary-dim-background: #193450;
   --color-secondary: #3b444a;
   /* named colors */
   --color-red: #cc4848;
@@ -102,15 +102,13 @@
   --color-hover: #e8e8ff19;
   --color-active: #393b43;
   --color-shadow: #00001758;
-  --color-accent: var(--color-primary-light-1);
-  --color-small-accent: #193450;
   --color-indicator-offline: #a1a1aa;
   --color-indicator-offline-20: #a1a1aa1a;
   --color-indicator-idle: #16a34a;
   --color-indicator-idle-20: #16a34a1a;
   --color-indicator-active: #2185d0;
   --color-indicator-active-20: #2185d033;
-  accent-color: var(--color-accent);
+  accent-color: var(--color-primary-active-background);
   color-scheme: dark;
 
   --color-primary-nav-border: var(--color-secondary);
@@ -165,7 +163,7 @@
   --color-heatmap-background-4: var(--color-primary);
   --color-heatmap-background-5: color-mix(var(--color-primary), white 35%);
   --color-heatmap-background-6: color-mix(var(--color-primary), white 65%);
-  --color-selection-background: var(--color-primary-light-1);
+  --color-selection-background: var(--color-primary-active-background);
   --color-selection-foreground: var(--color-white);
   --filter-invert-emojis: invert(100%) hue-rotate(180deg);
   --color-checkerboard-1: #313131;

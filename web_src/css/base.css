@@ -229,11 +229,11 @@ progress::-webkit-progress-bar {
 }
 
 progress::-webkit-progress-value {
-  background-color: var(--color-accent);
+  background-color: var(--color-primary);
 }
 
 progress::-moz-progress-bar {
-  background-color: var(--color-accent);
+  background-color: var(--color-primary);
 }
 
 h1.error-code {

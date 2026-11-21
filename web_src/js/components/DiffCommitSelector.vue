@@ -261,10 +261,10 @@ export default {
 </template>
 <style scoped>
   .hovered:not(.selection) {
-    background-color: var(--color-small-accent) !important;
+    background-color: var(--color-primary-dim-background) !important;
   }
   .selection {
-    background-color: var(--color-accent) !important;
+    background-color: var(--color-primary-active-background) !important;
   }
 
   .info {
