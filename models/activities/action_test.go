@@ -428,11 +428,11 @@ func TestLoadActUserSystemUsers(t *testing.T) {
 
 	t.Run("Single", func(t *testing.T) {
 		action := &activities_model.Action{ActUserID: user_model.ActionsUserID}
-		action.LoadActUser(db.DefaultContext)
+		action.LoadActUser(t.Context())
 		assert.True(t, action.ActUser.IsActions())
 
 		deleted := &activities_model.Action{ActUserID: 9999}
-		deleted.LoadActUser(db.DefaultContext)
+		deleted.LoadActUser(t.Context())
 		assert.True(t, deleted.ActUser.IsGhost())
 	})
 
@@ -441,7 +441,7 @@ func TestLoadActUserSystemUsers(t *testing.T) {
 			{ActUserID: user_model.ActionsUserID},
 			{ActUserID: 2},
 		}
-		_, err := actions.LoadActUsers(db.DefaultContext)
+		_, err := actions.LoadActUsers(t.Context())
 		require.NoError(t, err)
 		assert.True(t, actions[0].ActUser.IsActions())
 		assert.Equal(t, "user2", actions[1].ActUser.Name)
