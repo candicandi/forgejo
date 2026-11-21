@@ -193,37 +193,16 @@ func ListIssueCommentsAndTimeline(ctx *context.APIContext) {
 		TypeExclude: []issues_model.CommentType{issues_model.CommentTypeCode},
 	}
 
-	// We need to hide comments that are cross-references from other repositories if those other repositories aren't
-	// visible to the user.  This has to be implemented in the DB query in order to perform pagination on this API, but
-	// the repository perm checks require quite a bit of client-side implementation.  To bridge this gap, we first fetch
-	// all the repositories that might be cross-references on this issue's comments, calculate visibility, and then
-	// provide that as a simpler filter to the DB to only display comments with cross-references from visible
-	// repositories.
-	allRefRepoIDs, err := issues_model.FindXRefRepositoryIDs(ctx, opts)
+	// Filter out comments with cross-references that aren't visible to the user & reducer:
+	xRefAllow, allRefRepos, err := issues_model.CalculateXRefAllowOption(ctx, opts,
+		func(r *repo_model.Repository) (access_model.Permission, error) {
+			return access_model.GetUserRepoPermissionWithReducer(ctx, r, ctx.Doer(), ctx.Reducer())
+		})
 	if err != nil {
-		ctx.Error(http.StatusInternalServerError, "FindXRefRepositoryIDs", err)
+		ctx.Error(http.StatusInternalServerError, "CalculateXRefAllowOption", err)
 		return
 	}
-	allRefRepos, err := repo_model.GetRepositoriesMapByIDs(ctx, allRefRepoIDs)
-	allowedRefIssueRepos := make([]int64, 0, len(allRefRepoIDs)) // visibility to xref'ing issue & PR calculated separately
-	allowedRefPullRequestRepos := make([]int64, 0, len(allRefRepoIDs))
-	for _, refRepo := range allRefRepos {
-		perm, err := access_model.GetUserRepoPermissionWithReducer(ctx, refRepo, ctx.Doer(), ctx.Reducer())
-		if err != nil {
-			ctx.Error(http.StatusInternalServerError, "GetUserRepoPermissionWithReducer", err)
-			return
-		}
-		if perm.CanRead(unit.TypeIssues) {
-			allowedRefIssueRepos = append(allowedRefIssueRepos, refRepo.ID)
-		}
-		if perm.CanRead(unit.TypePullRequests) {
-			allowedRefPullRequestRepos = append(allowedRefPullRequestRepos, refRepo.ID)
-		}
-	}
-	opts.XRefAllow = &issues_model.FindCommentsXRefAllowOption{
-		IssueRepoIDs:       allowedRefIssueRepos,
-		PullRequestRepoIDs: allowedRefPullRequestRepos,
-	}
+	opts.XRefAllow = xRefAllow
 
 	comments, err := issues_model.FindComments(ctx, opts)
 	if err != nil {

@@ -19,8 +19,10 @@ import (
 	"forgejo.org/models/db"
 	git_model "forgejo.org/models/git"
 	"forgejo.org/models/organization"
+	access_model "forgejo.org/models/perm/access"
 	project_model "forgejo.org/models/project"
 	repo_model "forgejo.org/models/repo"
+	"forgejo.org/models/unit"
 	user_model "forgejo.org/models/user"
 	"forgejo.org/modules/cache"
 	"forgejo.org/modules/container"
@@ -1369,9 +1371,8 @@ func CountComments(ctx context.Context, opts *FindCommentsOptions) (int64, error
 	return sess.Count(&Comment{})
 }
 
-// For all the comments matching `opts` which are references to other repos (matching CommentTypeIsRef), get the
-// distinct set of the repository IDs referenced.  All repositories referenced are returned -- the pagination fields of
-// `FindCommentsOptions` are ignored.
+// For all the comments matching `opts` which are references to other repos, get the distinct set of the repository IDs
+// referenced.  All repositories referenced are returned -- the pagination fields of `FindCommentsOptions` are ignored.
 func FindXRefRepositoryIDs(ctx context.Context, opts *FindCommentsOptions) ([]int64, error) {
 	repositoryIDs := make([]int64, 0, 10)
 	err := db.GetEngine(ctx).
@@ -1384,6 +1385,49 @@ func FindXRefRepositoryIDs(ctx context.Context, opts *FindCommentsOptions) ([]in
 		return nil, fmt.Errorf("query error in FindXRefRepositoryIDs: %w", err)
 	}
 	return repositoryIDs, nil
+}
+
+// CalculateXRefAllowOption calculates a value for [FindCommentsOptions.XRefAllow].  [FindCommentsOptions.XRefAllow]
+// allows us to hide comments that are cross-references from other repositories if those other repositories aren't
+// visible to the user, during the database query for comments.
+//
+// The goal is for this to be implemented in the DB query to (a) allow pagination, and (b) minimize data transfer to the
+// server for irrelevant comments.  But the repository perm checks require quite a bit of client-side implementation. To
+// bridge this gap, we first fetch all the repositories that might be cross-references on this issue's comments,
+// calculate visibility, and then provide that as a simpler filter to the DB to only fetch comments with
+// cross-references from visible repositories.
+func CalculateXRefAllowOption(ctx context.Context, opts *FindCommentsOptions, permRetriever func(*repo_model.Repository) (access_model.Permission, error)) (*FindCommentsXRefAllowOption, map[int64]*repo_model.Repository, error) {
+	if opts.XRefAllow != nil {
+		// Unexpected to already have an XRefAllow when calculating one:
+		return nil, nil, fmt.Errorf("FindCommentsWithXRefPermission: XRefAllow must not be set")
+	}
+
+	allRefRepoIDs, err := FindXRefRepositoryIDs(ctx, opts)
+	if err != nil {
+		return nil, nil, fmt.Errorf("failed to FindXRefRepositoryIDs: %w", err)
+	}
+	allRefRepos, err := repo_model.GetRepositoriesMapByIDs(ctx, allRefRepoIDs)
+	if err != nil {
+		return nil, nil, fmt.Errorf("failed to GetRepositoriesMapByIDs: %w", err)
+	}
+	allowedRefIssueRepos := make([]int64, 0, len(allRefRepoIDs)) // visibility to xref'ing issue & PR calculated separately
+	allowedRefPullRequestRepos := make([]int64, 0, len(allRefRepoIDs))
+	for _, refRepo := range allRefRepos {
+		perm, err := permRetriever(refRepo)
+		if err != nil {
+			return nil, nil, fmt.Errorf("failed to GetUserRepoPermission: %w", err)
+		}
+		if perm.CanRead(unit.TypeIssues) {
+			allowedRefIssueRepos = append(allowedRefIssueRepos, refRepo.ID)
+		}
+		if perm.CanRead(unit.TypePullRequests) {
+			allowedRefPullRequestRepos = append(allowedRefPullRequestRepos, refRepo.ID)
+		}
+	}
+	return &FindCommentsXRefAllowOption{
+		IssueRepoIDs:       allowedRefIssueRepos,
+		PullRequestRepoIDs: allowedRefPullRequestRepos,
+	}, allRefRepos, nil
 }
 
 // UpdateCommentInvalidate updates comment invalidated column
