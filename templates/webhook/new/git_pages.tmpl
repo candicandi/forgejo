@@ -1,4 +1,20 @@
 {{$isNew:=.PageIsSettingsHooksNew}}
+{{$ownerSettingsType:=.Repository.Owner.IsOrganization}}
+{{$ownerVisibility:=.Repository.Owner.Visibility}}
+
+{{if .Repository.IsPrivate}}
+<div class="ui warning message flash-message flash-warning">
+{{ctx.Locale.Tr "webhooks.git_pages.private_repository"}}
+<a href="{{if $isNew}}../{{end}}../#:~:text={{ctx.Locale.Tr "repo.visibility"}}">{{ctx.Locale.Tr "webhooks.git_pages.private_settings_link" (ctx.Locale.Tr "repository")}}</a>
+</div> 
+{{else if not (eq $ownerVisibility 0)}}
+<div class="ui warning message flash-message flash-warning">
+{{if eq $ownerVisibility 1}}{{$ownerVisibility = ctx.Locale.Tr "org.settings.visibility.limited_shortname"}}{{else}}{{$ownerVisibility = ctx.Locale.Tr "org.settings.visibility.private_shortname"}}{{end}}
+{{ctx.Locale.Tr "webhooks.git_pages.private_repository}} {{ctx.Locale.Tr "webhooks.git_pages.private_owner" $ownerVisibility}}
+{{if $ownerSettingsType}}{{$ownerSettingsType = ctx.Locale.Tr "concept_user_organization"}}{{else}}{{$ownerSettingsType = ctx.Locale.Tr "your_profile"}}{{end}}
+<a href="{{if .Repository.Owner.IsOrganization}}/org/{{.Repository.Owner.Name}}/settings#:~:text={{ctx.Locale.Tr "org.settings.visibility"}}{{else}}/user/settings#:~:text={{ctx.Locale.Tr "user.visibility.label"}}{{end}}">{{ctx.Locale.Tr "webhooks.git_pages.private_settings_link" $ownerSettingsType}}</a>
+</div>
+{{end}}
 
 <p>{{ctx.Locale.Tr "webhooks.git_pages.description" ("<a target=\"_blank\" rel=\"noopener\" href=\"https://git-pages.org\">git-pages</a>"|TrustHTML) (AppDocsURL "user/repository/git-pages-webhook/")}}</p>
 <form class="ui form" action="{{.BaseLink}}/{{if $isNew}}git_pages/new{{else}}{{.Webhook.ID}}{{end}}" method="post">
