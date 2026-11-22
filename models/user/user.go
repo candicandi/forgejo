@@ -99,18 +99,18 @@ type User struct {
 	// is to change their password after registration.
 	MustChangePassword bool `xorm:"NOT NULL DEFAULT false"`
 
-	LoginType   auth.Type
-	LoginSource int64 `xorm:"NOT NULL DEFAULT 0"`
-	LoginName   string
-	Type        UserType
-	Location    string
-	Website     string
-	Pronouns    string
+	LoginType         auth.Type
+	LoginSource       int64 `xorm:"NOT NULL DEFAULT 0"`
+	LoginName         string
+	Type              UserType
+	Location          string
+	Website           string
+	Pronouns          string
 	Rands             string `xorm:"VARCHAR(32)"`
 	Salt              string `xorm:"VARCHAR(32)"`
 	SessionGeneration int64  `xorm:"NOT NULL DEFAULT 0"`
-	Language    string `xorm:"VARCHAR(5)"`
-	Description string
+	Language          string `xorm:"VARCHAR(5)"`
+	Description       string
 
 	CreatedUnix   timeutil.TimeStamp `xorm:"INDEX created"`
 	UpdatedUnix   timeutil.TimeStamp `xorm:"INDEX updated"`
