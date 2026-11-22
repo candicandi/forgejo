@@ -1308,8 +1308,8 @@
 	"form.Server": "Deploy server",
 	"webhooks.git_pages.server.required_for_this_site": "Must be provided for an initial deploy to an %[1]s site URL.",
 	"webhooks.git_pages.site_url_and_server_dns_mismatch": "The hostname of site %[1]s resolves to A/AAAA DNS records that are not present for the specified deploy server %[2]s. Verify that the correct deploy server has been configured.",
-        "webhooks.git_pages.private_repository": "This webhook can only work with public repositories.",
-        "webhooks.git_pages.private_owner": "This repository is not public because it's owner is %[1]s.",
-        "webhooks.git_pages.private_settings_link": "Go to %[1]s settings.",
+	"webhooks.git_pages.private_repository": "This webhook can only work with public repositories.",
+	"webhooks.git_pages.private_owner": "This repository is not public because it's owner is %[1]s.",
+	"webhooks.git_pages.private_settings_link": "Go to %[1]s settings.",
 	"meta.last_line": "Thank you for translating Forgejo! This line isn't seen by the users but it serves other purposes in the translation management. You can place a fun fact in the translation instead of translating it."
 }
