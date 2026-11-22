@@ -10,7 +10,7 @@
 {{else if not (eq $ownerVisibility 0)}}
 <div class="ui warning message flash-message flash-warning">
 {{if eq $ownerVisibility 1}}{{$ownerVisibility = ctx.Locale.Tr "org.settings.visibility.limited_shortname"}}{{else}}{{$ownerVisibility = ctx.Locale.Tr "org.settings.visibility.private_shortname"}}{{end}}
-{{ctx.Locale.Tr "webhooks.git_pages.private_repository}} {{ctx.Locale.Tr "webhooks.git_pages.private_owner" $ownerVisibility}}
+{{ctx.Locale.Tr "webhooks.git_pages.private_repository"}} {{ctx.Locale.Tr "webhooks.git_pages.private_owner" $ownerVisibility}}
 {{if $ownerSettingsType}}{{$ownerSettingsType = ctx.Locale.Tr "concept_user_organization"}}{{else}}{{$ownerSettingsType = ctx.Locale.Tr "your_profile"}}{{end}}
 <a href="{{if .Repository.Owner.IsOrganization}}/org/{{.Repository.Owner.Name}}/settings#:~:text={{ctx.Locale.Tr "org.settings.visibility"}}{{else}}/user/settings#:~:text={{ctx.Locale.Tr "user.visibility.label"}}{{end}}">{{ctx.Locale.Tr "webhooks.git_pages.private_settings_link" $ownerSettingsType}}</a>
 </div>
