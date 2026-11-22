@@ -61,6 +61,10 @@ func (o Option[T]) ValueOrDefault(v T) T {
 	return v
 }
 
+func Matches[T comparable](o Option[T], v T) bool {
+	return o == nil || o[0] == v
+}
+
 // ParseBool get the corresponding optional.Option[bool] of a string using strconv.ParseBool
 func ParseBool(s string) Option[bool] {
 	v, e := strconv.ParseBool(s)

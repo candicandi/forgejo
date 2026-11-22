@@ -491,12 +491,9 @@ func LFSPointerFiles(ctx *context.Context) {
 				return err
 			}
 
-			inRepoHas, inRepoValue := pointerFilterMapOfOpts["in_repo"].Get()
-			existsHas, existsValue := pointerFilterMapOfOpts["exists"].Get()
-			accessibleHas, accessibleValue := pointerFilterMapOfOpts["accessible"].Get()
-			if (!inRepoHas || (inRepoValue == result.InRepo)) &&
-				(!existsHas || (existsValue == result.Exists)) &&
-				(!accessibleHas || (accessibleValue == result.Accessible)) {
+			if optional.Matches(pointerFilterMapOfOpts["in_repo"], result.InRepo) &&
+				optional.Matches(pointerFilterMapOfOpts["exists"], result.Exists) &&
+				optional.Matches(pointerFilterMapOfOpts["accessible"], result.Accessible) {
 				numPointers++
 				if result.InRepo {
 					numAssociated++
