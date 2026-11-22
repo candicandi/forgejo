@@ -466,10 +466,12 @@ func LFSPointerFiles(ctx *context.Context) {
 
 		pointerFilterKeys := []string{"in_repo", "exists", "accessible"}
 		pointerFilterMap := map[string]string{}
+		pointerFilterMapOfOpts := map[string]optional.Option[bool]{}
 		for _, filterKey := range pointerFilterKeys {
 			paramKey := "pf[" + filterKey + "]"
 			paramVal := ctx.FormString(paramKey)
 			pointerFilterMap[filterKey] = paramVal
+			pointerFilterMapOfOpts[filterKey] = optional.ParseBool(paramVal)
 		}
 
 		ctx.PageData["repoLfsPointersSearchForm"] = map[string]any{
@@ -489,9 +491,9 @@ func LFSPointerFiles(ctx *context.Context) {
 				return err
 			}
 
-			inRepoHas, inRepoValue := optional.ParseBool(pointerFilterMap["in_repo"]).Get()
-			existsHas, existsValue := optional.ParseBool(pointerFilterMap["exists"]).Get()
-			accessibleHas, accessibleValue := optional.ParseBool(pointerFilterMap["accessible"]).Get()
+			inRepoHas, inRepoValue := pointerFilterMapOfOpts["in_repo"].Get()
+			existsHas, existsValue := pointerFilterMapOfOpts["exists"].Get()
+			accessibleHas, accessibleValue := pointerFilterMapOfOpts["accessible"].Get()
 			if (!inRepoHas || (inRepoValue == result.InRepo)) &&
 				(!existsHas || (existsValue == result.Exists)) &&
 				(!accessibleHas || (accessibleValue == result.Accessible)) {
