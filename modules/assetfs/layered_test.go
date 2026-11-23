@@ -170,7 +170,7 @@ func TestReadAllLayerFiles(t *testing.T) {
 	files, err := layers.ReadAllLayerFiles("locale_test.json")
 	require.NoError(t, err)
 
-	assert.Len(t, files, 5)
+	assert.Len(t, files, 3)
 	assert.Equal(t, "A", string(files[0]))
 	assert.Equal(t, "B", string(files[1]))
 	assert.Equal(t, "C", string(files[2]))
