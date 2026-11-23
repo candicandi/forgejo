@@ -6,7 +6,7 @@
 <div class="ui warning message flash-message flash-warning">
 {{ctx.Locale.Tr "webhooks.git_pages.private_repository"}}
 <a href="{{if $isNew}}../{{end}}../#:~:text={{ctx.Locale.Tr "repo.visibility"}}">{{ctx.Locale.Tr "webhooks.git_pages.private_settings_link" (ctx.Locale.Tr "repository")}}</a>
-</div> 
+</div>
 {{else if not (eq $ownerVisibility 0)}}
 <div class="ui warning message flash-message flash-warning">
 {{if eq $ownerVisibility 1}}{{$ownerVisibility = ctx.Locale.Tr "org.settings.visibility.limited_shortname"}}{{else}}{{$ownerVisibility = ctx.Locale.Tr "org.settings.visibility.private_shortname"}}{{end}}
