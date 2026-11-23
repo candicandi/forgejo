@@ -1202,6 +1202,7 @@ func RangeDiff(ctx *context.Context) {
 	ctx.Data["RangeDiff"] = rangeDiffOutput
 	ctx.Data["CleanRebase"] = cleanRebase
 
+	SetEditorconfigIfExists(ctx) // Editorconfig is used to calculate tab sizes
 	ctx.Data["Repo"] = ctx.Repo.Repository
 	ctx.HTML(http.StatusOK, tplRangeDiff)
 }

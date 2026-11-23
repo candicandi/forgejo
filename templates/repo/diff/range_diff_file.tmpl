@@ -47,5 +47,5 @@
 </h4>
 {{$filePath := .FileChange.FilePath}}
 {{range .FileChange.DiffHunks}}
-	{{template "repo/diff/range_diff_hunk" .}}
+	{{template "repo/diff/range_diff_hunk" dict "Hunk" . "Editorconfig" $.Editorconfig "FilePath" $filePath}}
 {{end}}

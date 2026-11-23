@@ -95,7 +95,7 @@
 	{{end}}
 
 	<div class="sixteen wide column">
-		<div class="diff-file-box diff-box file-content tab-size-2 tw-mt-0">
+		<div class="diff-file-box diff-box file-content tw-mt-0">
 			{{range .CommitPair.PatchCompare.FileChanges}}
 				{{template "repo/diff/range_diff_file" dict
 					"FileChange" .
@@ -103,6 +103,7 @@
 					"FileChangeAdded" $.FileChangeAdded
 					"FileChangeDeleted" $.FileChangeDeleted
 					"FileChangeRenamed" $.FileChangeRenamed
+					"Editorconfig" $.Editorconfig
 				}}
 			{{end}}
 		</div>
