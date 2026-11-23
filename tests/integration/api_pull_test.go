@@ -546,3 +546,37 @@ func TestAPIPullDeleteBranchPerms(t *testing.T) {
 		user4Session.MakeRequest(t, req, http.StatusOK)
 	})
 }
+
+func TestAPIScheduleAutomerge(t *testing.T) {
+	defer tests.PrepareTestEnv(t)()
+	t.Run("Schedule automerge enabled", func(t *testing.T) {
+		user := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
+		repo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 1})
+		pull := unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: 2})
+
+		userSession := loginUser(t, user.Name)
+		userToken := getTokenForLoggedInUser(t, userSession, auth_model.AccessTokenScopeWriteRepository)
+
+		mergeReq := NewRequestWithJSON(t, "POST", fmt.Sprintf("/api/v1/repos/%s/%s/pulls/%d/merge", repo.OwnerName, repo.Name, pull.Index),
+			&forms.MergePullRequestForm{
+				Do:                     string(repo_model.MergeStyleMerge),
+				MergeWhenChecksSucceed: true,
+			}).AddTokenAuth(userToken)
+		MakeRequest(t, mergeReq, http.StatusCreated)
+	})
+	t.Run("Schedule automerge disabled", func(t *testing.T) {
+		user := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
+		repo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 58})
+		pull := unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: 7})
+
+		userSession := loginUser(t, user.Name)
+		userToken := getTokenForLoggedInUser(t, userSession, auth_model.AccessTokenScopeWriteRepository)
+
+		mergeReq := NewRequestWithJSON(t, "POST", fmt.Sprintf("/api/v1/repos/%s/%s/pulls/%d/merge", repo.OwnerName, repo.Name, pull.Index),
+			&forms.MergePullRequestForm{
+				Do:                     string(repo_model.MergeStyleMerge),
+				MergeWhenChecksSucceed: true,
+			}).AddTokenAuth(userToken)
+		MakeRequest(t, mergeReq, http.StatusInternalServerError)
+	})
+}

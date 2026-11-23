@@ -11,6 +11,7 @@ import (
 	"forgejo.org/models/perm"
 	access_model "forgejo.org/models/perm/access"
 	pull_model "forgejo.org/models/pull"
+	"forgejo.org/models/repo"
 	"forgejo.org/models/unit"
 	"forgejo.org/models/unittest"
 	user_model "forgejo.org/models/user"
@@ -51,5 +52,28 @@ func TestRemoveScheduledAutoMerge(t *testing.T) {
 
 		unittest.AssertExistsIf(t, false, &pull_model.AutoMerge{PullID: pull1.ID})
 		unittest.AssertExistsIf(t, true, &issues_model.Comment{IssueID: pull1.IssueID, Type: issues_model.CommentTypePRUnScheduledToAutoMerge})
+	})
+}
+
+func TestScheduleAutomerge(t *testing.T) {
+	require.NoError(t, unittest.PrepareTestDatabase())
+
+	user2 := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
+	pull2 := unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: 2})
+	pull6 := unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{ID: 6})
+
+	t.Run("Schedule automerge enabled", func(t *testing.T) {
+		scheduled, err := ScheduleAutoMerge(t.Context(), user2, pull2, repo.MergeStyleMerge, "should schedule", false)
+		require.Equal(t, scheduled, true)
+		require.NoError(t, err)
+		unittest.AssertExistsIf(t, true, &pull_model.AutoMerge{PullID: pull2.ID})
+	})
+
+	t.Run("Schedule automerge disabled", func(t *testing.T) {
+		scheduled, err := ScheduleAutoMerge(t.Context(), user2, pull6, repo.MergeStyleMerge, "should not schedule", false)
+		require.Equal(t, scheduled, false)
+		require.Error(t, err)
+		require.ErrorContains(t, err, "scheduele to automerge is disabled")
+		unittest.AssertExistsIf(t, false, &pull_model.AutoMerge{PullID: pull6.ID})
 	})
 }
