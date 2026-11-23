@@ -137,6 +137,7 @@ func TestExpandInstanceReusableWorkflows(t *testing.T) {
 		errorContains string
 		repo          string
 		hasRunsOn     bool
+		hasExpose     bool
 	}{
 		{
 			name:      "hasRunsOn",
@@ -156,6 +157,7 @@ func TestExpandInstanceReusableWorkflows(t *testing.T) {
 			ref: &model.NonLocalReusableWorkflowReference{
 				Org: "user33",
 			},
+			hasExpose: false,
 			errorContains: "user33: user does not exist",
 		},
 		{
@@ -172,6 +174,7 @@ func TestExpandInstanceReusableWorkflows(t *testing.T) {
 				Org:  "user2",
 				Repo: "repo2",
 			},
+			hasExpose:     false,
 			errorContains: "repo2: repo does not exist",
 		},
 		{
@@ -183,7 +186,9 @@ func TestExpandInstanceReusableWorkflows(t *testing.T) {
 				Filename:    "reusable-1.yml",
 				Ref:         "main",
 			},
-			repo: "./TestExpandLocalReusableWorkflows",
+			// should still work as this repo is public
+			hasExpose: false,
+			repo:      "./TestExpandLocalReusableWorkflows",
 		},
 	}
 	for _, tt := range tests {
