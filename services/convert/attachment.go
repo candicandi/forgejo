@@ -4,12 +4,42 @@
 package convert
 
 import (
+	"fmt"
 	"mime"
+	"net/url"
 	"path/filepath"
+	"strconv"
+	"strings"
 
 	repo_model "forgejo.org/models/repo"
+	"forgejo.org/modules/setting"
 	api "forgejo.org/modules/structs"
 )
+
+// apiAssetURL builds the GitHub-style API URL of an attachment. Only release
+// assets have a dedicated API route (/repos/{owner}/{repo}/releases/{id}/assets/{attachment_id},
+// where {id} is the internal release ID, matching a.ReleaseID); for anything
+// else we fall back to the web /attachments/{uuid} URL, which always exists.
+func apiAssetURL(repo *repo_model.Repository, a *repo_model.Attachment) string {
+	if a.ReleaseID != 0 {
+		return fmt.Sprintf("%s/releases/%d/assets/%d", repo.APIURL(), a.ReleaseID, a.ID)
+	}
+	return setting.AppURL + "attachments/" + url.PathEscape(a.UUID)
+}
+
+// githubContentType returns the bare mime type for a file name,
+// falling back to application/octet-stream like GitHub does.
+func githubContentType(name string) string {
+	ct := mime.TypeByExtension(filepath.Ext(name))
+	if i := strings.IndexByte(ct, ';'); i >= 0 {
+		ct = ct[:i]
+	}
+	ct = strings.TrimSpace(ct)
+	if ct == "" {
+		ct = "application/octet-stream"
+	}
+	return ct
+}
 
 func WebAssetDownloadURL(repo *repo_model.Repository, attach *repo_model.Attachment) string {
 	if attach.ExternalURL != "" {
@@ -54,6 +84,11 @@ func toAttachment(repo *repo_model.Repository, a *repo_model.Attachment, getDown
 		UUID:          a.UUID,
 		DownloadURL:   getDownloadURL(repo, a), // for web request json and api request json, return different download urls
 		Type:          typeName,
+		// GitHub-compatible fields
+		URL:         apiAssetURL(repo, a),
+		NodeID:      "MDU6QXR0YWNobWVudA" + strconv.FormatInt(a.ID, 10),
+		ContentType: githubContentType(a.Name),
+		State:       "uploaded",
 	}
 }
 

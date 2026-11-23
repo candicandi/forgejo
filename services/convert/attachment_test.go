@@ -50,6 +50,11 @@ func TestToWebAttachment(t *testing.T) {
 			UUID:          "uuidxxx",
 			DownloadURL:   fmt.Sprintf("%sattachments/uuidxxx", setting.AppURL),
 			Type:          "attachment",
+			// GitHub-compatible fields (non-release attachment: web URL fallback)
+			URL:         fmt.Sprintf("%sattachments/uuidxxx", setting.AppURL),
+			NodeID:      "MDU6QXR0YWNobWVudA10",
+			ContentType: "image/png",
+			State:       "uploaded",
 		},
 		MimeType: "image/png",
 	}, webAttachment)

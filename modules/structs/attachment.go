@@ -20,6 +20,15 @@ type Attachment struct {
 	DownloadURL string    `json:"browser_download_url"`
 	// enum: ["attachment", "external"]
 	Type string `json:"type"`
+
+	// GitHub-compatible fields: absent from the native Forgejo schema but
+	// expected by clients that speak the GitHub REST API. Notably, mise's
+	// `github:` backend fails to decode a release asset without `url`.
+	// They are additive and ignored by Forgejo's own clients.
+	URL         string `json:"url"` // API URL of the asset, e.g. .../repos/{owner}/{repo}/releases/{id}/assets/{attachment_id}
+	NodeID      string `json:"node_id,omitempty"`
+	ContentType string `json:"content_type,omitempty"`
+	State       string `json:"state,omitempty"`
 }
 
 // WebAttachment the generic attachment with mime type

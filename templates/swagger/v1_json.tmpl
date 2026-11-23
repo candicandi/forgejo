@@ -25102,6 +25102,10 @@
           "type": "string",
           "x-go-name": "DownloadURL"
         },
+        "content_type": {
+          "type": "string",
+          "x-go-name": "ContentType"
+        },
         "created_at": {
           "type": "string",
           "format": "date-time",
@@ -25121,10 +25125,18 @@
           "type": "string",
           "x-go-name": "Name"
         },
+        "node_id": {
+          "type": "string",
+          "x-go-name": "NodeID"
+        },
         "size": {
           "type": "integer",
           "format": "int64",
           "x-go-name": "Size"
+        },
+        "state": {
+          "type": "string",
+          "x-go-name": "State"
         },
         "type": {
           "type": "string",
@@ -25133,6 +25145,11 @@
             "external"
           ],
           "x-go-name": "Type"
+        },
+        "url": {
+          "description": "GitHub-compatible fields: absent from the native Forgejo schema but\nexpected by clients that speak the GitHub REST API. Notably, mise's\n`github:` backend fails to decode a release asset without `url`.\nThey are additive and ignored by Forgejo's own clients.",
+          "type": "string",
+          "x-go-name": "URL"
         },
         "uuid": {
           "type": "string",
