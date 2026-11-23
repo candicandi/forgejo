@@ -64,14 +64,14 @@ func TestScheduleAutomerge(t *testing.T) {
 
 	t.Run("Schedule automerge enabled", func(t *testing.T) {
 		scheduled, err := ScheduleAutoMerge(t.Context(), user2, pull2, repo.MergeStyleMerge, "should schedule", false)
-		require.Equal(t, scheduled, true)
+		require.True(t, scheduled)
 		require.NoError(t, err)
 		unittest.AssertExistsIf(t, true, &pull_model.AutoMerge{PullID: pull2.ID})
 	})
 
 	t.Run("Schedule automerge disabled", func(t *testing.T) {
 		scheduled, err := ScheduleAutoMerge(t.Context(), user2, pull6, repo.MergeStyleMerge, "should not schedule", false)
-		require.Equal(t, scheduled, false)
+		require.False(t, scheduled)
 		require.Error(t, err)
 		require.ErrorContains(t, err, "scheduele to automerge is disabled")
 		unittest.AssertExistsIf(t, false, &pull_model.AutoMerge{PullID: pull6.ID})
