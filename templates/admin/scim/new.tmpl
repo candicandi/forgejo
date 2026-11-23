@@ -1,0 +1,28 @@
+{{template "admin/layout_head" (dict "ctxData" . "pageClass" "admin config")}}
+
+<div class="ui container">
+	<h4 class="ui top attached header">
+		{{ctx.Locale.Tr "admin.scim.scim_client"}}
+	</h4>
+	<div class="ui attached segment">
+		<form class="ui segment comment form" method="post" action={{.Link}}>
+			<fieldset>
+				<label>
+					{{ctx.Locale.Tr "admin.scim.scim_client_name"}}
+					<input name="title" placeholder={{ctx.Locale.Tr "admin.scim.client_name_description"}} value="{{.SCIMClientName}}" autofocus required maxlength="128">
+				</label>
+				<div class="ui checkbox">
+					<label for="generate_scim_token"><strong>{{ctx.Locale.Tr "admin.auths.scim.generate_token"}}</strong></label>
+					<input id="generate_scim_token" name="generate_scim_token" type="checkbox" {{if .generate_scim_token}}checked{{end}}>
+					<p class="help">{{ctx.Locale.Tr "admin.auths.scim.generate_token_help"}}</p>
+				</div>
+			</fieldset>
+			<div class="field button-sequence">
+				<button name="save" class="ui primary button">{{ctx.Locale.Tr "save"}}</button>
+				<button id="delete-sm-button" name="delete" class="ui button link-action {{if not .ModalServiceMessageTitle}}disabled{{end}}" data-url="{{AppSubUrl}}/admin/service_message/delete?sm_type=modal">{{ctx.Locale.Tr "admin.service_message.delete"}}</button>
+			</div>
+		</form>
+	</div>
+</div>
+
+{{template "admin/layout_footer" .}}
