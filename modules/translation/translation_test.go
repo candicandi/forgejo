@@ -178,7 +178,7 @@ func TestLocalePrecedence(t *testing.T) {
 			refreshLocales()
 			tl, _ := i18n.DefaultLocales.Locale(tt.langToUse)
 			// If keys are present in custom locale, that are not present in builtin locale we expect a mix
-			// The mix might be multi lingual if the custom local of the base lang is missing
+			// The mix might be multi lingual if the custom locale of the base lang is missing
 			expectedMix := tt.expectedMix[0][:split]
 			expectedMix = append(expectedMix, tt.expectedMix[1][split:]...)
 			for i, val := range expectedMix {
@@ -191,19 +191,15 @@ func TestLocalePrecedence(t *testing.T) {
 			setting.CustomPath = custom
 			if len(tt.custom1) > 0 {
 				writeFileAndContent(t, keys, tt.custom1[:1], customLn, tt.custom1FN)
-				//defer cleanUpFiles(t, customLn, tt.overrideFN)
 			}
 			if len(tt.nonEnglishBultin) > 0 {
 				writeFileAndContent(t, keys, tt.nonEnglishBultin, builtInLn, tt.nonEnglishBultinFN)
-				//defer cleanUpFiles(t, builtInLn, tt.nonEnglishBultinFN)
 			}
 			if len(tt.custom2) > 0 {
 				writeFileAndContent(t, keys, tt.custom2, customLn, tt.custom2FN)
-				//defer cleanUpFiles(t, customLn, tt.auxFN)
 			}
 			if len(tt.englishBuiltin) > 0 {
 				writeFileAndContent(t, keys, tt.englishBuiltin, builtInLn, filenameEN)
-				//defer cleanUpFiles(t, builtInLn, filenameEN)
 			}
 			refreshLocales()
 			tl, _ := i18n.DefaultLocales.Locale(tt.langToUse)
