@@ -206,7 +206,7 @@ type FindPublicKeyOptions struct {
 }
 
 func (opts FindPublicKeyOptions) ToOrders() string {
-	return "id"
+	return "id" // consistent key ordering in /{users}.keys, along with other usages
 }
 
 func (opts FindPublicKeyOptions) ToConds() builder.Cond {
