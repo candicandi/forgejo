@@ -395,7 +395,12 @@ func TestProjectAPIGetProject(t *testing.T) {
 			// get project
 			endpoint := fmt.Sprintf("%s/projects/%d",
 				tt.baseURL, tt.project.ID)
-			requestWithAuth(t, tt.token, "GET", endpoint, tt.status)
+			resp := requestWithAuth(t, tt.token, "GET", endpoint, tt.status)
+			if tt.status == http.StatusOK {
+				var proj api.Project
+				DecodeJSON(t, resp, &proj)
+				assert.Equal(t, tt.project, proj)
+			}
 		})
 	}
 }
