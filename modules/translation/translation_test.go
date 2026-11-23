@@ -5,11 +5,11 @@
 package translation
 
 import (
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
 
+	"forgejo.org/modules/json"
 	"forgejo.org/modules/setting"
 	"forgejo.org/modules/translation/i18n"
 
@@ -88,11 +88,6 @@ func writeFileAndContent(t *testing.T, keys, vals []string, location, filename s
 	bytes, err := json.Marshal(m)
 	require.NoError(t, err)
 	write(t, string(bytes), location, filename)
-}
-
-func cleanUpFiles(t *testing.T, location, filename string) {
-	err := os.Remove(filepath.Join(location, filename))
-	require.NoError(t, err)
 }
 
 func TestLocalePrecedence(t *testing.T) {
