@@ -1,0 +1,84 @@
+{{$old := .CommitPair.Old.ValueOrZeroValue}}
+{{$new := .CommitPair.New.ValueOrZeroValue}}
+{{$isOldCommitValid := false}}
+{{$isNewCommitValid := false}}
+{{if $old.OID}}
+	{{$isOldCommitValid = ($.Repo.IsCommitValid ctx $old.OID)}}
+{{end}}
+{{if $new.OID}}
+	{{$isNewCommitValid = ($.Repo.IsCommitValid ctx $new.OID)}}
+{{end}}
+<div class="flex-item">
+	<div class="flex-item-leading ui label {{if eq .CommitPair.Status $.CommitAdded}}green{{else if eq .CommitPair.Status $.CommitRemoved}}red{{else if eq .CommitPair.Status $.CommitChanged}}yellow{{end}}">
+		{{svg "octicon-git-commit" 32}}
+	</div>
+	<div class="flex-item-main">
+		<div class="flex-item-title">{{.CommitPair.Subject}}</div>
+		{{if or (eq .CommitPair.Status $.CommitEqual) (eq .CommitPair.Status $.CommitChanged)}}
+			{{$oldCommitTemplate := (ExecuteTemplate ctx "repo/commit_link" (dict
+				"Repo" $.Repo
+				"CommitID" $old.OID
+				"Status" (dict)
+				"Statuses" (dict)
+				"IsValid" $isOldCommitValid
+			))}}
+			{{$newCommitTemplate := (ExecuteTemplate ctx "repo/commit_link" (dict
+				"Repo" $.Repo
+				"CommitID" $new.OID
+				"Status" (dict)
+				"Statuses" (dict)
+				"IsValid" $isNewCommitValid
+			))}}
+			<div class="flex-item-body">
+				{{if eq .CommitPair.Status $.CommitEqual}}
+					{{ctx.Locale.Tr "compare.range-diff.equal" $oldCommitTemplate $newCommitTemplate}}
+				{{else if eq .CommitPair.Status $.CommitChanged}}
+					{{ctx.Locale.Tr "compare.range-diff.changed" $oldCommitTemplate $newCommitTemplate}}
+				{{end}}
+			</div>
+			{{if ne $old.Index $new.Index}}
+				<div class="flex-item-body">
+					{{ctx.Locale.Tr "compare.range-diff.order-changed" $old.Index $new.Index}}
+				</div>
+			{{end}}
+		{{else if eq .CommitPair.Status $.CommitAdded}}
+			<div class="flex-item-body">
+				{{ctx.Locale.Tr "compare.range-diff.added"
+					(ExecuteTemplate ctx "repo/commit_link" (dict
+						"Repo" $.Repo
+						"CommitID" $new.OID
+						"Status" (dict)
+						"Statuses" (dict)
+						"IsValid" $isNewCommitValid
+					))
+				}}
+			</div>
+		{{else if eq .CommitPair.Status $.CommitRemoved}}
+			<div class="flex-item-body">
+				{{ctx.Locale.Tr "compare.range-diff.removed"
+					(ExecuteTemplate ctx "repo/commit_link" (dict
+						"Repo" $.Repo
+						"CommitID" $old.OID
+						"Status" (dict)
+						"Statuses" (dict)
+						"IsValid" $isOldCommitValid
+					))
+				}}
+			</div>
+		{{end}}
+	</div>
+	<div class="flex-item-trailing">
+		{{if eq .CommitPair.Status $.CommitChanged}}
+			{{if $isOldCommitValid}}
+				<a class="ui basic button" href="{{$.Repo.CommitLink $old.OID}}">{{ctx.Locale.Tr "compare.range-diff.view-original"}}</a>
+			{{end}}
+			{{if $isNewCommitValid}}
+				<a class="ui basic button" href="{{$.Repo.CommitLink $new.OID}}">{{ctx.Locale.Tr "compare.range-diff.view-changed"}}</a>
+			{{end}}
+		{{else if and (eq .CommitPair.Status $.CommitAdded) $isNewCommitValid}}
+			<a class="ui basic button" href="{{$.Repo.CommitLink $new.OID}}">{{ctx.Locale.Tr "compare.range-diff.view-added"}}</a>
+		{{else if and (eq .CommitPair.Status $.CommitRemoved) $isOldCommitValid}}
+			<a class="ui basic button" href="{{$.Repo.CommitLink $old.OID}}">{{ctx.Locale.Tr "compare.range-diff.view-removed"}}</a>
+		{{end}}
+	</div>
+</div>
