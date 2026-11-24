@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	"forgejo.org/models/db"
+	repo_model "forgejo.org/models/repo"
 	"forgejo.org/models/unittest"
 	"forgejo.org/modules/git"
 	"forgejo.org/modules/setting"
@@ -127,6 +129,17 @@ func TestLazyRepoExpandLocalReusableWorkflows(t *testing.T) {
 	cleanup()
 }
 
+func setExpose(org, repoName string, val bool) error {
+	ctx := db.DefaultContext
+	repo, err := repo_model.GetRepositoryByOwnerAndName(ctx, org, repoName)
+	if err != nil {
+		return err
+	}
+	repo.IsExposeWorkflowsEnabled = val
+	_, err = db.GetEngine(ctx).ID(repo.ID).Cols("is_expose_workflows_enabled").Update(repo)
+	return err
+}
+
 func TestExpandInstanceReusableWorkflows(t *testing.T) {
 	require.NoError(t, unittest.PrepareTestDatabase())
 
@@ -196,6 +209,9 @@ func TestExpandInstanceReusableWorkflows(t *testing.T) {
 			if tt.repo != "" {
 				replaceTestRepo(t, tt.ref.Org, tt.ref.Repo, tt.repo)
 			}
+			if tt.hasExpose {
+				require.NoError(t, setExpose(tt.ref.Org, tt.ref.Repo, tt.hasExpose))
+			}
 
 			job := jobparser.Job{}
 			if tt.hasRunsOn {
@@ -204,6 +220,9 @@ func TestExpandInstanceReusableWorkflows(t *testing.T) {
 			}
 			fetcher := expandInstanceReusableWorkflows(t.Context(), tt.thisRepoID)
 			content, err := fetcher(&job, tt.ref)
+			if tt.hasExpose {
+				require.NoError(t, setExpose(tt.ref.Org, tt.ref.Repo, false))
+			}
 			if tt.errIs != nil {
 				require.ErrorIs(t, err, tt.errIs)
 			} else if tt.errorContains != "" {
