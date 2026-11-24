@@ -115,7 +115,7 @@ func TestLocalePrecedence(t *testing.T) {
 		englishBuiltin     []string
 		expected           []string
 		expectedMix        [][]string
-	}{
+	}{ // Some possible file and language constellations - which custom files could be present, and which language is set
 		{
 			name:               "custom non-english precedence",
 			custom2:            valsENAlt,
@@ -153,38 +153,7 @@ func TestLocalePrecedence(t *testing.T) {
 			expected:           valsENAlt,
 			expectedMix:        [][]string{valsEN, valsENAlt},
 		},
-	} {
-		t.Run(tt.name+" add additional keys", func(t *testing.T) {
-			baseDir, custom, builtInLn, customLn := makeDirs(t)
-			setting.StaticRootPath = baseDir
-			setting.CustomPath = custom
-			split := 2
-			if len(tt.custom1) > 0 {
-				// Additional 3 keys are present in override
-				writeFileAndContent(t, keys[split:], tt.custom1[split:], customLn, tt.custom1FN)
-			}
-			if len(tt.nonEnglishBultin) > 0 {
-				// First three keys in base should be present
-				writeFileAndContent(t, keys[:split], tt.nonEnglishBultin[:split], builtInLn, tt.nonEnglishBultinFN)
-			}
-			if len(tt.custom2) > 0 {
-				// Additional 3 keys are present in override
-				writeFileAndContent(t, keys[split:], tt.custom2[split:], customLn, tt.custom2FN)
-			}
-			if len(tt.englishBuiltin) > 0 {
-				// First three keys in base should be present
-				writeFileAndContent(t, keys[:split], tt.englishBuiltin[:split], builtInLn, filenameEN)
-			}
-			refreshLocales()
-			tl, _ := i18n.DefaultLocales.Locale(tt.langToUse)
-			// If keys are present in custom locale, that are not present in builtin locale we expect a mix
-			// The mix might be multi lingual if the custom locale of the base lang is missing
-			expectedMix := tt.expectedMix[0][:split]
-			expectedMix = append(expectedMix, tt.expectedMix[1][split:]...)
-			for i, val := range expectedMix {
-				assert.Equal(t, val, tl.TrString(keys[i]))
-			}
-		})
+	} { // Test key replacements in the custom locale files against the different file constellations
 		t.Run(tt.name+" replace one key", func(t *testing.T) {
 			baseDir, custom, builtInLn, customLn := makeDirs(t)
 			setting.StaticRootPath = baseDir
@@ -196,7 +165,7 @@ func TestLocalePrecedence(t *testing.T) {
 				writeFileAndContent(t, keys, tt.nonEnglishBultin, builtInLn, tt.nonEnglishBultinFN)
 			}
 			if len(tt.custom2) > 0 {
-				writeFileAndContent(t, keys, tt.custom2, customLn, tt.custom2FN)
+				writeFileAndContent(t, keys, tt.custom2[:1], customLn, tt.custom2FN)
 			}
 			if len(tt.englishBuiltin) > 0 {
 				writeFileAndContent(t, keys, tt.englishBuiltin, builtInLn, filenameEN)
@@ -217,7 +186,7 @@ func TestLocalePrecedence(t *testing.T) {
 				writeFileAndContent(t, keys, tt.nonEnglishBultin, builtInLn, filenameDE)
 			}
 			if len(tt.custom2) > 0 {
-				writeFileAndContent(t, keys, tt.custom2, customLn, tt.custom2FN)
+				writeFileAndContent(t, keys, tt.custom2[:max], customLn, tt.custom2FN)
 			}
 			if len(tt.englishBuiltin) > 0 {
 				writeFileAndContent(t, keys, tt.englishBuiltin, builtInLn, filenameEN)
@@ -247,6 +216,37 @@ func TestLocalePrecedence(t *testing.T) {
 			refreshLocales()
 			tl, _ := i18n.DefaultLocales.Locale(tt.langToUse)
 			for i, val := range tt.expected {
+				assert.Equal(t, val, tl.TrString(keys[i]))
+			}
+		})
+		t.Run(tt.name+" add additional keys", func(t *testing.T) {
+			baseDir, custom, builtInLn, customLn := makeDirs(t)
+			setting.StaticRootPath = baseDir
+			setting.CustomPath = custom
+			split := 2
+			if len(tt.custom1) > 0 {
+				// Additional 3 keys are present in custom1
+				writeFileAndContent(t, keys[split:], tt.custom1[split:], customLn, tt.custom1FN)
+			}
+			if len(tt.nonEnglishBultin) > 0 {
+				// First three keys in base should be present
+				writeFileAndContent(t, keys[:split], tt.nonEnglishBultin[:split], builtInLn, tt.nonEnglishBultinFN)
+			}
+			if len(tt.custom2) > 0 {
+				// Additional 3 keys are present in custom2
+				writeFileAndContent(t, keys[split:], tt.custom2[split:], customLn, tt.custom2FN)
+			}
+			if len(tt.englishBuiltin) > 0 {
+				// First three keys in base should be present
+				writeFileAndContent(t, keys[:split], tt.englishBuiltin[:split], builtInLn, filenameEN)
+			}
+			refreshLocales()
+			tl, _ := i18n.DefaultLocales.Locale(tt.langToUse)
+			// If keys are present in custom locale, that are not present in builtin locale we expect a mix
+			// The mix might be multi lingual if the custom locale of the base lang is missing
+			expectedMix := tt.expectedMix[0][:split]
+			expectedMix = append(expectedMix, tt.expectedMix[1][split:]...)
+			for i, val := range expectedMix {
 				assert.Equal(t, val, tl.TrString(keys[i]))
 			}
 		})
