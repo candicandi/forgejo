@@ -97,8 +97,10 @@ func performRuleEditPost(ctx *context.Context, owner *user_model.User, pcr *pack
 	pcr.Enabled = form.Enabled
 	pcr.OwnerID = owner.ID
 	pcr.KeepCount = form.KeepCount
+	pcr.KeepLastDownloadDays = form.KeepLastDownloadDays
 	pcr.KeepPattern = form.KeepPattern
 	pcr.RemoveDays = form.RemoveDays
+	pcr.RemoveLastDownloadDays = form.RemoveLastDownloadDays
 	pcr.RemovePattern = form.RemovePattern
 	pcr.MatchFullName = form.MatchFullName
 
