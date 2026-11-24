@@ -172,7 +172,15 @@ func TestLocalePrecedence(t *testing.T) {
 			}
 			refreshLocales()
 			tl, _ := i18n.DefaultLocales.Locale(tt.langToUse)
+			// The custom key replaces the existing key
 			assert.Equal(t, tt.expected[0], tl.TrString(keys[0]))
+			// Other keys are not affected
+			switch tt.langToUse {
+			case localeDE:
+				assert.Equal(t, tt.nonEnglishBultin[1], tl.TrString(keys[1]))
+			case localeEN:
+				assert.Equal(t, tt.englishBuiltin[1], tl.TrString(keys[1]))
+			}
 		})
 		t.Run(tt.name+" replace multiple keys", func(t *testing.T) {
 			baseDir, custom, builtInLn, customLn := makeDirs(t)
@@ -195,6 +203,13 @@ func TestLocalePrecedence(t *testing.T) {
 			tl, _ := i18n.DefaultLocales.Locale(tt.langToUse)
 			for i, val := range tt.expected[:max] {
 				assert.Equal(t, val, tl.TrString(keys[i]))
+			}
+			// Other keys are not affected
+			switch tt.langToUse {
+			case localeDE:
+				assert.Equal(t, tt.nonEnglishBultin[max+1], tl.TrString(keys[max+1]))
+			case localeEN:
+				assert.Equal(t, tt.englishBuiltin[max+1], tl.TrString(keys[max+1]))
 			}
 		})
 		t.Run(tt.name+" replace all keys", func(t *testing.T) {
