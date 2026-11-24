@@ -61,6 +61,7 @@ type ActionRunJob struct {
 	JobNamespace      JobNamespace         `xorm:"VARCHAR(255) NULL"` // NULL is treated as an empty namespace ("")
 	Needs             []LocalJobIdentifier `xorm:"JSON TEXT"`
 	RunsOn            []string             `xorm:"JSON TEXT"`
+	Options           map[string]any       `xorm:"JSON TEXT"`
 	TaskID            int64                // the latest task of the job
 	Status            Status               `xorm:"index"`
 	Started           timeutil.TimeStamp

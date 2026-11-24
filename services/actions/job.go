@@ -9,6 +9,7 @@ import (
 
 	actions_model "forgejo.org/models/actions"
 	"forgejo.org/models/db"
+	actions_module "forgejo.org/modules/actions"
 	"forgejo.org/modules/log"
 	"forgejo.org/modules/util"
 	notify_service "forgejo.org/services/notify"
@@ -156,11 +157,23 @@ func convertSingleWorkflowToJobs(run *actions_model.ActionRun, jobs []*jobparser
 		needs := []string{}
 		name := run.Title
 		runsOn := []string{}
+		var options map[string]any
 
 		if job != nil {
+			jobOptions, err := actions_module.ExtractJobOptions(v)
+			if err != nil {
+				return nil, fmt.Errorf("unable to retrieve `options` of job %q: %w", id, err)
+			}
+			options = jobOptions
+
 			needs = job.Needs()
 			if err := v.SetJob(id, job.EraseNeeds()); err != nil {
 				return nil, err
+			}
+			if len(options) > 0 {
+				if err := actions_module.SetJobOptions(v, options); err != nil {
+					return nil, err
+				}
 			}
 			payload, _ = v.Marshal()
 
@@ -200,6 +213,7 @@ func convertSingleWorkflowToJobs(run *actions_model.ActionRun, jobs []*jobparser
 			JobNamespace:      actions_model.JobNamespace(v.Metadata.Namespace),
 			Needs:             util.ConvertSlice[string, actions_model.LocalJobIdentifier](needs),
 			RunsOn:            runsOn,
+			Options:           options,
 			Status:            status,
 			Attempt:           1,
 			Handle:            gouuid.New().String(),

@@ -71,6 +71,7 @@ func TestActionsAPISearchActionJobs_OrgRunnerAllPendingJobsWithoutLabels(t *test
 
 	assert.Len(t, jobs, 1)
 	assert.Equal(t, job.ID, jobs[0].ID)
+	assert.Equal(t, map[string]any{"cpu": float64(4), "memory": "8gib"}, jobs[0].Options)
 }
 
 func TestActionsAPISearchActionJobs_OrgRunnerAllPendingJobs(t *testing.T) {

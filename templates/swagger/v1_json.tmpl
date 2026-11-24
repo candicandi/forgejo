@@ -24633,6 +24633,12 @@
           },
           "x-go-name": "Needs"
         },
+        "options": {
+          "description": "the action run job resource options, exactly as declared in the workflow's\n`options` block. Keys are strings and values are scalars. Forgejo does not\nevaluate or enforce these values.",
+          "type": "object",
+          "additionalProperties": {},
+          "x-go-name": "Options"
+        },
         "owner_id": {
           "description": "the owner id",
           "type": "integer",

@@ -97,6 +97,7 @@ func ToActionRunJob(ctx context.Context, job *actions_model.ActionRunJob, steps 
 		HTMLURL: htmlURL,
 		Needs:   util.ConvertSlice[actions_model.LocalJobIdentifier, string](job.Needs),
 		RunsOn:  job.RunsOn,
+		Options: job.Options,
 		TaskID:  job.TaskID,
 		Status:  job.Status.String(),
 	}

@@ -14,6 +14,12 @@ func JobParser(workflow []byte, options ...jobparser.ParseOption) ([]*jobparser.
 	if err != nil {
 		return nil, err
 	}
+
+	jobOptions, err := workflowJobOptions(workflow)
+	if err != nil {
+		return nil, err
+	}
+
 	nameToSingleWorkflows := make(map[string][]*jobparser.SingleWorkflow, len(singleWorkflows))
 	duplicates := make(map[string]int, len(singleWorkflows))
 	for _, singleWorkflow := range singleWorkflows {
@@ -23,6 +29,14 @@ func JobParser(workflow []byte, options ...jobparser.ParseOption) ([]*jobparser.
 			duplicates[job.Name]++
 			job.Name = fmt.Sprintf("%s-%d", job.Name, duplicates[job.Name])
 			if err := singleWorkflow.SetJob(id, job); err != nil {
+				return nil, err
+			}
+		}
+	}
+	for _, singleWorkflow := range singleWorkflows {
+		id, _ := singleWorkflow.Job()
+		if len(jobOptions[id]) > 0 {
+			if err := SetJobOptions(singleWorkflow, jobOptions[id]); err != nil {
 				return nil, err
 			}
 		}

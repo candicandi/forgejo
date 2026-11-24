@@ -10,6 +10,7 @@ import (
 	"forgejo.org/models/repo"
 	"forgejo.org/models/unittest"
 	user_model "forgejo.org/models/user"
+	actions_module "forgejo.org/modules/actions"
 	"forgejo.org/modules/timeutil"
 	notify_service "forgejo.org/services/notify"
 
@@ -17,6 +18,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
+	"go.yaml.in/yaml/v3"
 )
 
 func TestDeleteJobsOfRun(t *testing.T) {
@@ -146,6 +148,50 @@ jobs:
 		// Expect job with an incomplete with to be StatusBlocked:
 		assert.Equal(t, actions_model.StatusBlocked, jobs[0].Status)
 	})
+}
+
+func TestConvertSingleWorkflowToJobs_JobOptions(t *testing.T) {
+	require.NoError(t, unittest.PrepareTestDatabase())
+
+	run := &actions_model.ActionRun{
+		RepoID:              int64(10),
+		PullRequestID:       int64(2),
+		PullRequestPosterID: int64(4),
+	}
+
+	workflowRaw := []byte(`
+options:
+  cpu: 1
+  memory: 4gib
+jobs:
+  job1:
+    runs-on: ubuntu-latest
+    options:
+      cpu: 4
+    steps:
+      - run: true
+`)
+	workflows, err := actions_module.JobParser(workflowRaw, jobparser.WithJobOutputs(map[string]map[string]string{}))
+	require.NoError(t, err)
+
+	jobs, err := convertSingleWorkflowToJobs(run, workflows)
+	require.NoError(t, err)
+	require.Len(t, jobs, 1)
+	assert.Equal(t, map[string]any{"cpu": 4, "memory": "4gib"}, jobs[0].Options)
+
+	require.NoError(t, actions_model.InsertRunWithoutNotification(t.Context(), run, jobs))
+
+	reloaded, err := actions_model.GetRunJobByID(t.Context(), jobs[0].ID)
+	require.NoError(t, err)
+	assert.Equal(t, map[string]any{"cpu": float64(4), "memory": "4gib"}, reloaded.Options)
+
+	var payload struct {
+		Jobs map[string]struct {
+			Options map[string]any `yaml:"options,omitempty"`
+		} `yaml:"jobs,omitempty"`
+	}
+	require.NoError(t, yaml.Unmarshal(reloaded.WorkflowPayload, &payload))
+	assert.Equal(t, map[string]any{"cpu": 4, "memory": "4gib"}, payload.Jobs["job1"].Options)
 }
 
 func TestConvertSingleWorkflowToJobs_FindOuterWorkflowCall(t *testing.T) {

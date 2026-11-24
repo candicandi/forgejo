@@ -218,5 +218,6 @@
   job_id: job_3
   task_id: 48
   status: 5
+  options: '{"cpu": 4, "memory": "8gib"}'
   started: 1683636528
   stopped: 1683636626

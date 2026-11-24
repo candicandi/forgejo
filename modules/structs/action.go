@@ -32,6 +32,10 @@ type ActionRunJob struct {
 	Needs []string `json:"needs"`
 	// the action run job labels to run on
 	RunsOn []string `json:"runs_on"`
+	// the action run job resource options, exactly as declared in the workflow's
+	// `options` block. Keys are strings and values are scalars. Forgejo does not
+	// evaluate or enforce these values.
+	Options map[string]any `json:"options,omitempty"`
 	// the action run job latest task id
 	TaskID int64 `json:"task_id"`
 	// the action run job status

@@ -12,6 +12,7 @@ import (
 
 	actions_model "forgejo.org/models/actions"
 	"forgejo.org/models/db"
+	actions_module "forgejo.org/modules/actions"
 	"forgejo.org/modules/container"
 	"forgejo.org/modules/graceful"
 	"forgejo.org/modules/json"
@@ -464,6 +465,10 @@ func prepareJobForEmitting(ctx context.Context, blockedJob *actions_model.Action
 		err = swf.SetJob(jobID, job)
 		if err != nil {
 			return behaviourError, fmt.Errorf("failure to reencode updated job: %w", err)
+		}
+
+		if err := actions_module.SetJobOptions(swf, blockedJob.Options); err != nil {
+			return behaviourError, fmt.Errorf("failure to reencode `options` of job %q: %w", jobID, err)
 		}
 	}
 
