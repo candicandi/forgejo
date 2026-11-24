@@ -151,6 +151,7 @@ func TestExpandInstanceReusableWorkflows(t *testing.T) {
 		repo          string
 		hasRunsOn     bool
 		hasExpose     bool
+		thisRepoID    int64
 	}{
 		{
 			name:      "hasRunsOn",
@@ -206,6 +207,9 @@ func TestExpandInstanceReusableWorkflows(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			if tt.thisRepoID == 0 {
+				tt.thisRepoID = 1
+			}
 			if tt.repo != "" {
 				replaceTestRepo(t, tt.ref.Org, tt.ref.Repo, tt.repo)
 			}
