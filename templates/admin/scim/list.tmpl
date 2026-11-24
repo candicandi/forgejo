@@ -1,9 +1,9 @@
 {{template "admin/layout_head" (dict "ctxData" . "pageClass" "admin authentication")}}
 	<div class="admin-setting-content">
 		<h4 class="ui top attached header">
-			{{ctx.Locale.Tr "admin.auths.scim.scim_manage_panel"}} ({{ctx.Locale.Tr "admin.total" .Total}})
+			{{ctx.Locale.Tr "admin.scim.scim_manage_panel"}} ({{ctx.Locale.Tr "admin.total" .Total}})
 			<div class="ui right">
-				<a class="ui primary tiny button" href="{{AppSubUrl}}/admin/scim/new">{{ctx.Locale.Tr "admin.auths.scim.new"}}</a>
+				<a class="ui primary tiny button" href="{{AppSubUrl}}/admin/scim/new">{{ctx.Locale.Tr "admin.scim.new"}}</a>
 			</div>
 		</h4>
 		<div class="ui attached table segment">
@@ -11,11 +11,11 @@
 				<thead>
 					<tr>
 						<th>ID</th>
-						<th>{{ctx.Locale.Tr "admin.auths.scim.name"}}</th>
-						<th>{{ctx.Locale.Tr "admin.auths.scim.enabled"}}</th>
-						<th>{{ctx.Locale.Tr "admin.auths.scim.updated"}}</th>
-						<th>{{ctx.Locale.Tr "admin.auths.scim.created"}}</th>
-						<th>{{ctx.Locale.Tr "admin.auths.scim.edit"}}</th>
+						<th>{{ctx.Locale.Tr "admin.scim.name"}}</th>
+						<th>{{ctx.Locale.Tr "admin.scim.enabled"}}</th>
+						<th>{{ctx.Locale.Tr "admin.scim.updated"}}</th>
+						<th>{{ctx.Locale.Tr "admin.scim.created"}}</th>
+						<th>{{ctx.Locale.Tr "admin.scim.edit"}}</th>
 					</tr>
 				</thead>
 				<tbody>

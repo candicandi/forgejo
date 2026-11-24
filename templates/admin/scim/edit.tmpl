@@ -2,25 +2,25 @@
 
 <div class="ui container">
 	<h4 class="ui top attached header">
-		{{ctx.Locale.Tr "admin.auths.scim.scim_client"}}
+		{{ctx.Locale.Tr "admin.scim.scim_client"}}
 	</h4>
 	<div class="ui attached segment">
 		<form class="ui segment comment form" method="post" action={{.Link}}>
 			<fieldset>
 				<label>
-					{{ctx.Locale.Tr "admin.auths.scim.scim_client_name"}}
-					<input name="title" placeholder={{ctx.Locale.Tr "admin.auths.scim.client_name_description"}} value="{{.SCIMClientName}}" autofocus required maxlength="128">
+					{{ctx.Locale.Tr "admin.scim.scim_client_name"}}
+					<input name="title" placeholder={{ctx.Locale.Tr "admin.scim.client_name_description"}} value="{{.SCIMClientName}}" autofocus required maxlength="128">
 				</label>
 				{{/*TODO We need to check whether a token is present for this SCIM Client*/}}
 				<div class="ui checkbox">
-					<label for="generate_scim_token"><strong>{{ctx.Locale.Tr "admin.auths.scim.regenerate_token"}}</strong></label>
+					<label for="generate_scim_token"><strong>{{ctx.Locale.Tr "admin.scim.regenerate_token"}}</strong></label>
 					<input id="generate_scim_token" name="generate_scim_token" type="checkbox" {{if .generate_scim_token}}checked{{end}}>
-					<p class="help">{{ctx.Locale.Tr "admin.auths.scim.regenerate_token_help"}}</p>
+					<p class="help">{{ctx.Locale.Tr "admin.scim.regenerate_token_help"}}</p>
 				</div>
 			</fieldset>
 			<div class="field button-sequence">
 				<button name="save" class="ui primary button">{{ctx.Locale.Tr "save"}}</button>
-				<button class="ui red button delete-button" data-url="{{$.Link}}/delete" data-id="{{.Source.ID}}" data-modal-id="delete-scim-client">{{ctx.Locale.Tr "admin.auths.scim.delete"}}</button>
+				<button class="ui red button delete-button" data-url="{{$.Link}}/delete" data-id="{{.Source.ID}}" data-modal-id="delete-scim-client">{{ctx.Locale.Tr "admin.scim.delete"}}</button>
 			</div>
 		</form>
 	</div>
@@ -29,10 +29,10 @@
 <div class="ui g-modal-confirm delete modal" id="delete-scim-client">
 	<div class="header">
 		{{svg "octicon-trash"}}
-		{{ctx.Locale.Tr "admin.auths.scim.delete_scim_title"}}
+		{{ctx.Locale.Tr "admin.scim.delete_scim_title"}}
 	</div>
 	<div class="content">
-		<p>{{ctx.Locale.Tr "admin.auths.scim.delete_scim_desc"}}</p>
+		<p>{{ctx.Locale.Tr "admin.scim.delete_scim_desc"}}</p>
 	</div>
 	{{template "base/modal_actions_confirm" .}}
 </div>
