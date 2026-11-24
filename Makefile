@@ -1011,9 +1011,11 @@ WEBCOMPONENTS_SOURCES := $(shell find web_src/js/webcomponents -type f) \
                          $(shell find node_modules/@github/markdown-toolbar-element -type f) \
                          $(shell find node_modules/@github/text-expander-element -type f)
 
+LJS := public/assets/archive
 weblabels: $(WEBPACK_JS) $(WEBCOMPONENTS_SOURCES)
-	@./librejs-pack.sh public/assets/forgejo_web_src.tar.gz $(WEBPACK_JS)
-	@./librejs-pack.sh public/assets/forgejo_webcomponents.tar.gz $(WEBCOMPONENTS_SOURCES)
+	@mkdir -p $(LJS)
+	@./librejs-pack.sh $(LJS)/forgejo_web_src.tar.gz $(WEBPACK_JS)
+	@./librejs-pack.sh $(LJS)/forgejo_webcomponents.tar.gz $(WEBCOMPONENTS_SOURCES)
 
 .PHONY: webpack
 webpack: $(WEBPACK_DEST)
