@@ -133,12 +133,11 @@ func (m *Mirror) SanitizedRemoteAddress() (optional.Option[string], error) {
 			return optional.None[string](), err
 		}
 
-		// Remove the password if present.  Retain the username for consistency with `AddAuthCredentialHelperForRemote`
-		// which retains the username for the `git clone` command line, which ends up as the remote URL in the mirror's
-		// git config.
-		if parsedURL.User != nil {
-			parsedURL.User = url.User(parsedURL.User.Username())
-		}
+		// Remove the credentials, including the username, for consistency with `AddAuthCredentialHelperForRemote`,
+		// which removes them from the `git clone|fetch` command line; the username-free URL ends up as the remote URL
+		// in the mirror's git config, so that git never authenticates with an empty password before the credential
+		// helper is consulted.  See https://codeberg.org/forgejo/forgejo/issues/15360 for details of the failure mode.
+		parsedURL.User = nil
 		return optional.Some(parsedURL.String()), nil
 	}
 	return optional.None[string](), nil

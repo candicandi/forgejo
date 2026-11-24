@@ -213,7 +213,7 @@ func TestMirrorPull(t *testing.T) {
 					// Create pull mirror
 					mirror := im.createPullMirror(t, sourceRepo, mc.privateSource)
 					verifyPullMirrorContents(t, mirror, sourceRepoSha)
-					verifyPullMirrorConfig(t, mirror, sourceRepo, mc.privateSource)
+					verifyPullMirrorConfig(t, mirror, sourceRepo)
 					im.verifyMirrorDetails(t, sourceRepo, mirror, mc.privateSource)
 
 					// Push a change to the source and refresh the mirror
@@ -225,7 +225,7 @@ func TestMirrorPull(t *testing.T) {
 					if mc.privateSource && im.changePullMirrorCredentials != nil {
 						sourceRepoSha = changePullMirrorSource(t, sourceRepo, sourceRepoSha)
 						im.changePullMirrorCredentials(t, sourceRepo, mirror, mc.privateSource)
-						verifyPullMirrorConfig(t, mirror, sourceRepo, mc.privateSource)
+						verifyPullMirrorConfig(t, mirror, sourceRepo)
 						im.verifyMirrorDetails(t, sourceRepo, mirror, mc.privateSource)
 						im.triggerPullMirror(t, mirror)
 						waitForPullMirror(t, mirror, sourceRepoSha)
@@ -236,7 +236,7 @@ func TestMirrorPull(t *testing.T) {
 						sourceRepo = renamePullMirrorSourceRepo(t, sourceRepo)
 						sourceRepoSha = changePullMirrorSource(t, sourceRepo, sourceRepoSha)
 						im.changePullMirrorAddress(t, sourceRepo, mirror, mc.privateSource)
-						verifyPullMirrorConfig(t, mirror, sourceRepo, mc.privateSource)
+						verifyPullMirrorConfig(t, mirror, sourceRepo)
 						im.verifyMirrorDetails(t, sourceRepo, mirror, mc.privateSource)
 						im.triggerPullMirror(t, mirror)
 						waitForPullMirror(t, mirror, sourceRepoSha)
@@ -297,7 +297,7 @@ func TestMirrorPull(t *testing.T) {
 		require.NoError(t, err)
 		has, sanitizedURL := maybeSanitizedURL.Get()
 		require.True(t, has)
-		assert.Equal(t, "https://user@example.com/org/repo.git", sanitizedURL)
+		assert.Equal(t, "https://example.com/org/repo.git", sanitizedURL)
 
 		// Database record is updated in the database:
 		refetchMirror := unittest.AssertExistsAndLoadBean(t, &repo_model.Mirror{RepoID: mirrorRepo.ID})
@@ -312,7 +312,7 @@ func TestMirrorPull(t *testing.T) {
 	filemode = true
 	bare = true
 [remote "origin"]
-	url = https://user@example.com/org/repo.git
+	url = https://example.com/org/repo.git
 	tagOpt = --no-tags
 	fetch = +refs/*:refs/*
 	mirror = true
@@ -329,7 +329,63 @@ func TestMirrorPull(t *testing.T) {
 	filemode = true
 	bare = true
 [remote "origin"]
+	url = https://example.com/org/repo.git
+	tagOpt = --no-tags
+	fetch = +refs/*:refs/*
+	mirror = true
+	fetch = +refs/tags/*:refs/tags/*
+[http]
+	followRedirects = false
+`, string(config))
+		})
+
+		t.Run("modernize removes the stale username from the remote URL", func(t *testing.T) {
+			repoConfig := path.Join(repoPath, "config")
+			require.NoError(t, os.WriteFile(repoConfig, []byte(`
+[core]
+	repositoryformatversion = 0
+	filemode = true
+	bare = true
+[remote "origin"]
+	url = https://user:password@example.com/org/repo.git
+	tagOpt = --no-tags
+	fetch = +refs/*:refs/*
+	mirror = true
+	fetch = +refs/tags/*:refs/tags/*
+[http]
+	followRedirects = false
+`), 0o644))
+
+			require.NoError(t, mirror_service.ModernizePullMirrorConfig(t.Context(), mirror))
+			config, err = os.ReadFile(repoConfig)
+			require.NoError(t, err)
+			assert.Contains(t, string(config), "\n\turl = https://user:password@example.com/org/repo.git\n")
+
+			require.NoError(t, os.WriteFile(repoConfig, []byte(`
+[core]
+	repositoryformatversion = 0
+	filemode = true
+	bare = true
+[remote "origin"]
 	url = https://user@example.com/org/repo.git
+	tagOpt = --no-tags
+	fetch = +refs/*:refs/*
+	mirror = true
+	fetch = +refs/tags/*:refs/tags/*
+[http]
+	followRedirects = false
+`), 0o644))
+
+			require.NoError(t, mirror_service.ModernizePullMirrorConfig(t.Context(), mirror))
+			config, err = os.ReadFile(repoConfig)
+			require.NoError(t, err)
+			assert.Equal(t, `
+[core]
+	repositoryformatversion = 0
+	filemode = true
+	bare = true
+[remote "origin"]
+	url = https://example.com/org/repo.git
 	tagOpt = --no-tags
 	fetch = +refs/*:refs/*
 	mirror = true
@@ -572,7 +628,7 @@ func getGitConfig(t *testing.T, configFile, configPath string) string {
 	return strings.TrimSpace(stdout)
 }
 
-func verifyPullMirrorConfig(t *testing.T, mirrorName string, sourceRepo *repo_model.Repository, authenticate bool) {
+func verifyPullMirrorConfig(t *testing.T, mirrorName string, sourceRepo *repo_model.Repository) {
 	mirrorRepo, err := repo_model.GetRepositoryByOwnerAndName(t.Context(), "user2", mirrorName)
 	require.NoError(t, err)
 
@@ -580,9 +636,6 @@ func verifyPullMirrorConfig(t *testing.T, mirrorName string, sourceRepo *repo_mo
 	configPath := path.Join(repoPath, "config")
 
 	expectedURL := sourceRepo.CloneLink().HTTPS
-	if authenticate {
-		expectedURL = strings.Replace(expectedURL, "http://", "http://user2@", 1)
-	}
 	assert.Equal(t, expectedURL, getGitConfig(t, configPath, "remote.origin.url"))
 	assert.Equal(t, "true", getGitConfig(t, configPath, "remote.origin.mirror"))
 	assert.Equal(t, "+refs/tags/*:refs/tags/*", getGitConfig(t, configPath, "remote.origin.fetch"))

@@ -300,6 +300,45 @@ func ModernizePullMirrorConfig(ctx context.Context, m *repo_model.Mirror) error 
 		}
 	}
 
+	// New pull mirrors have a credential-free remote URL without any userinfo, so that git never authenticates with an
+	// empty password before the credential helper is queried (see https://codeberg.org/forgejo/forgejo/issues/15360).
+	// Modernize the remote URLs of mirrors which still have a username, but not a password, set on them. URLs with a
+	// password are legacy mirrors whose credentials are recovered from the git config and left untouched here.
+	if err := modernizeRemoteURLCredentials(ctx, repoPath, m.GetRemoteName()); err != nil {
+		return err
+	}
+	if m.Repo.HasWiki() {
+		if err := modernizeRemoteURLCredentials(ctx, m.Repo.WikiPath(), m.GetRemoteName()); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func modernizeRemoteURLCredentials(ctx context.Context, repoPath, remoteName string) error {
+	remoteAddress, err := git.GetRemoteAddress(ctx, repoPath, remoteName)
+	if err != nil {
+		return fmt.Errorf("failed to get remote address of %q: %w", repoPath, err)
+	}
+
+	parsedRemoteAddress, _ := url.Parse(remoteAddress)
+	if parsedRemoteAddress == nil || parsedRemoteAddress.User == nil {
+		return nil
+	}
+	if password, hasPassword := parsedRemoteAddress.User.Password(); hasPassword && password != "" {
+		return nil
+	}
+
+	parsedRemoteAddress.User = nil
+	_, _, err = git.
+		NewCommand(ctx, "remote", "set-url").
+		AddDynamicArguments(remoteName, parsedRemoteAddress.String()).
+		RunStdString(&git.RunOpts{Dir: repoPath})
+	if err != nil {
+		return fmt.Errorf("failed to remove username from remote URL of %q: %w", repoPath, err)
+	}
+
 	return nil
 }
 

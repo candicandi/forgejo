@@ -74,9 +74,12 @@ func TestCloneCredentials(t *testing.T) {
 			return
 		}
 
-		// Get basic authorization.
+		// First time around Git must try without any credentials (userinfo was removed from the clone URL to not
+		// appear as argument; the credentials are provided by the credential helper).
 		auth, ok := strings.CutPrefix(req.Header.Get("Authorization"), "Basic ")
 		if !ok {
+			calledWithoutPassword = true
+
 			w.Header().Set("WWW-Authenticate", `Basic realm="Forgejo"`)
 			http.Error(w, "require credentials", http.StatusUnauthorized)
 			return
@@ -87,17 +90,6 @@ func TestCloneCredentials(t *testing.T) {
 
 		user, password, ok := bytes.Cut(rawAuth, []byte{':'})
 		assert.True(t, ok)
-
-		// First time around Git must try without password (password was removed from the clone URL to not appear as argument).
-		if len(password) == 0 {
-			assert.EqualValues(t, "oauth2", user)
-			calledWithoutPassword = true
-
-			w.Header().Set("WWW-Authenticate", `Basic realm="Forgejo"`)
-			http.Error(w, "require credentials", http.StatusUnauthorized)
-			return
-		}
-
 		assert.EqualValues(t, "oauth2", user)
 		assert.EqualValues(t, "some_token", password)
 
@@ -111,7 +103,7 @@ func TestCloneCredentials(t *testing.T) {
 			fileContent, err := os.ReadFile(credentialsFile)
 			require.NoError(t, err)
 
-			assert.True(t, bytes.Contains(fileContent, []byte(`http`)), string(fileContent))
+			assert.True(t, bytes.Contains(fileContent, []byte(`http://oauth2:some_token@`)), string(fileContent))
 		}
 	}))
 

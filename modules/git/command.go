@@ -458,37 +458,42 @@ func (c *Command) AddAuthCredentialHelperForRemote(remoteURL string) (commandURL
 	// to prevent credential leak in the process list.
 	// https://git-scm.com/docs/git-credential-store#_storage_format
 	// credential.helper adjustment must be set before the git subcommand
-	if strings.Contains(remoteURL, "://") && strings.Contains(remoteURL, "@") && parsedFromURL != nil {
-		credentialsFile, err := os.CreateTemp("", "forgejo-clone-credentials-")
-		if err != nil {
-			return "", nil, err
-		}
-		credentialsPath := credentialsFile.Name()
-
-		cleanup := func() {
-			_ = credentialsFile.Close()
-			if err := util.Remove(credentialsPath); err != nil {
-				log.Warn("Unable to remove temporary file %q: %v", credentialsPath, err)
+	if parsedFromURL != nil && strings.Contains(remoteURL, "://") && parsedFromURL.User != nil {
+		if password, hasPassword := parsedFromURL.User.Password(); hasPassword && password != "" {
+			credentialsFile, err := os.CreateTemp("", "forgejo-clone-credentials-")
+			if err != nil {
+				return "", nil, err
 			}
-		}
-		_, err = credentialsFile.Write([]byte(parsedFromURL.String()))
-		if err != nil {
-			cleanup()
-			return "", nil, err
-		}
-		err = credentialsFile.Close()
-		if err != nil {
-			cleanup()
-			return "", nil, err
-		}
+			credentialsPath := credentialsFile.Name()
 
-		c.AddArguments("-c").AddDynamicArguments("credential.helper=store --file=" + credentialsPath)
+			cleanup := func() {
+				_ = credentialsFile.Close()
+				if err := util.Remove(credentialsPath); err != nil {
+					log.Warn("Unable to remove temporary file %q: %v", credentialsPath, err)
+				}
+			}
+			_, err = credentialsFile.Write([]byte(parsedFromURL.String()))
+			if err != nil {
+				cleanup()
+				return "", nil, err
+			}
+			err = credentialsFile.Close()
+			if err != nil {
+				cleanup()
+				return "", nil, err
+			}
 
-		// remove the password from the URL argument
-		parsedFromURL.User = url.User(parsedFromURL.User.Username())
-		commandURL = parsedFromURL.String()
+			c.AddArguments("-c").AddDynamicArguments("credential.helper=store --file=" + credentialsPath)
 
-		return commandURL, cleanup, nil
+			// remove the credentials, including the username, from the URL argument, because with a username present
+			// git makes its first request authenticated with that username and an empty password, which some servers
+			// (eg. AWS CodeCommit) reject with a 403 before the credential helper is queried.  All credentials are
+			// provided by the credential helper when the server responds with a 401 error.
+			parsedFromURL.User = nil
+			commandURL = parsedFromURL.String()
+
+			return commandURL, cleanup, nil
+		}
 	}
 
 	return remoteURL, func() {}, nil

@@ -4,6 +4,8 @@
 package git
 
 import (
+	"os"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -65,5 +67,96 @@ func TestGrepOnlyFunction(t *testing.T) {
 	cmd := NewCommand(t.Context(), "anything-but-grep")
 	assert.Panics(t, func() {
 		cmd.AddGitGrepExpression("whatever")
+	})
+}
+
+func TestAddAuthCredentialHelperForRemote(t *testing.T) {
+	t.Run("URL with credentials is passed via credential helper", func(t *testing.T) {
+		cmd := NewCommandContextNoGlobals(t.Context())
+		commandURL, cleanup, err := cmd.AddAuthCredentialHelperForRemote("https://user:pass@example.com/v1/repos/foo/")
+		require.NoError(t, err)
+		defer cleanup()
+
+		assert.Equal(t, "https://example.com/v1/repos/foo/", commandURL)
+
+		var credentialFile string
+		for _, arg := range cmd.args {
+			if path, ok := strings.CutPrefix(arg, "credential.helper=store --file="); ok {
+				credentialFile = path
+			}
+		}
+		require.NotEmpty(t, credentialFile)
+
+		fileContent, err := os.ReadFile(credentialFile)
+		require.NoError(t, err)
+		assert.Equal(t, "https://user:pass@example.com/v1/repos/foo/", string(fileContent))
+	})
+
+	t.Run("cleanup removes the credential file", func(t *testing.T) {
+		cmd := NewCommandContextNoGlobals(t.Context())
+		_, cleanup, err := cmd.AddAuthCredentialHelperForRemote("https://user:pass@example.com/foo")
+		require.NoError(t, err)
+
+		var credentialFile string
+		for _, arg := range cmd.args {
+			if path, ok := strings.CutPrefix(arg, "credential.helper=store --file="); ok {
+				credentialFile = path
+			}
+		}
+		require.NotEmpty(t, credentialFile)
+
+		cleanup()
+		_, err = os.Stat(credentialFile)
+		assert.ErrorIs(t, err, os.ErrNotExist)
+	})
+
+	t.Run("URL with an @ in its path but no userinfo is returned as-is", func(t *testing.T) {
+		cmd := NewCommandContextNoGlobals(t.Context())
+		commandURL, cleanup, err := cmd.AddAuthCredentialHelperForRemote("https://example.com/v1/repos/foo@2f/")
+		require.NoError(t, err)
+		defer cleanup()
+
+		assert.Equal(t, "https://example.com/v1/repos/foo@2f/", commandURL)
+		assert.Empty(t, cmd.args)
+	})
+
+	t.Run("URL with a username but no password is returned as-is", func(t *testing.T) {
+		cmd := NewCommandContextNoGlobals(t.Context())
+		commandURL, cleanup, err := cmd.AddAuthCredentialHelperForRemote("https://user@example.com/foo")
+		require.NoError(t, err)
+		defer cleanup()
+
+		assert.Equal(t, "https://user@example.com/foo", commandURL)
+		assert.Empty(t, cmd.args)
+	})
+
+	t.Run("URL with an empty password is returned as-is", func(t *testing.T) {
+		cmd := NewCommandContextNoGlobals(t.Context())
+		commandURL, cleanup, err := cmd.AddAuthCredentialHelperForRemote("https://user:@example.com/foo")
+		require.NoError(t, err)
+		defer cleanup()
+
+		assert.Equal(t, "https://user:@example.com/foo", commandURL)
+		assert.Empty(t, cmd.args)
+	})
+
+	t.Run("URL without userinfo is returned as-is", func(t *testing.T) {
+		cmd := NewCommandContextNoGlobals(t.Context())
+		commandURL, cleanup, err := cmd.AddAuthCredentialHelperForRemote("https://example.com/foo")
+		require.NoError(t, err)
+		defer cleanup()
+
+		assert.Equal(t, "https://example.com/foo", commandURL)
+		assert.Empty(t, cmd.args)
+	})
+
+	t.Run("SCP-style address is returned as-is", func(t *testing.T) {
+		cmd := NewCommandContextNoGlobals(t.Context())
+		commandURL, cleanup, err := cmd.AddAuthCredentialHelperForRemote("git@example.com:name/repo")
+		require.NoError(t, err)
+		defer cleanup()
+
+		assert.Equal(t, "git@example.com:name/repo", commandURL)
+		assert.Empty(t, cmd.args)
 	})
 }
