@@ -1005,8 +1005,15 @@ fomantic:
 	$(SED_INPLACE) -e 's/\r//g' $(FOMANTIC_WORK_DIR)/build/semantic.css $(FOMANTIC_WORK_DIR)/build/semantic.js
 	rm -f $(FOMANTIC_WORK_DIR)/build/*.min.*
 
-weblabels: $(WEBPACK_JS)
+# TODO: Add LibreJS web labels support to webpack
+# For now, keep in sync with webpack.config.ts
+WEBCOMPONENTS_SOURCES := $(shell find web_src/js/webcomponents -type f) \
+                         $(shell find node_modules/@github/markdown-toolbar-element -type f) \
+                         $(shell find node_modules/@github/text-expander-element -type f)
+
+weblabels: $(WEBPACK_JS) $(WEBCOMPONENTS_SOURCES)
 	@./librejs-pack.sh public/assets/forgejo_web_src.tar.gz $(WEBPACK_JS)
+	@./librejs-pack.sh public/assets/forgejo_webcomponents.tar.gz $(WEBCOMPONENTS_SOURCES)
 
 .PHONY: webpack
 webpack: $(WEBPACK_DEST)
