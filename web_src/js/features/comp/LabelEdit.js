@@ -28,14 +28,7 @@ export function initCompLabelEdit(selector) {
   // Create label
   $('.new-label.button').on('click', () => {
     updateExclusiveLabelEdit('.new-label');
-    showModal('new-label-modal', () => {
-      const form = document.querySelector('.new-label.form');
-      if (!form.checkValidity()) {
-        form.reportValidity();
-        return false;
-      }
-      document.querySelector('.new-label.form').requestSubmit();
-    });
+    showModal('new-label-modal');
     return false;
   });
 
@@ -63,14 +56,7 @@ export function initCompLabelEdit(selector) {
     colorInput.value = this.getAttribute('data-color');
     colorInput.dispatchEvent(new Event('input', {bubbles: true}));
 
-    showModal('edit-label-modal', () => {
-      const form = document.querySelector('.edit-label.form');
-      if (!form.checkValidity()) {
-        form.reportValidity();
-        return false;
-      }
-      document.querySelector('.edit-label.form').requestSubmit();
-    });
+    showModal('edit-label-modal');
     return false;
   });
 

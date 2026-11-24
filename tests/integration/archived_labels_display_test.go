@@ -22,12 +22,12 @@ func TestArchivedLabelVisualProperties(t *testing.T) {
 			"title":       "active_label",
 			"description": "",
 			"color":       "#aa00aa",
-		}), http.StatusSeeOther)
+		}), http.StatusOK)
 		session.MakeRequest(t, NewRequestWithValues(t, "POST", "user2/repo1/labels/new", map[string]string{
 			"title":       "archived_label",
 			"description": "",
 			"color":       "#00aa00",
-		}), http.StatusSeeOther)
+		}), http.StatusOK)
 
 		// Get ID of label to archive it
 		var id string
@@ -48,7 +48,7 @@ func TestArchivedLabelVisualProperties(t *testing.T) {
 			"is_archived": "on",
 			"description": "",
 			"color":       "#00aa00",
-		}), http.StatusSeeOther)
+		}), http.StatusOK)
 
 		// Test label properties
 		doc = NewHTMLParser(t, session.MakeRequest(t, NewRequest(t, "GET", "user2/repo1/labels"), http.StatusOK).Body)

@@ -1,8 +1,8 @@
 <dialog class="modal" id="new-label-modal">
 	<article>
 		<header>{{ctx.Locale.Tr "repo.issues.new_label"}}</header>
-		<div class="content">
-			<form class="ui new-label form ignore-dirty" action="{{$.Link}}/new" method="post">
+		<form class="ui new-label form ignore-dirty form-fetch-action" action="{{$.Link}}/new" method="post">
+			<div class="content">
 				<div class="required field">
 					<label for="name">{{ctx.Locale.Tr "repo.issues.label_title"}}</label>
 					<div class="ui small input">
@@ -30,18 +30,17 @@
 						{{template "repo/issue/label_precolors"}}
 					</div>
 				</div>
-			</form>
-		</div>
-
-		<div class="actions">
-			<button class="ui cancel button">
-				{{svg "octicon-x"}}
-				{{ctx.Locale.Tr "cancel"}}
-			</button>
-			<button class="ui primary ok button">
-				{{svg "octicon-check"}}
-				{{ctx.Locale.Tr "repo.issues.create_label"}}
-			</button>
-		</div>
+			</div>
+			<div class="actions">
+				<button type="button" class="ui cancel button">
+					{{svg "octicon-x"}}
+					{{ctx.Locale.Tr "cancel"}}
+				</button>
+				<button class="ui primary ok button">
+					{{svg "octicon-check"}}
+					{{ctx.Locale.Tr "repo.issues.create_label"}}
+				</button>
+			</div>
+		</form>
 	</article>
 </dialog>
