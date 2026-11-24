@@ -375,7 +375,7 @@ func TestActionsNotifier_ExpandReusableWorkflow(t *testing.T) {
 		})()
 	remoteReusableCalled := []*model.NonLocalReusableWorkflowReference{}
 	defer test.MockVariableValue(&expandInstanceReusableWorkflows,
-		func(ctx context.Context) jobparser.InstanceWorkflowFetcher {
+		func(ctx context.Context, repoID int64) jobparser.InstanceWorkflowFetcher {
 			return func(job *jobparser.Job, ref *model.NonLocalReusableWorkflowReference) ([]byte, error) {
 				remoteReusableCalled = append(remoteReusableCalled, ref)
 				return []byte("{ on: pull_request, jobs: { j1: { runs-on: debian-latest } } }"), nil

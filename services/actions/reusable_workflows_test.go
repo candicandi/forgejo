@@ -197,7 +197,7 @@ func TestExpandInstanceReusableWorkflows(t *testing.T) {
 				err := yaml.Unmarshal([]byte("{ name: job1, runs-on: ubuntu-latest }"), &job)
 				require.NoError(t, err)
 			}
-			fetcher := expandInstanceReusableWorkflows(t.Context())
+			fetcher := expandInstanceReusableWorkflows(t.Context(), tt.thisRepoID)
 			content, err := fetcher(&job, tt.ref)
 			if tt.errIs != nil {
 				require.ErrorIs(t, err, tt.errIs)

@@ -723,7 +723,7 @@ func Test_prepareJobForEmitting(t *testing.T) {
 					return fetcher, cleanup
 				})()
 			defer test.MockVariableValue(&expandInstanceReusableWorkflows,
-				func(ctx context.Context) jobparser.InstanceWorkflowFetcher {
+				func(ctx context.Context, repoID int64) jobparser.InstanceWorkflowFetcher {
 					return func(job *jobparser.Job, ref *model.NonLocalReusableWorkflowReference) ([]byte, error) {
 						switch ref.Ref {
 						case "non-existent-reference":
