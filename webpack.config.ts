@@ -130,11 +130,11 @@ export default {
   devtool: false,
   output: {
     cssFilename: 'css/[name].css',
-    cssChunkFilename: 'css/[name].[contenthash:8].css',
+    cssChunkFilename: 'css/[name].css',
     path: fileURLToPath(new URL('public/assets', import.meta.url)),
     filename: () => 'js/[name].js',
     chunkFilename: () => {
-      return `js/[name].[contenthash:8].js`;
+      return `js/[name].js`;
     },
   },
   optimization: {
@@ -204,7 +204,7 @@ export default {
         test: /\.(ttf|woff2?)$/i,
         type: 'asset/resource',
         generator: {
-          filename: 'fonts/[name].[contenthash:8][ext]',
+          filename: 'fonts/[name][ext]',
         },
       },
     ],
@@ -223,7 +223,7 @@ export default {
     }),
     new VueLoaderPlugin(),
     sourceMaps !== 'false' && new SourceMapDevToolPlugin({
-      filename: '[file].[contenthash:8].map',
+      filename: '[file].map',
       ...(sourceMaps === 'reduced' && {include: /^js\/index\.js$/}),
     }),
   ],
