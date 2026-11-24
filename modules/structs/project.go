@@ -30,12 +30,16 @@ type CreateOrUpdateProjectOptions struct {
 	Status string `json:"status"`
 }
 
+type IssueHeader struct {
+	ID int64 `json:"id"`
+}
+
 type ProjectIssue struct {
-	ID              int64 `json:"id"`
-	IssueID         int64 `json:"issue_id"`
-	ProjectID       int64 `json:"project_id"`
-	ProjectColumnID int64 `json:"project_column_id"`
-	Sorting         int64 `json:"sorting"`
+	ID              int64        `json:"id"`
+	Issue           *IssueHeader `json:"issue"`
+	ProjectID       int64        `json:"project_id"`
+	ProjectColumnID int64        `json:"project_column_id"`
+	Sorting         int64        `json:"sorting"`
 }
 
 type CreateProjectIssueOptions struct {

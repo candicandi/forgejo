@@ -641,8 +641,10 @@ func ToAPIProjectList(p []*project_model.Project) []*api.Project {
 // ToProjectIssue converts project_model.ProjectIssue to api.ProjectIssue.
 func ToProjectIssue(issue *project_model.ProjectIssue) *api.ProjectIssue {
 	return &api.ProjectIssue{
-		ID:              issue.ID,
-		IssueID:         issue.IssueID,
+		ID: issue.ID,
+		Issue: &api.IssueHeader{
+			ID: issue.IssueID,
+		},
 		ProjectID:       issue.ProjectID,
 		ProjectColumnID: issue.ProjectColumnID,
 		Sorting:         issue.Sorting,
