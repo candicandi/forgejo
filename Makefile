@@ -1011,11 +1011,17 @@ WEBCOMPONENTS_SOURCES := $(shell find web_src/js/webcomponents -type f) \
                          $(shell find node_modules/@github/markdown-toolbar-element -type f) \
                          $(shell find node_modules/@github/text-expander-element -type f)
 
+SWAGGER_UI_SOURCES := $(shell find node_modules/swagger-ui-dist -type f)
+FORGEJO_SWAGGER_SOURCES := web_src/js/standalone/forgejo-swagger.js \
+                           web_src/css/standalone/swagger.css \
+                           $(SWAGGER_UI_SOURCES)
+
 LJS := public/assets/archive
-weblabels: $(WEBPACK_JS) $(WEBCOMPONENTS_SOURCES)
+weblabels: $(WEBPACK_JS) $(WEBCOMPONENTS_SOURCES) $(FORGEJO_SWAGGER_SOURCES)
 	@mkdir -p $(LJS)
 	@./librejs-pack.sh $(LJS)/forgejo_web_src.tar.gz $(WEBPACK_JS)
 	@./librejs-pack.sh $(LJS)/forgejo_webcomponents.tar.gz $(WEBCOMPONENTS_SOURCES)
+	@./librejs-pack.sh $(LJS)/forgejo_swagger.tar.gz $(FORGEJO_SWAGGER_SOURCES)
 
 .PHONY: webpack
 webpack: $(WEBPACK_DEST)
