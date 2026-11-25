@@ -12,9 +12,9 @@ import (
 
 	"forgejo.org/models/unittest"
 	user_model "forgejo.org/models/user"
-	webhook_module "forgejo.org/modules/webhook"
 	"forgejo.org/modules/structs"
 	"forgejo.org/modules/translation"
+	webhook_module "forgejo.org/modules/webhook"
 	app_context "forgejo.org/services/context"
 	"forgejo.org/services/webhook"
 	"forgejo.org/tests"
@@ -343,7 +343,7 @@ func TestWebhookForms(t *testing.T) {
 		resp := session.MakeRequest(t, NewRequest(t, "GET", ltdRepo.Link()+"/settings/hooks/git_pages/new"), http.StatusOK)
 		htmlForm := NewHTMLParser(t, resp.Body)
 		htmlForm.AssertSelection(t, htmlForm.FindByText("div.repo-setting-content div.ui.warning.message", locale.TrString("webhooks.git_pages.private_repository")), true)
-		htmlForm.AssertSelection(t, htmlForm.Find("div.repo-setting-content div.ui.warning.message a[href='/org/" + ltdOrg.Name + "/settings#:~:text=" + locale.TrString("org.settings.visibility") + "']"), true)
+		htmlForm.AssertSelection(t, htmlForm.Find("div.repo-setting-content div.ui.warning.message a[href='/org/"+ltdOrg.Name+"/settings#:~:text="+locale.TrString("org.settings.visibility")+"']"), true)
 	})
 }
 
