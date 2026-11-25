@@ -319,12 +319,12 @@ func TestWebhookForms(t *testing.T) {
 	// git-pages visibility tests require user and locale
 	user2 := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
 	locale := translation.NewLocale("en-US")
-	t.Run("git_pages/public-repo" {
+	t.Run("git_pages/public-repo", func(t *testing.T) {
 		resp := session.MakeRequest(t, NewRequest(t, "GET", "/user2/repo1/settings/hooks/git_pages/new"), http.StatusOK)
 		htmlForm := NewHTMLParser(t, resp.Body)
 		htmlForm.AssertSelection(t, htmlForm.FindByText("div.repo-setting-content div.ui.warning.message", locale.TrString("webhooks.git_pages.private_repository")), false)
 	})
-	t.Run("git_pages/private-repo" {
+	t.Run("git_pages/private-repo", func(t *testing.T) {
 		privRepo := forgery.CreateRepository(t, user2, &forgery.CreateRepositoryOptions{
 			IsPrivate: true,
 		})
@@ -332,7 +332,7 @@ func TestWebhookForms(t *testing.T) {
 		htmlForm := NewHTMLParser(t, resp.Body)
 		htmlForm.AssertSelection(t, htmlForm.FindByText("div.repo-setting-content div.ui.warning.message", locale.TrString("webhooks.git_pages.private_repository")), true)
 	})
-	t.Run("git_pages/limited-owner" {
+	t.Run("git_pages/limited-owner", func(t *testing.T) {
 		ltdOrg := forgery.CreateOrganisation(t, user2, &forgery.CreateOrganisationOptions{
 			Visibility: structs.VisibleTypeLimited,
 		})
