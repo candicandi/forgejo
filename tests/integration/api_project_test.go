@@ -212,18 +212,18 @@ func TestProjectAPIGetProject(t *testing.T) {
 	// projects for user
 	userProject := createProject(t, &runOpts{
 		token:     userWriteToken,
-		owner:     user.Name,
+		owner:     user,
 		ownerType: project_module.APIOwnerTypeIndividual,
 	}, "User Project")
 	orgProject := createProject(t, &runOpts{
 		token:     userWriteToken,
-		owner:     userOrg.Name,
+		owner:     userOrg.AsUser(),
 		ownerType: project_module.APIOwnerTypeOrganization,
 	}, "Org Project")
 	repoProject := createProject(t, &runOpts{
 		token:     userWriteToken,
-		owner:     user.Name,
-		repo:      userRepo.Name,
+		owner:     user,
+		repo:      userRepo,
 		ownerType: project_module.APIOwnerTypeRepository,
 	}, "Repo Project")
 
