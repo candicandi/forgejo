@@ -1016,12 +1016,22 @@ FORGEJO_SWAGGER_SOURCES := web_src/js/standalone/forgejo-swagger.js \
                            web_src/css/standalone/swagger.css \
                            $(SWAGGER_UI_SOURCES)
 
+SWAGGER_SOURCES := web_src/js/standalone/swagger.js \
+                   web_src/css/standalone/swagger.css \
+                   $(SWAGGER_UI_SOURCES)
+
 LJS := public/assets/archive
-weblabels: $(WEBPACK_JS) $(WEBCOMPONENTS_SOURCES) $(FORGEJO_SWAGGER_SOURCES)
+LJS_SOURCES := $(WEBPACK_JS) \
+               $(WEBCOMPONENTS_SOURCES) \
+               $(FORGEJO_SWAGGER_SOURCES) \
+               $(SWAGGER_SOURCES)
+
+weblabels: $(LJS_SOURCES)
 	@mkdir -p $(LJS)
 	@./librejs-pack.sh $(LJS)/forgejo_web_src.tar.gz $(WEBPACK_JS)
 	@./librejs-pack.sh $(LJS)/forgejo_webcomponents.tar.gz $(WEBCOMPONENTS_SOURCES)
 	@./librejs-pack.sh $(LJS)/forgejo_swagger.tar.gz $(FORGEJO_SWAGGER_SOURCES)
+	@./librejs-pack.sh $(LJS)/swagger.tar.gz $(SWAGGER_SOURCES)
 
 .PHONY: webpack
 webpack: $(WEBPACK_DEST)
