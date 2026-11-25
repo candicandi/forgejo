@@ -14,8 +14,10 @@ import (
 
 // SCIMClientForm for creating a SCIMClient
 type SCIMClientForm struct {
-	ID   int64
-	Name string `binding:"Required;MaxSize(255)"`
+	ID            int64
+	Name          string `binding:"Required;MaxSize(255)"`
+	IsActive      bool
+	GenerateToken bool
 }
 
 // Validate validates fields
