@@ -1,0 +1,125 @@
+// Copyright 2026 The Forgejo Authors. All rights reserved.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package scim
+
+import (
+	"context"
+	"fmt"
+
+	"forgejo.org/models/db"
+	"forgejo.org/modules/optional"
+	"forgejo.org/modules/timeutil"
+	"forgejo.org/modules/util"
+	"xorm.io/builder"
+)
+
+// TODO DB Model
+// TODO index key?
+// TODO Migration to add SCIMClient int64 to User
+
+type SCIMClient struct {
+	ID       int64              `xorm:"pk autoincr"`
+	Name     string             `xorm:"varchar(255) unique"` // key should be lowercase
+	Token    []byte             `xorm:"BLOB"`
+	IsActive bool               `xorm:"NOT NULL DEFAULT false"`
+	Created  timeutil.TimeStamp `xorm:"created"`
+	Updated  timeutil.TimeStamp `xorm:"updated"`
+}
+
+func (s *SCIMClient) TableName() string {
+	return "scim_client"
+}
+
+func init() {
+	db.RegisterModel(new(SCIMClient))
+}
+
+// ErrSourceAlreadyExist represents a "SourceAlreadyExist" kind of error.
+type ErrSCIMClientAlreadyExist struct {
+	Name string
+}
+
+// IsErrSourceAlreadyExist checks if an error is a ErrSourceAlreadyExist.
+func IsErrSCIMClientAlreadyExist(err error) bool {
+	_, ok := err.(ErrSCIMClientAlreadyExist)
+	return ok
+}
+
+func (err ErrSCIMClientAlreadyExist) Error() string {
+	return fmt.Sprintf("SCIMClient already exists [name: %s]", err.Name)
+}
+
+// Unwrap unwraps this as a ErrExist err
+func (err ErrSCIMClientAlreadyExist) Unwrap() error {
+	return util.ErrAlreadyExist
+}
+
+type FindSCIMClientsOptions struct {
+	db.ListOptions
+	IsActive optional.Option[bool]
+}
+
+func (opts FindSCIMClientsOptions) ToConds() builder.Cond {
+	conds := builder.NewCond()
+	if has, value := opts.IsActive.Get(); has {
+		conds = conds.And(builder.Eq{"is_active": value})
+	}
+	return conds
+}
+
+// CreateSCIMClient creates a new SCIMClient in DB, expects a valid SCIMClient which is generated in the respective service function
+func CreateSCIMClient(ctx context.Context, sc *SCIMClient) error {
+	has, err := db.GetEngine(ctx).Where("name=?", sc.Name).Exist(new(SCIMClient))
+	if err != nil {
+		return err
+	} else if has {
+		return ErrSCIMClientAlreadyExist{sc.Name}
+	}
+	_, err = db.GetEngine(ctx).Insert(sc)
+	if err != nil {
+		return err
+	}
+	if !sc.IsActive {
+		return nil
+	}
+	return nil
+}
+
+// GetSCIMClientByID gets a single SCIMClient by its ID
+func GetSCIMClientByID(ctx context.Context, id int64) (sc *SCIMClient, err error) {
+	sc, has, err := db.GetByID[SCIMClient](ctx, id)
+	if err != nil {
+		return nil, err
+	} else if !has {
+		return nil, db.ErrNotExist{Resource: "SCIMClient", ID: id}
+	}
+	return sc, nil
+}
+
+// ListSCIMClientsByOptions lists existing SCIMClients
+func ListSCIMClientsByOptions(ctx context.Context, opts *FindSCIMClientsOptions) (scs []*SCIMClient, total int64, err error) {
+	scs, total, err = db.FindAndCount[SCIMClient](ctx, opts)
+	if err != nil {
+		return nil, 0, err
+	}
+	return scs, total, nil
+}
+
+// UpdateSCIMClient updates the following properties: Name, IsActive and Token
+func UpdateSCIMClient(ctx context.Context, sc *SCIMClient) error {
+	_, err := db.GetEngine(ctx).ID(sc.ID).Cols(
+		"name",
+		"is_active",
+		"token",
+	).Update(sc)
+	return err
+}
+
+// DeleteSCIMClientByID deletes a SCIMClient by ID.
+func DeleteSCIMClientByID(ctx context.Context, id int64) error {
+	if _, err := db.GetEngine(ctx).ID(id).Delete(new(SCIMClient)); err != nil {
+		return err
+	}
+	return nil
+}
