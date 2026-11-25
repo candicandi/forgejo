@@ -48,6 +48,12 @@ forgejo.org/models/perm/access
 	AccessLevel
 	GetRepoWriters
 
+forgejo.org/models/scim
+	IsErrSCIMClientAlreadyExist
+	GetSCIMClientByID
+	UpdateSCIMClient
+	DeleteSCIMClientByID
+
 forgejo.org/models/user
 	IsErrUserWrongType
 	IsErrExternalLoginUserAlreadyExist
@@ -312,6 +318,11 @@ forgejo.org/services/repository/files
 
 forgejo.org/services/repository/gitgraph
 	Parser.Reset
+
+forgejo.org/services/scim
+	GetSCIMClientByID
+	UpdateSCIMClient
+	DeleteSCIMClientByID
 
 forgejo.org/services/stats
 	Flush

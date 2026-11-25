@@ -6,8 +6,12 @@ package admin
 import (
 	"net/http"
 
+	"forgejo.org/models/scim"
 	"forgejo.org/modules/base"
+	"forgejo.org/modules/web"
 	"forgejo.org/services/context"
+	"forgejo.org/services/forms"
+	scim_service "forgejo.org/services/scim"
 )
 
 const (
@@ -21,29 +25,49 @@ func ListSCIMClients(ctx *context.Context) {
 	ctx.Data["Title"] = ctx.Tr("admin.scim")
 	ctx.Data["PageIsAdminSCIMClients"] = true
 
-	// TODO for this, we need the DB model
-	// var err error
-	// ctx.Data["SCIMClients"], ctx.Data["Total"], err = db.FindAndCount[auth.Source](ctx, auth.FindSourcesOptions{})
-	// if err != nil {
-	// 	ctx.ServerError("auth.Sources", err)
-	// 	return
-	// }
+	clients, total, err := scim_service.ListSCIMClientsByOptions(ctx, &scim.FindSCIMClientsOptions{})
+	if err != nil {
+		ctx.ServerError("scim_service.ListSCIMClientsByOptions", err)
+		return
+	}
+	ctx.Data["SCIMClients"] = clients
+	ctx.Data["Total"] = total
 
 	ctx.HTML(http.StatusOK, tplSCIMClients)
 }
 
-// Authentications show authentication config page
-func NewSCIMClientGET(ctx *context.Context) {
+// GetNewSCIMClient show the create new SCIM client page
+func GetNewSCIMClient(ctx *context.Context) {
 	ctx.Data["Title"] = ctx.Tr("admin.scim")
 	ctx.Data["PageIsAdminSCIMClients"] = true
 
-	// TODO for this, we need the DB model
-	// var err error
-	// ctx.Data["SCIMClients"], ctx.Data["Total"], err = db.FindAndCount[auth.Source](ctx, auth.FindSourcesOptions{})
-	// if err != nil {
-	// 	ctx.ServerError("auth.Sources", err)
-	// 	return
-	// }
-
 	ctx.HTML(http.StatusOK, tplSCIMClientNew)
+}
+
+// Authentications show authentication config page
+func PostNewSCIMClient(ctx *context.Context) {
+	form := *web.GetForm(ctx).(*forms.SCIMClientForm)
+	ctx.Data["Title"] = ctx.Tr("admin.scim")
+	ctx.Data["PageIsAdminSCIMClients"] = true
+
+	ctx.Data["SCIMClientName"] = form.Name
+
+	scimClient := scim_service.NewSCIMClient(form.Name)
+
+	// TODO Check if token should be generated
+	if err := scim_service.CreateSCIMClient(ctx, scimClient); err != nil {
+		ctx.ServerError("scim_service.CreateSCIMClient", err)
+		return
+	}
+
+	ctx.HTML(http.StatusOK, tplSCIMClients)
+}
+
+func GetEditSCIMClient(ctx *context.Context) {
+	form := *web.GetForm(ctx).(*forms.SCIMClientForm)
+	ctx.Data["Title"] = ctx.Tr("admin.scim")
+	ctx.Data["PageIsAdminSCIMClients"] = true
+	ctx.Data["SCIMClientName"] = form.Name
+	ctx.Data["SCIMClientActive"] = form.IsActive
+
 }
