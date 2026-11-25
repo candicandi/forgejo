@@ -13,8 +13,8 @@
 				</label>
 				{{/*TODO We need to check whether a token is present for this SCIM Client*/}}
 				<div class="ui checkbox">
-					<label for="generate_scim_token"><strong>{{ctx.Locale.Tr "admin.scim.regenerate_token"}}</strong></label>
-					<input id="generate_scim_token" name="generate_scim_token" type="checkbox" {{if .generate_scim_token}}checked{{end}}>
+					<label for="generate_token"><strong>{{ctx.Locale.Tr "admin.scim.regenerate_token"}}</strong></label>
+					<input id="generate_token" name="generate_token" type="checkbox" {{if .generate_token}}checked{{end}}>
 					<p class="help">{{ctx.Locale.Tr "admin.scim.regenerate_token_help"}}</p>
 				</div>
 			</fieldset>

@@ -9,11 +9,11 @@
 			<fieldset>
 				<label>
 					{{ctx.Locale.Tr "admin.scim.client_name"}}
-					<input name="title" placeholder={{ctx.Locale.Tr "admin.scim.client_name_description"}} value="{{.SCIMClientName}}" autofocus required maxlength="128">
+					<input name="name" placeholder={{ctx.Locale.Tr "admin.scim.client_name_description"}} value="{{.SCIMClientName}}" autofocus required maxlength="128">
 				</label>
 				<div class="ui checkbox">
-					<label for="generate_scim_token"><strong>{{ctx.Locale.Tr "admin.scim.generate_token"}}</strong></label>
-					<input id="generate_scim_token" name="generate_scim_token" type="checkbox" {{if .generate_scim_token}}checked{{end}}>
+					<label for="generate_token"><strong>{{ctx.Locale.Tr "admin.scim.generate_token"}}</strong></label>
+					<input id="generate_token" name="generate_token" type="checkbox" {{if .generate_token}}checked{{end}}>
 					<p class="help">{{ctx.Locale.Tr "admin.scim.generate_token_help"}}</p>
 				</div>
 			</fieldset>
