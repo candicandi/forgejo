@@ -45,7 +45,7 @@ func LinkAccount(ctx *context.Context) {
 
 	gothUser := ctx.Session.Get("linkAccountGothUser")
 	if gothUser == nil {
-		ctx.ServerError("UserSignIn", errors.New("not in LinkAccount session"))
+		ctx.Redirect("/user/login", http.StatusFound)
 		return
 	}
 
@@ -118,7 +118,7 @@ func LinkAccountPostSignIn(ctx *context.Context) {
 
 	gothUser := ctx.Session.Get("linkAccountGothUser")
 	if gothUser == nil {
-		ctx.ServerError("UserSignIn", errors.New("not in LinkAccount session"))
+		ctx.Redirect("/user/login", http.StatusFound)
 		return
 	}
 
@@ -199,7 +199,7 @@ func LinkAccountPostRegister(ctx *context.Context) {
 
 	gothUserInterface := ctx.Session.Get("linkAccountGothUser")
 	if gothUserInterface == nil {
-		ctx.ServerError("UserSignUp", errors.New("not in LinkAccount session"))
+		ctx.Redirect("/user/login", http.StatusFound)
 		return
 	}
 	gothUser, ok := gothUserInterface.(goth.User)

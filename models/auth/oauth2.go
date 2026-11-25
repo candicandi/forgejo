@@ -643,7 +643,7 @@ func GetActiveOAuth2SourceByName(ctx context.Context, name string) (*Source, err
 	}
 
 	if !has {
-		return nil, fmt.Errorf("oauth2 source not found, name: %q", name)
+		return nil, util.NewNotExistErrorf("oauth2 source not found, name: %q", name)
 	}
 
 	return authSource, nil

@@ -115,3 +115,17 @@ func TestOIDCWellKnownEnabled(t *testing.T) {
 	assert.Equal(t, strings.TrimSuffix(setting.AppURL, "/"), oidcjson["issuer"])
 	assert.Equal(t, []any{oauth2.DefaultSigningKey.SigningMethod().Alg()}, oidcjson["id_token_signing_alg_values_supported"])
 }
+
+func TestSignInOAuthUnknownProvider(t *testing.T) {
+	require.NoError(t, unittest.PrepareTestDatabase())
+
+	ctx, resp := contexttest.MockContext(t, "/user/oauth2/nosuch")
+	ctx.SetParams("provider", "nosuch")
+	SignInOAuth(ctx)
+	assert.Equal(t, http.StatusNotFound, resp.Code)
+
+	ctx, resp = contexttest.MockContext(t, "/user/oauth2/nosuch/callback")
+	ctx.SetParams("provider", "nosuch")
+	SignInOAuthCallback(ctx)
+	assert.Equal(t, http.StatusNotFound, resp.Code)
+}

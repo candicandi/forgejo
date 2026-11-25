@@ -2385,3 +2385,20 @@ func TestSignUpViaOAuthWithPreferredUsernameProcessesEmail(t *testing.T) {
 	userAfterLogin := unittest.AssertExistsAndLoadBean(t, &user_model.User{LoginName: userGitLabUserID})
 	assert.Equal(t, "someotheremail", userAfterLogin.Name)
 }
+
+func TestSignInWithoutSessionRedirects(t *testing.T) {
+	defer tests.PrepareTestEnv(t)()
+
+	session := emptyTestSession(t)
+	for _, methodAndPath := range []string{"GET /user/two_factor", "GET /user/two_factor/scratch", "GET /user/webauthn", "GET /user/webauthn/assertion", "GET /user/link_account", "POST /user/two_factor", "POST /user/two_factor/scratch", "POST /user/webauthn/assertion", "POST /user/link_account_signin", "POST /user/link_account_signup"} {
+		method, path, _ := strings.Cut(methodAndPath, " ")
+		req := NewRequest(t, method, path)
+		resp := session.MakeRequest(t, req, http.StatusFound)
+		assert.Equal(t, "/user/login", resp.Header().Get("Location"), methodAndPath)
+	}
+
+	req := NewRequest(t, "GET", "/user/oauth2/nosuch")
+	session.MakeRequest(t, req, http.StatusNotFound)
+	req = NewRequest(t, "GET", "/user/oauth2/nosuch/callback")
+	session.MakeRequest(t, req, http.StatusNotFound)
+}

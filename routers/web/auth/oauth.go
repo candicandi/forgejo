@@ -957,7 +957,11 @@ func SignInOAuth(ctx *context.Context) {
 
 	authSource, err := auth.GetActiveOAuth2SourceByName(ctx, provider)
 	if err != nil {
-		ctx.ServerError("SignIn", err)
+		if errors.Is(err, util.ErrNotExist) {
+			ctx.NotFound("SignIn", err)
+		} else {
+			ctx.ServerError("SignIn", err)
+		}
 		return
 	}
 
@@ -1046,7 +1050,11 @@ func SignInOAuthCallback(ctx *context.Context) {
 	// first look if the provider is still active
 	authSource, err := auth.GetActiveOAuth2SourceByName(ctx, provider)
 	if err != nil {
-		ctx.ServerError("SignIn", err)
+		if errors.Is(err, util.ErrNotExist) {
+			ctx.NotFound("SignIn", err)
+		} else {
+			ctx.ServerError("SignIn", err)
+		}
 		return
 	}
 

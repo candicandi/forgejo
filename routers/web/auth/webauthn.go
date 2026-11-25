@@ -32,7 +32,7 @@ func WebAuthn(ctx *context.Context) {
 
 	// Ensure user is in a 2FA session.
 	if ctx.Session.Get("twofaUid") == nil {
-		ctx.ServerError("UserSignIn", errors.New("not in WebAuthn session"))
+		ctx.Redirect("/user/login", http.StatusFound)
 		return
 	}
 
@@ -52,7 +52,7 @@ func WebAuthnLoginAssertion(ctx *context.Context) {
 	// Ensure user is in a WebAuthn session.
 	idSess, ok := ctx.Session.Get("twofaUid").(int64)
 	if !ok || idSess == 0 {
-		ctx.ServerError("UserSignIn", errors.New("not in WebAuthn session"))
+		ctx.Redirect("/user/login", http.StatusFound)
 		return
 	}
 
@@ -90,7 +90,7 @@ func WebAuthnLoginAssertionPost(ctx *context.Context) {
 	idSess, ok := ctx.Session.Get("twofaUid").(int64)
 	sessionData, okData := ctx.Session.Get("webauthnAssertion").(*webauthn.SessionData)
 	if !ok || !okData || sessionData == nil || idSess == 0 {
-		ctx.ServerError("UserSignIn", errors.New("not in WebAuthn session"))
+		ctx.Redirect("/user/login", http.StatusFound)
 		return
 	}
 	defer func() {
