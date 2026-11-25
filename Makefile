@@ -1031,13 +1031,20 @@ DEMO_SOURCES := web_src/js/standalone/demo.ts \
                 web_src/css/standalone/demo.css \
                 $(TOAST_SOURCES)
 
+REPO_BRANCH_TAG_SELECTOR_SOURCES := web_src/js/features/repo-branch-tag-selector.js \
+                                    web_src/js/components/RepoBranchTagSelector.vue \
+                                    web_src/js/utils/url.ts \
+                                    web_src/js/modules/fetch.ts \
+                                    $(TOAST_SOURCES)
+
 LJS := public/assets/archive
 LJS_SOURCES := $(WEBPACK_JS) \
                $(WEBCOMPONENTS_SOURCES) \
                $(FORGEJO_SWAGGER_SOURCES) \
                $(SWAGGER_SOURCES) \
                $(EVENTSOURCE_SOURCES) \
-               $(DEMO_SOURCES)
+               $(DEMO_SOURCES) \
+               $(REPO_BRANCH_TAG_SELECTOR_SOURCES)
 
 weblabels: $(LJS_SOURCES)
 	@mkdir -p $(LJS)
@@ -1047,6 +1054,7 @@ weblabels: $(LJS_SOURCES)
 	@./librejs-pack.sh $(LJS)/swagger.tar.gz $(SWAGGER_SOURCES)
 	@./librejs-pack.sh $(LJS)/eventsource_sharedworker.tar.gz $(EVENTSOURCE_SOURCES)
 	@./librejs-pack.sh $(LJS)/demo.tar.gz $(DEMO_SOURCES)
+	@./librejs-pack.sh $(LJS)/repo-branch-tag-selector.tar.gz $(REPO_BRANCH_TAG_SELECTOR_SOURCES)
 
 .PHONY: webpack
 webpack: $(WEBPACK_DEST)
