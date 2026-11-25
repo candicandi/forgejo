@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"forgejo.org/models/unittest"
+	user_model "forgejo.org/models/user"
 	webhook_module "forgejo.org/modules/webhook"
 	"forgejo.org/modules/structs"
 	"forgejo.org/modules/translation"
@@ -336,7 +337,7 @@ func TestWebhookForms(t *testing.T) {
 		ltdOrg := forgery.CreateOrganisation(t, user2, &forgery.CreateOrganisationOptions{
 			Visibility: structs.VisibleTypeLimited,
 		})
-		ltdRepo := forgery.Createrepository(t, ltdOrg, &forgery.CreateRepositoryOptions{
+		ltdRepo := forgery.CreateRepository(t, ltdOrg, &forgery.CreateRepositoryOptions{
 			IsPrivate: false,
 		})
 		resp := session.MakeRequest(t, NewRequest(t, "GET", ltdRepo.Link()+"/settings/hooks/git_pages/new"), http.StatusOK)
