@@ -10,10 +10,14 @@ import (
 	"net/url"
 	"testing"
 
+	"forgejo.org/models/unittest"
 	webhook_module "forgejo.org/modules/webhook"
+	"forgejo.org/modules/structs"
+	"forgejo.org/modules/translation"
 	app_context "forgejo.org/services/context"
 	"forgejo.org/services/webhook"
 	"forgejo.org/tests"
+	"forgejo.org/tests/forgery"
 
 	"github.com/PuerkitoBio/goquery"
 	"github.com/stretchr/testify/assert"
@@ -310,6 +314,35 @@ func TestWebhookForms(t *testing.T) {
 		}, map[string]string{
 			"site_url": "INVALID",
 		})
+	})
+
+	// git-pages visibility tests require user and locale
+	user2 := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
+	locale := translation.NewLocale("en-US")
+	t.Run("git_pages/public-repo" {
+		resp := session.MakeRequest(t, NewRequest(t, "GET", "/user2/repo1/settings/hooks/git_pages/new"), http.StatusOK)
+		htmlForm := NewHTMLParser(t, resp.Body)
+		htmlForm.AssertSelection(t, htmlForm.FindByText("div.repo-setting-content div.ui.warning.message", locale.TrString("webhooks.git_pages.private_repository")), false)
+	})
+	t.Run("git_pages/private-repo" {
+		privRepo := forgery.CreateRepository(t, user2, &forgery.CreateRepositoryOptions{
+			IsPrivate: true,
+		})
+		resp := session.MakeRequest(t, NewRequest(t, "GET", privRepo.Link()+"/settings/hooks/git_pages/new"), http.StatusOK)
+		htmlForm := NewHTMLParser(t, resp.Body)
+		htmlForm.AssertSelection(t, htmlForm.FindByText("div.repo-setting-content div.ui.warning.message", locale.TrString("webhooks.git_pages.private_repository")), true)
+	})
+	t.Run("git_pages/limited-owner" {
+		ltdOrg := forgery.CreateOrganisation(t, user2, &forgery.CreateOrganisationOptions{
+			Visibility: structs.VisibleTypeLimited,
+		})
+		ltdRepo := forgery.Createrepository(t, ltdOrg, &forgery.CreateRepositoryOptions{
+			IsPrivate: false,
+		})
+		resp := session.MakeRequest(t, NewRequest(t, "GET", ltdRepo.Link()+"/settings/hooks/git_pages/new"), http.StatusOK)
+		htmlForm := NewHTMLParser(t, resp.Body)
+		htmlForm.AssertSelection(t, htmlForm.FindByText("div.repo-setting-content div.ui.warning.message", locale.TrString("webhooks.git_pages.private_repository")), true)
+		htmlForm.AssertSelection(t, htmlForm.Find("div.repo-setting-content div.ui.warning.message a[href='/org/" + ltdOrg.Name + "/settings#:~:text=" + locale.TrString("org.settings.visibility") + "']"), true)
 	})
 }
 
