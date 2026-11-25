@@ -25,6 +25,8 @@ window.config = {
   appUrl: '',
   appSubUrl: '',
   assetUrlPrefix: '/assets',
+  assetVersionEncoded: '',
+  notificationSettings: {MinTimeout: 10000, TimeoutStep: 10000, MaxTimeout: 60000, EventSourceUpdateTime: 10000},
   mentionValues: [
     {key: 'user1 User 1', value: 'user1', name: 'user1', fullname: 'User 1', avatar: 'https://avatar1.com'},
     {key: 'user2 User 2', value: 'user2', name: 'user2', fullname: 'User 2', avatar: 'https://avatar2.com'},

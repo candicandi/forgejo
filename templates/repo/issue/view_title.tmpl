@@ -3,7 +3,7 @@
 		{{template "base/alert" .}}
 	</div>
 {{end}}
-<div class="issue-title-header">
+<div class="issue-title-header" id="issue-title-region">
 	{{$canEditIssueTitle := and (or .HasIssuesOrPullsWritePermission .IsIssuePoster) (not .Repository.IsArchived)}}
 	<div class="issue-title" id="issue-title-display">
 		<h1 class="tw-break-anywhere">

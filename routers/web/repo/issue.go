@@ -1472,6 +1472,17 @@ func ViewIssue(ctx *context.Context) {
 		ctx.Data["NewIssueChooseTemplate"] = issue_service.HasTemplatesOrContactLinks(ctx.Repo.Repository, ctx.Repo.GitRepo)
 	}
 
+	if ctx.IsSigned {
+		// Computed before anything else is loaded, so that a change happening
+		// while the page is being rendered is detected by the page.
+		issueVersion, err := issues_model.GetIssueVersion(ctx, issue)
+		if err != nil {
+			ctx.ServerError("GetIssueVersion", err)
+			return
+		}
+		ctx.Data["IssueVersion"] = issueVersion
+	}
+
 	if issue.IsPull && !ctx.Repo.CanRead(unit.TypeIssues) {
 		ctx.Data["IssueType"] = "pulls"
 	} else if !issue.IsPull && !ctx.Repo.CanRead(unit.TypePullRequests) {
@@ -2127,6 +2138,10 @@ func ViewIssue(ctx *context.Context) {
 	}
 	ctx.Data["Tags"] = tags
 
+	if ctx.FormBool("autorefresh") {
+		ctx.HTML(http.StatusOK, tplIssueViewAutorefresh)
+		return
+	}
 	ctx.HTML(http.StatusOK, tplIssueView)
 }
 

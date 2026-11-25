@@ -5,7 +5,7 @@
 {{$hasUnsignedMergeStyle := or $fastForwardStyleAllowed $manualMergeStyleAllowed}}
 {{$signingBlocksAllMergeStyles := and .AllowMerge .RequireSigned (not .WillSign) (not $hasUnsignedMergeStyle)}}
 {{if or (not .Issue.PullRequest.HasMerged) .IsPullBranchDeletable .SomePullRequestRunsNeedApproval}}
-<div class="timeline-item comment merge box">
+<div class="timeline-item comment merge box" id="pull-merge-box">
 	<div class="timeline-avatar text {{if .Issue.PullRequest.HasMerged}}purple
 	{{- else if .Issue.IsClosed}}grey
 	{{- else if .IsPullWorkInProgress}}grey
@@ -214,7 +214,8 @@
 							{{$hasPendingPullRequestMergeTip = ctx.Locale.Tr "repo.pulls.auto_merge_has_pending_schedule" .PendingPullRequestMerge.Doer.Name $createdPRMergeStr}}
 						{{end}}
 						<div class="divider"></div>
-						<script type="module">
+						{{/* a classic script in a block, so that it is executed again when the merge box is refreshed (see repo-issue-autorefresh.ts) */}}
+						<script>{
 							const defaultMergeTitle = {{.DefaultMergeMessage}};
 							const defaultSquashMergeTitle = {{.DefaultSquashMergeMessage}};
 							const defaultMergeMessage = {{.DefaultMergeBody}};
@@ -293,7 +294,7 @@
 								}
 							];
 							window.config.pageData.pullRequestMergeForm = mergeForm;
-						</script>
+						}</script>
 
 						{{$showGeneralMergeForm = true}}
 						<div id="pull-request-merge-form"></div>

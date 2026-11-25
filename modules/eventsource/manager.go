@@ -79,3 +79,15 @@ func (m *Manager) SendMessage(uid int64, message *Event) {
 		messenger.SendMessage(message)
 	}
 }
+
+// ConnectedUIDs returns the IDs of the users that currently have at least one
+// event stream registered on this instance
+func (m *Manager) ConnectedUIDs() []int64 {
+	m.mutex.Lock()
+	defer m.mutex.Unlock()
+	uids := make([]int64, 0, len(m.messengers))
+	for uid := range m.messengers {
+		uids = append(uids, uid)
+	}
+	return uids
+}

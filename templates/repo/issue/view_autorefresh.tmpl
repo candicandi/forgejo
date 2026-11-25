@@ -1,0 +1,6 @@
+{{/* Rendered instead of view.tmpl when the issue page refreshes itself (see repo-issue-autorefresh.ts).
+The page picks the regions it updates from this by their id. */}}
+<div>
+	{{template "repo/issue/view_title" .}}
+	{{template "repo/issue/view_content" .}}
+</div>

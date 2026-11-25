@@ -5,11 +5,20 @@ interface Window {
     readonly appUrl: string;
     readonly appSubUrl: string;
     readonly assetUrlPrefix: string;
+    readonly assetVersionEncoded: string;
+    readonly notificationSettings: NotificationSettings;
     readonly pageData: PageData;
     readonly i18n: LocaleStrings;
     readonly customEmojis: ReadonlySet<string>;
     readonly mentionValues: readonly MentionValue[];
   }
+}
+
+interface NotificationSettings {
+  readonly MinTimeout: number;
+  readonly TimeoutStep: number;
+  readonly MaxTimeout: number;
+  readonly EventSourceUpdateTime: number;
 }
 
 interface LocaleStrings {
@@ -78,3 +87,6 @@ declare module 'eslint-plugin-no-use-extend-native' {
   const plugin: Plugin;
   export default plugin;
 }
+
+// set by webpack, see bootstrap.js
+declare let __webpack_public_path__: string;

@@ -333,7 +333,7 @@ export async function updateIssuesMeta(url, action, issue_ids, id) {
 export function initRepoIssueComments() {
   if (!$('.repository.view.issue .timeline').length) return;
 
-  $('.re-request-review').on('click', async function (e) {
+  $(document).on('click', '.re-request-review', async function (e) {
     e.preventDefault();
     const url = this.getAttribute('data-update-url');
     const issueId = this.getAttribute('data-issue-id');
@@ -816,7 +816,7 @@ export function findWipPrefix(string, wipPrefixes) {
 
 export function initRepoIssueWipToggle() {
   // Toggle WIP
-  $('.toggle-wip a, .toggle-wip button').on('click', async (e) => {
+  $(document).on('click', '.toggle-wip a, .toggle-wip button', async (e) => {
     e.preventDefault();
     const toggleWip = e.currentTarget.closest('.toggle-wip');
     const title = toggleWip.getAttribute('data-title');

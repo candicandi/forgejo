@@ -444,7 +444,7 @@ export function initGlobalLinkActions() {
   }
 
   // Helpers.
-  $('.delete-button').on('click', showDeletePopup);
+  $(document).on('click', '.delete-button', showDeletePopup);
 
   document.addEventListener('htmx:confirm', (e) => {
     e.preventDefault();

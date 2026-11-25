@@ -1,8 +1,9 @@
 import $ from 'jquery';
 import {GET} from '../modules/fetch.ts';
 import {toggleElem} from '../utils/dom.ts';
+import {subscribeUserEvent} from '../modules/user-events.ts';
 
-const {appSubUrl, notificationSettings, assetVersionEncoded} = window.config;
+const {appSubUrl, notificationSettings} = window.config;
 let notificationSequenceNumber = 0;
 
 export function initNotificationsTable() {
@@ -31,9 +32,9 @@ export function initNotificationsTable() {
   }
 }
 
-async function receiveUpdateCount(event) {
+async function receiveUpdateCount(eventData) {
   try {
-    const data = JSON.parse(event.data);
+    const data = JSON.parse(eventData);
 
     for (const count of document.querySelectorAll('.notification_count')) {
       count.classList.toggle('tw-hidden', data.Count === 0);
@@ -41,7 +42,7 @@ async function receiveUpdateCount(event) {
     }
     await updateNotificationTable();
   } catch (error) {
-    console.error(error, event);
+    console.error(error, eventData);
   }
 }
 
@@ -62,60 +63,15 @@ export function initNotificationCount() {
     }, timeout);
   };
 
-  if (notificationSettings.EventSourceUpdateTime > 0 && window.EventSource && window.SharedWorker) {
-    // Try to connect to the event source via the shared worker first
-    const worker = new SharedWorker(`${__webpack_public_path__}js/eventsource.sharedworker.js?v=${assetVersionEncoded}`, 'notification-worker');
-    worker.addEventListener('error', (event) => {
-      console.error('worker error', event);
-    });
-    worker.port.addEventListener('messageerror', () => {
-      console.error('unable to deserialize message');
-    });
-    worker.port.postMessage({
-      type: 'start',
-      url: `${window.location.origin}${appSubUrl}/user/events`,
-    });
-    worker.port.addEventListener('message', (event) => {
-      if (!event.data || !event.data.type) {
-        console.error('unknown worker message event', event);
-        return;
-      }
-      if (event.data.type === 'notification-count') {
-        const _promise = receiveUpdateCount(event.data);
-      } else if (event.data.type === 'no-event-source') {
-        // browser doesn't support EventSource, falling back to periodic poller
-        if (!usingPeriodicPoller) startPeriodicPoller(notificationSettings.MinTimeout);
-      } else if (event.data.type === 'error') {
-        console.error('worker port event error', event.data);
-      } else if (event.data.type === 'logout') {
-        if (event.data.data !== 'here') {
-          return;
-        }
-        worker.port.postMessage({
-          type: 'close',
-        });
-        worker.port.close();
-        window.location.href = `${window.location.origin}${appSubUrl}/`;
-      } else if (event.data.type === 'close') {
-        worker.port.postMessage({
-          type: 'close',
-        });
-        worker.port.close();
-      }
-    });
-    worker.port.addEventListener('error', (e) => {
-      console.error('worker port error', e);
-    });
-    worker.port.start();
-    window.addEventListener('beforeunload', () => {
-      worker.port.postMessage({
-        type: 'close',
-      });
-      worker.port.close();
-    });
-
-    return;
-  }
+  const subscribed = subscribeUserEvent('notification-count', (data) => {
+    const _promise = receiveUpdateCount(data);
+  }, {
+    onUnavailable() {
+      // browser doesn't support EventSource, falling back to periodic poller
+      if (!usingPeriodicPoller) startPeriodicPoller(notificationSettings.MinTimeout);
+    },
+  });
+  if (subscribed) return;
 
   startPeriodicPoller(notificationSettings.MinTimeout);
 }

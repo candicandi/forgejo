@@ -33,6 +33,7 @@ import {
   initArchivedLabelHandler,
 } from './features/repo-issue.js';
 import {initRepoIssueSidebarList} from './features/repo-issue-sidebar-list.ts';
+import {initRepoIssueAutoRefresh} from './features/repo-issue-autorefresh.ts';
 import {initRepoEllipsisButton, initCommitStatuses, initCommitNotes} from './features/repo-commit.js';
 import {
   initFootLanguageMenu,
@@ -166,6 +167,7 @@ onDomReady(() => {
   initRepoIssueDue();
   initRepoIssueList();
   initRepoIssueSidebarList();
+  initRepoIssueAutoRefresh();
   initArchivedLabelHandler();
   initRepoIssueReferenceRepositorySearch();
   initRepoIssueTimeTracking();

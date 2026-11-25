@@ -40,6 +40,7 @@ import (
 	federation_service "forgejo.org/services/federation"
 	feed_service "forgejo.org/services/feed"
 	indexer_service "forgejo.org/services/indexer"
+	"forgejo.org/services/issueevents"
 	"forgejo.org/services/mailer"
 	mailer_incoming "forgejo.org/services/mailer/incoming"
 	markup_service "forgejo.org/services/markup"
@@ -119,6 +120,7 @@ func InitWebInstalled(ctx context.Context) {
 	mustInit(feed_service.Init)
 	mustInit(federation_service.Init)
 	mustInit(uinotification.Init)
+	mustInit(issueevents.Init)
 	mustInitCtx(ctx, archiver.Init)
 
 	highlight.NewContext()

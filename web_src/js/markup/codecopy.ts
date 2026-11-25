@@ -7,8 +7,8 @@ export function makeCodeCopyButton(): HTMLButtonElement {
   return button;
 }
 
-export function renderCodeCopy() {
-  const els = document.querySelectorAll('.markup .code-block code');
+export function renderCodeCopy(container: ParentNode = document) {
+  const els = container.querySelectorAll('.markup .code-block code');
   if (!els.length) return;
 
   for (const el of els) {

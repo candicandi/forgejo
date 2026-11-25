@@ -10,8 +10,9 @@ body {margin: 0; padding: 0; overflow: hidden}
 #mermaid {display: block; margin: 0 auto}
 blockquote, dd, dl, figure, h1, h2, h3, h4, h5, h6, hr, p, pre {margin: 0}`;
 
-export async function renderMermaid() {
-  const els = document.querySelectorAll('.markup code.language-mermaid');
+/** @param {ParentNode} [container] */
+export async function renderMermaid(container = document) {
+  const els = container.querySelectorAll('.markup code.language-mermaid');
   if (!els.length) return;
 
   const {default: mermaid} = await import(/* webpackChunkName: "mermaid" */'mermaid');

@@ -1,5 +1,6 @@
-export async function renderAsciicast() {
-  const els = document.querySelectorAll('.asciinema-player-container');
+/** @param {ParentNode} [container] */
+export async function renderAsciicast(container = document) {
+  const els = container.querySelectorAll('.asciinema-player-container');
   if (!els.length) return;
 
   const [player] = await Promise.all([

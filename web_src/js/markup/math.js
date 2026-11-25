@@ -6,8 +6,9 @@ function targetElement(el) {
   return el.classList.contains('is-loading') ? el : el.closest('pre');
 }
 
-export async function renderMath() {
-  const els = document.querySelectorAll('.markup code.language-math');
+/** @param {ParentNode} [container] */
+export async function renderMath(container = document) {
+  const els = container.querySelectorAll('.markup code.language-math');
   if (!els.length) return;
 
   const [{default: katex}] = await Promise.all([
