@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"forgejo.org/models/unittest"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -65,7 +66,7 @@ func TestCRUDSCIMClient(t *testing.T) {
 	t.Run("List", func(t *testing.T) {
 		// Listing
 		numClients := 5
-		for i := 0; i < numClients; i++ {
+		for i := range numClients {
 			client := &SCIMClient{
 				Name:     wantName + " " + strconv.Itoa(i),
 				IsActive: true,

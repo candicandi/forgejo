@@ -69,5 +69,4 @@ func GetEditSCIMClient(ctx *context.Context) {
 	ctx.Data["PageIsAdminSCIMClients"] = true
 	ctx.Data["SCIMClientName"] = form.Name
 	ctx.Data["SCIMClientActive"] = form.IsActive
-
 }
