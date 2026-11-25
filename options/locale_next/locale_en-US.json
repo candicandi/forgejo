@@ -1124,6 +1124,8 @@
 	"actions.secrets.mutation.success_message": "The secret \"%s\" has been updated.",
 	"actions.secrets.mutation.failure_message": "The secret \"%s\" could not be updated.",
 	"actions.secrets.mutation.name_description": "The name of a secret can only contain letters, numbers, and underscores. It cannot start with FORGEJO_, GITEA_, GITHUB_, or a number. Forgejo will automatically convert it to uppercase.",
+	"actions.secrets.inherited.header": "Inherited secrets",
+	"actions.secrets.inherited.overridden": "Overridden by repository secret",
 	"actions.secrets.mutation.value_description": "The existing value will not be shown. Leave the field empty if you do not want to modify it. Special characters are retained. CRLF (Windows-style line breaks) is automatically converted to LF. Encode the value with Base64 if linebreaks should be retained.",
 	"pulse.heading": "Activity between %[1]s and %[2]s",
 	"pulse.n_active_issues": {
@@ -1311,5 +1313,9 @@
 	"webhooks.git_pages.private_repository": "This webhook can only work with public repositories.",
 	"webhooks.git_pages.private_owner": "This repository is not public because its owner is %[1]s.",
 	"webhooks.git_pages.private_settings_link": "Go to %[1]s settings.",
+	"settings.sessions": "Sessions",
+	"settings.sessions_desc": "Sign out of all browsers and devices, and revoke all persistent remember-me sessions.",
+	"settings.sessions_sign_out": "Sign out all browsers",
+	"settings.sessions_sign_out_desc": "All browsers and devices (including this one) will be signed out. Continue?",
 	"meta.last_line": "Thank you for translating Forgejo! This line isn't seen by the users but it serves other purposes in the translation management. You can place a fun fact in the translation instead of translating it."
 }
