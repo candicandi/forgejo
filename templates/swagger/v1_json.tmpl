@@ -29390,6 +29390,17 @@
       "type": "string",
       "x-go-package": "forgejo.org/modules/structs"
     },
+    "IssueHeader": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "format": "int64",
+          "x-go-name": "ID"
+        }
+      },
+      "x-go-package": "forgejo.org/modules/structs"
+    },
     "IssueLabelsOption": {
       "description": "IssueLabelsOption a collection of labels",
       "type": "object",
@@ -30535,10 +30546,8 @@
           "format": "int64",
           "x-go-name": "ID"
         },
-        "issue_id": {
-          "type": "integer",
-          "format": "int64",
-          "x-go-name": "IssueID"
+        "issue": {
+          "$ref": "#/definitions/IssueHeader"
         },
         "project_column_id": {
           "type": "integer",
