@@ -1020,11 +1020,14 @@ SWAGGER_SOURCES := web_src/js/standalone/swagger.js \
                    web_src/css/standalone/swagger.css \
                    $(SWAGGER_UI_SOURCES)
 
+EVENTSOURCE_SOURCES := web_src/js/features/eventsource.sharedworker.js
+
 LJS := public/assets/archive
 LJS_SOURCES := $(WEBPACK_JS) \
                $(WEBCOMPONENTS_SOURCES) \
                $(FORGEJO_SWAGGER_SOURCES) \
-               $(SWAGGER_SOURCES)
+               $(SWAGGER_SOURCES) \
+               $(EVENTSOURCE_SOURCES)
 
 weblabels: $(LJS_SOURCES)
 	@mkdir -p $(LJS)
@@ -1032,6 +1035,7 @@ weblabels: $(LJS_SOURCES)
 	@./librejs-pack.sh $(LJS)/forgejo_webcomponents.tar.gz $(WEBCOMPONENTS_SOURCES)
 	@./librejs-pack.sh $(LJS)/forgejo_swagger.tar.gz $(FORGEJO_SWAGGER_SOURCES)
 	@./librejs-pack.sh $(LJS)/swagger.tar.gz $(SWAGGER_SOURCES)
+	@./librejs-pack.sh $(LJS)/eventsource_sharedworker.tar.gz $(EVENTSOURCE_SOURCES)
 
 .PHONY: webpack
 webpack: $(WEBPACK_DEST)
