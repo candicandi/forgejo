@@ -337,7 +337,7 @@ func TestWebhookForms(t *testing.T) {
 		ltdOrg := forgery.CreateOrganisation(t, user2, &forgery.CreateOrganisationOptions{
 			Visibility: structs.VisibleTypeLimited,
 		})
-		ltdRepo := forgery.CreateRepository(t, ltdOrg, &forgery.CreateRepositoryOptions{
+		ltdRepo := forgery.CreateRepository(t, (*user_model.User)(ltdOrg), &forgery.CreateRepositoryOptions{
 			IsPrivate: false,
 		})
 		resp := session.MakeRequest(t, NewRequest(t, "GET", ltdRepo.Link()+"/settings/hooks/git_pages/new"), http.StatusOK)
