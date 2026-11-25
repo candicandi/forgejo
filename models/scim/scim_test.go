@@ -25,7 +25,7 @@ func TestCRUDSCIMClient(t *testing.T) {
 	wantIsActive := true
 	wantToken := []byte("someAccessToken")
 
-	sc := &SCIMClient{
+	sc := &Client{
 		Name:     wantName,
 		IsActive: wantIsActive,
 		Token:    wantToken,
@@ -37,7 +37,7 @@ func TestCRUDSCIMClient(t *testing.T) {
 		require.NoError(t, err)
 
 		// check project in db
-		out := unittest.AssertExistsAndLoadBean(t, &SCIMClient{ID: sc.ID})
+		out := unittest.AssertExistsAndLoadBean(t, &Client{ID: sc.ID})
 		assert.Equal(t, wantName, out.Name)
 		assert.Equal(t, wantIsActive, out.IsActive)
 		assert.Equal(t, wantToken, out.Token)
@@ -47,14 +47,15 @@ func TestCRUDSCIMClient(t *testing.T) {
 		require.ErrorContains(t, err, "already exist")
 
 		// update
-		updateSC := &SCIMClient{
+		updateSC := &Client{
 			ID:       sc.ID,
 			Name:     wantName,
 			IsActive: false,
 			Token:    wantToken,
 		}
 		err = UpdateSCIMClient(t.Context(), updateSC)
-		out = unittest.AssertExistsAndLoadBean(t, &SCIMClient{ID: sc.ID})
+		require.NoError(t, err)
+		out = unittest.AssertExistsAndLoadBean(t, &Client{ID: sc.ID})
 		assert.Equal(t, wantIsActive, !out.IsActive)
 
 		// delete project
@@ -67,7 +68,7 @@ func TestCRUDSCIMClient(t *testing.T) {
 		// Listing
 		numClients := 5
 		for i := range numClients {
-			client := &SCIMClient{
+			client := &Client{
 				Name:     wantName + " " + strconv.Itoa(i),
 				IsActive: true,
 				Token:    wantToken,
