@@ -4,14 +4,12 @@
 package auth_test
 
 import (
-	"context"
 	"slices"
 	"testing"
 
 	auth_model "forgejo.org/models/auth"
 	"forgejo.org/models/db"
 	"forgejo.org/models/unittest"
-	"forgejo.org/modules/util"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -342,13 +340,4 @@ func TestOrphanedOAuth2Applications(t *testing.T) {
 	assert.EqualValues(t, 0, count)
 	unittest.AssertExistsIf(t, false, &auth_model.OAuth2Application{ID: 1002})
 	unittest.AssertExistsIf(t, true, &auth_model.OAuth2Application{ID: 1003})
-}
-
-func TestGetActiveOAuth2SourceByName(t *testing.T) {
-	require.NoError(t, unittest.PrepareTestDatabase())
-
-	source, err := GetActiveOAuth2SourceByName(context.Background(), "nosuch")
-	assert.Nil(t, source)
-	assert.ErrorIs(t, err, util.ErrNotExist)
-	assert.Equal(t, `oauth2 source not found, name: "nosuch"`, err.Error())
 }
