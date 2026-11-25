@@ -332,6 +332,7 @@ func TestWebhookForms(t *testing.T) {
 		resp := session.MakeRequest(t, NewRequest(t, "GET", privRepo.Link()+"/settings/hooks/git_pages/new"), http.StatusOK)
 		htmlForm := NewHTMLParser(t, resp.Body)
 		htmlForm.AssertSelection(t, htmlForm.FindByText("div.repo-setting-content div.ui.warning.message", locale.TrString("webhooks.git_pages.private_repository")), true)
+		htmlForm.AssertSelection(t, htmlForm.Find("div.repo-setting-content div.ui.warning.message a[href='../../#:~:text="+locale.TrString("repo.visibility")+"']"), true)
 	})
 	t.Run("git_pages/limited-owner", func(t *testing.T) {
 		ltdOrg := forgery.CreateOrganisation(t, user2, &forgery.CreateOrganisationOptions{
