@@ -1023,6 +1023,7 @@ SWAGGER_SOURCES := web_src/js/standalone/swagger.js \
 EVENTSOURCE_SOURCES := web_src/js/features/eventsource.sharedworker.js
 
 COLOR_SOURCES := web_src/js/utils/color.ts
+TAB_SOURCES := web_src/js/modules/tab.ts
 URL_SOURCES := web_src/js/utils/url.ts
 UTILS_SOURCES := web_src/js/utils.ts
 
@@ -1093,6 +1094,10 @@ AUTHORS_FREQ_COMMITS_SOURCES := $(TOP_AUTHORS_SOURCES) \
 ASCIINEMA_PLAYER_SOURCES := web_src/js/markup/asciicast.js \
                             $(shell find node_modules/asciinema-player -type f)
 
+CITATION_INFO_SOURCES := web_src/js/webcomponents/citation-information.ts \
+                         $(UTILS_SOURCES) \
+                         $(TAB_SOURCES)
+
 LJS := @./librejs-pack.sh
 FJS := public/assets/archive
 FJS_SOURCES := $(WEBPACK_JS) \
@@ -1110,7 +1115,8 @@ FJS_SOURCES := $(WEBPACK_JS) \
                $(FREQ_GRAPH_SOURCES) \
                $(COMMITS_GRAPH_SOURCES) \
                $(AUTHORS_FREQ_COMMITS_SOURCES) \
-               $(ASCIINEMA_PLAYER_SOURCES)
+               $(ASCIINEMA_PLAYER_SOURCES) \
+               $(CITATION_INFO_SOURCES)
 
 weblabels: $(FJS_SOURCES)
 	@mkdir -p $(FJS)
@@ -1130,6 +1136,7 @@ weblabels: $(FJS_SOURCES)
 	$(LJS) $(FJS)/recent-commits-graph.tar.gz $(COMMITS_GRAPH_SOURCES)
 	$(LJS) $(FJS)/authors-frequency-commits-graph.tar.gz $(AUTHORS_FREQ_COMMITS_SOURCES)
 	$(LJS) $(FJS)/asciinema-player.tar.gz $(ASCIINEMA_PLAYER_SOURCES)
+	$(LJS) $(FJS)/citation-information.tar.gz $(CITATION_INFO_SOURCES)
 
 .PHONY: webpack
 webpack: $(WEBPACK_DEST)
