@@ -1089,6 +1089,7 @@ COMMITS_GRAPH_SOURCES := web_src/js/features/recent-commits.js \
 LJS := @./librejs-pack.sh
 FJS := public/assets/archive
 FJS_SOURCES := $(WEBPACK_JS) \
+               $(WEBPACK_CSS) \
                $(WEBCOMPONENTS_SOURCES) \
                $(FORGEJO_SWAGGER_SOURCES) \
                $(SWAGGER_SOURCES) \
@@ -1105,6 +1106,7 @@ FJS_SOURCES := $(WEBPACK_JS) \
 weblabels: $(FJS_SOURCES)
 	@mkdir -p $(FJS)
 	$(LJS) $(FJS)/forgejo_web_src.tar.gz $(WEBPACK_JS)
+	$(LJS) $(FJS)/forgejo_css.tar.gz $(WEBPACK_CSS)
 	$(LJS) $(FJS)/forgejo_webcomponents.tar.gz $(WEBCOMPONENTS_SOURCES)
 	$(LJS) $(FJS)/forgejo_swagger.tar.gz $(FORGEJO_SWAGGER_SOURCES)
 	$(LJS) $(FJS)/swagger.tar.gz $(SWAGGER_SOURCES)
