@@ -104,6 +104,7 @@ type User struct {
 	LoginType         auth.Type
 	LoginSource       int64 `xorm:"NOT NULL DEFAULT 0"`
 	LoginName         string
+	SCIMClientID      int64
 	Type              UserType
 	Location          string
 	Website           string
