@@ -27,6 +27,7 @@ import (
 
 	"forgejo.org/models/auth"
 	"forgejo.org/models/db"
+	scim_model "forgejo.org/models/scim"
 	"forgejo.org/models/unittest"
 	user_model "forgejo.org/models/user"
 	"forgejo.org/modules/graceful"
@@ -299,6 +300,21 @@ func addAuthSource(t *testing.T, payload map[string]string) *auth.Source {
 	req := NewRequestWithValues(t, "POST", "/admin/auths/new", payload)
 	session.MakeRequest(t, req, http.StatusSeeOther)
 	return unittest.AssertExistsAndLoadBean(t, &auth.Source{Name: payload["name"]})
+}
+
+func addSCIMClient(t *testing.T, username string, payload map[string]string) *scim_model.Client {
+	session := loginUser(t, username)
+	req := NewRequestWithValues(t, "POST", "/admin/scim/new", payload)
+	session.MakeRequest(t, req, http.StatusSeeOther)
+	return unittest.AssertExistsAndLoadBean(t, &scim_model.Client{Name: payload["name"]})
+}
+
+func updateSCIMClient(t *testing.T, id int64, username string, payload map[string]string) *scim_model.Client {
+	session := loginUser(t, username)
+	url := fmt.Sprintf("/admin/scim/%d", id)
+	req := NewRequestWithValues(t, "POST", url, payload)
+	session.MakeRequest(t, req, http.StatusSeeOther)
+	return unittest.AssertExistsAndLoadBean(t, &scim_model.Client{Name: payload["name"]})
 }
 
 func authSourcePayloadOAuth2(name string) map[string]string {
