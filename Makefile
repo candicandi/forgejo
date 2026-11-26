@@ -1022,9 +1022,15 @@ SWAGGER_SOURCES := web_src/js/standalone/swagger.js \
 
 EVENTSOURCE_SOURCES := web_src/js/features/eventsource.sharedworker.js
 
+COLOR_SOURCES := web_src/js/utils/color.ts
+URL_SOURCES := web_src/js/utils/url.ts
 UTILS_SOURCES := web_src/js/utils.ts
+
 FETCH_SOURCES := web_src/js/modules/fetch.ts \
                  $(UTILS_SOURCES)
+
+TIME_SOURCES := web_src/js/utils/time.js \
+                $(UTILS_SOURCES)
 
 SVG_SOURCES := web_src/js/svg.ts \
                $(shell find public/assets/img/svg -type f)
@@ -1039,7 +1045,7 @@ DEMO_SOURCES := web_src/js/standalone/demo.ts \
 
 REPO_BRANCH_TAG_SELECTOR_SOURCES := web_src/js/features/repo-branch-tag-selector.js \
                                     web_src/js/components/RepoBranchTagSelector.vue \
-                                    web_src/js/utils/url.ts \
+                                    $(URL_SOURCES) \
                                     $(FETCH_SOURCES) \
                                     $(TOAST_SOURCES)
 
@@ -1051,6 +1057,15 @@ DASHBOARD_REPOLIST_SOURCES := web_src/js/features/dashboard-repo-list.ts \
                               $(SVG_SOURCES) \
                               $(FETCH_SOURCES)
 
+CONTRIBUTORS_GRAPH_SOURCES := web_src/js/features/contributors.js \
+                              web_src/js/components/RepoContributors.vue \
+                              $(SVG_SOURCES) \
+                              $(FETCH_SOURCES) \
+                              $(TIME_SOURCES) \
+                              $(COLOR_SOURCES) \
+                              $(UTILS_SOURCES) \
+                              $(URL_SOURCES)
+
 LJS := @./librejs-pack.sh
 FJS := public/assets/archive
 FJS_SOURCES := $(WEBPACK_JS) \
@@ -1061,7 +1076,8 @@ FJS_SOURCES := $(WEBPACK_JS) \
                $(DEMO_SOURCES) \
                $(REPO_BRANCH_TAG_SELECTOR_SOURCES) \
                $(HEATMAP_SOURCES) \
-               $(DASHBOARD_REPOLIST_SOURCES)
+               $(DASHBOARD_REPOLIST_SOURCES) \
+               $(CONTRIBUTORS_GRAPH_SOURCES)
 
 weblabels: $(FJS_SOURCES)
 	@mkdir -p $(FJS)
@@ -1074,6 +1090,7 @@ weblabels: $(FJS_SOURCES)
 	$(LJS) $(FJS)/repo-branch-tag-selector.tar.gz $(REPO_BRANCH_TAG_SELECTOR_SOURCES)
 	$(LJS) $(FJS)/activity-heatmap.tar.gz $(HEATMAP_SOURCES)
 	$(LJS) $(FJS)/dashboard-repo-list.tar.gz $(DASHBOARD_REPOLIST_SOURCES)
+	$(LJS) $(FJS)/contributors-graph.tar.gz $(CONTRIBUTORS_GRAPH_SOURCES)
 
 .PHONY: webpack
 webpack: $(WEBPACK_DEST)
