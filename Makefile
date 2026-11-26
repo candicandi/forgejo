@@ -1090,6 +1090,9 @@ AUTHORS_FREQ_COMMITS_SOURCES := $(TOP_AUTHORS_SOURCES) \
                                 $(FREQ_GRAPH_SOURCES) \
                                 $(COMMITS_GRAPH_SOURCES)
 
+ASCIINEMA_PLAYER_SOURCES := web_src/js/markup/asciicast.js \
+                            $(shell find node_modules/asciinema-player -type f)
+
 LJS := @./librejs-pack.sh
 FJS := public/assets/archive
 FJS_SOURCES := $(WEBPACK_JS) \
@@ -1106,7 +1109,8 @@ FJS_SOURCES := $(WEBPACK_JS) \
                $(TOP_AUTHORS_SOURCES) \
                $(FREQ_GRAPH_SOURCES) \
                $(COMMITS_GRAPH_SOURCES) \
-               $(AUTHORS_FREQ_COMMITS_SOURCES)
+               $(AUTHORS_FREQ_COMMITS_SOURCES) \
+               $(ASCIINEMA_PLAYER_SOURCES)
 
 weblabels: $(FJS_SOURCES)
 	@mkdir -p $(FJS)
@@ -1125,6 +1129,7 @@ weblabels: $(FJS_SOURCES)
 	$(LJS) $(FJS)/code-frequency-graph.tar.gz $(FREQ_GRAPH_SOURCES)
 	$(LJS) $(FJS)/recent-commits-graph.tar.gz $(COMMITS_GRAPH_SOURCES)
 	$(LJS) $(FJS)/authors-frequency-commits-graph.tar.gz $(AUTHORS_FREQ_COMMITS_SOURCES)
+	$(LJS) $(FJS)/asciinema-player.tar.gz $(ASCIINEMA_PLAYER_SOURCES)
 
 .PHONY: webpack
 webpack: $(WEBPACK_DEST)
