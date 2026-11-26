@@ -39,7 +39,7 @@ test.describe('Contributor graph', () => {
     /* Verify that Vue has access to i18n string */
     const header = page.getByRole('heading', {'level': 1});
     await header.waitFor();
-    await expect(header).toContainText(/Contributors between over \d+ years ago and over \d+ years ago/);
+    await expect(header).toContainText(/Contributors between \d+ years ago and \d+ years ago/);
   });
 });
 

@@ -54,8 +54,8 @@
 		"other": "%d months ago"
 	},
 	"relativetime.years": {
-		"one": "over %d year ago",
-		"other": "over %d years ago"
+		"one": "%d year ago",
+		"other": "%d years ago"
 	},
 	"relativetime.duration.secs": {
 		"one": "%d second",

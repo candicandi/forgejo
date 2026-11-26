@@ -16,7 +16,7 @@ test('CalculateRelativeTimes', () => {
     'relativetime.days': ['%d day ago', '%d days ago'],
     'relativetime.weeks': ['%d week ago', '%d weeks ago'],
     'relativetime.months': ['%d month ago', '%d months ago'],
-    'relativetime.years': ['over %d year ago', 'over %d years ago'],
+    'relativetime.years': ['%d year ago', '%d years ago'],
   };
   const mock = document.createElement('relative-time');
   document.body.append(mock);
@@ -192,15 +192,15 @@ test('CalculateRelativeTimes', () => {
 
   mock.setAttribute('datetime', '2022-10-20T01:00:00+10:00');
   expect(DoUpdateRelativeTime(mock, now)).toEqual(ONE_DAY);
-  expect(mock.textContent).toEqual('over 2 years ago');
+  expect(mock.textContent).toEqual('2 years ago');
 
   mock.setAttribute('datetime', '2021-10-20T01:00:00+02:00');
   expect(DoUpdateRelativeTime(mock, now)).toEqual(ONE_DAY);
-  expect(mock.textContent).toEqual('over 3 years ago');
+  expect(mock.textContent).toEqual('3 years ago');
 
   mock.setAttribute('datetime', '2014-10-20T01:00:00+02:00');
   expect(DoUpdateRelativeTime(mock, now)).toEqual(ONE_DAY);
-  expect(mock.textContent).toEqual('over 10 years ago');
+  expect(mock.textContent).toEqual('10 years ago');
 
   // Timezone tests
   mock.setAttribute('datetime', '2024-10-27T01:05:30-05:00');
