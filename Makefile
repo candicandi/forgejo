@@ -1078,6 +1078,14 @@ FREQ_GRAPH_SOURCES := web_src/js/features/code-frequency.js \
                       $(COLOR_SOURCES) \
                       $(UTILS_SOURCES)
 
+COMMITS_GRAPH_SOURCES := web_src/js/features/recent-commits.js \
+                         web_src/js/components/RepoRecentCommits.vue \
+                         $(SVG_SOURCES) \
+                         $(FETCH_SOURCES) \
+                         $(TIME_SOURCES) \
+                         $(COLOR_SOURCES) \
+                         $(UTILS_SOURCES)
+
 LJS := @./librejs-pack.sh
 FJS := public/assets/archive
 FJS_SOURCES := $(WEBPACK_JS) \
@@ -1091,7 +1099,8 @@ FJS_SOURCES := $(WEBPACK_JS) \
                $(DASHBOARD_REPOLIST_SOURCES) \
                $(CONTRIBUTORS_GRAPH_SOURCES) \
                $(TOP_AUTHORS_SOURCES) \
-               $(FREQ_GRAPH_SOURCES)
+               $(FREQ_GRAPH_SOURCES) \
+               $(COMMITS_GRAPH_SOURCES)
 
 weblabels: $(FJS_SOURCES)
 	@mkdir -p $(FJS)
@@ -1107,6 +1116,7 @@ weblabels: $(FJS_SOURCES)
 	$(LJS) $(FJS)/contributors-graph.tar.gz $(CONTRIBUTORS_GRAPH_SOURCES)
 	$(LJS) $(FJS)/repo-activity-top-authors.tar.gz $(TOP_AUTHORS_SOURCES)
 	$(LJS) $(FJS)/code-frequency-graph.tar.gz $(FREQ_GRAPH_SOURCES)
+	$(LJS) $(FJS)/recent-commits-graph.tar.gz $(COMMITS_GRAPH_SOURCES)
 
 .PHONY: webpack
 webpack: $(WEBPACK_DEST)
