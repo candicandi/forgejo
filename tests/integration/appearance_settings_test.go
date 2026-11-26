@@ -27,14 +27,14 @@ func TestThemeChange(t *testing.T) {
 	testChangeTheme(t, user, "forgejo-dark")
 	testSelectedTheme(t, user, "forgejo-dark", "Forgejo dark", "")
 
-	// Change theme to gitea-dark and also verify that it's name is not translated
-	testChangeTheme(t, user, "gitea-dark")
-	testSelectedTheme(t, user, "gitea-dark", "gitea-dark", "")
+	// Change theme to forgejo-light and also verify that it's name is not translated
+	testChangeTheme(t, user, "forgejo-light")
+	testSelectedTheme(t, user, "forgejo-light", "Forgejo light", "")
 
 	// Attempt to change theme to a non-existent one and verify that it wasn't
 	// applied, and that there's an error message
 	testChangeTheme(t, user, "non-existent")
-	testSelectedTheme(t, user, "gitea-dark", "gitea-dark", locale.TrString("settings.theme_update_error"))
+	testSelectedTheme(t, user, "forgejo-light", "Forgejo light", locale.TrString("settings.theme_update_error"))
 }
 
 // Test UI fallback in case user's DB entry has a non-existent theme. This can
