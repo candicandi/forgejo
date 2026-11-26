@@ -564,6 +564,7 @@
 	"admin.scim.delete": "Delete",
 	"admin.scim.delete_scim_title": "Delete SCIM client",
 	"admin.scim.delete_scim_desc": "Confirm to delete this SCIM client, this can not be undone.",
+	"admin.scim.deletion_success": "Sucessfully deleted SCIM client.",
 	"admin.scim.scim_manage_panel": "Manage SCIM clients",
 	"admin.scim.name": "Name",
 	"admin.scim.updated": "Updated",

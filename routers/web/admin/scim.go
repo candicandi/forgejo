@@ -4,7 +4,9 @@
 package admin
 
 import (
+	"fmt"
 	"net/http"
+	"net/url"
 
 	"forgejo.org/models/scim"
 	"forgejo.org/modules/base"
@@ -104,7 +106,7 @@ func PostEditSCIMClient(ctx *context.Context) {
 
 	err = scim_service.UpdateSCIMClient(ctx, client)
 	if err != nil {
-		ctx.ServerError("scim_service.GetSCIMClientByID", err)
+		ctx.ServerError("scim_service.UpdateSCIMClient", err)
 		return
 	}
 
@@ -112,4 +114,23 @@ func PostEditSCIMClient(ctx *context.Context) {
 
 	ctx.Flash.Success(ctx.Tr("admin.scim.updated_success", form.Name))
 	ctx.Redirect(setting.AppSubURL + "/admin/scim")
+}
+
+// DeleteSCIMClient response for deleting a scim client
+func DeleteSCIMClient(ctx *context.Context) {
+	client, err := scim_service.GetSCIMClientByID(ctx, ctx.ParamsInt64("clientId"))
+	if err != nil {
+		ctx.ServerError("scim_service.GetSCIMClientByID", err)
+		return
+	}
+
+	if err = scim_service.DeleteSCIMClientByID(ctx, client.ID); err != nil {
+		ctx.Flash.Error(fmt.Sprintf("scim_service.DeleteSCIMClientByID: %v", err))
+		ctx.JSONRedirect(setting.AppSubURL + "/admin/scim/" + url.PathEscape(ctx.Params("clientId")))
+		return
+	}
+	log.Trace("SCIM client deleted by admin(%s): %d", ctx.Doer.Name, client.ID)
+
+	ctx.Flash.Success(ctx.Tr("admin.scim.deletion_success"))
+	ctx.JSONRedirect(setting.AppSubURL + "/admin/scim")
 }

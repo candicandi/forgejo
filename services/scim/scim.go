@@ -15,7 +15,7 @@ type ClientOpts struct {
 }
 
 func NewSCIMClient(opts *ClientOpts) *scim_model.Client {
-	// TODO Validation here
+	// TODO Validation here: is name url save?
 	return &scim_model.Client{Name: opts.Name, IsActive: opts.IsActive}
 }
 
