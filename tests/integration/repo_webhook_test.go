@@ -4,6 +4,7 @@
 package integration
 
 import (
+	"fmt"
 	"maps"
 	"net/http"
 	"net/http/httptest"
@@ -323,7 +324,8 @@ func TestWebhookForms(t *testing.T) {
 	t.Run("git_pages/public-repo", func(t *testing.T) {
 		resp := session.MakeRequest(t, NewRequest(t, "GET", "/user2/repo1/settings/hooks/git_pages/new"), http.StatusOK)
 		htmlForm := NewHTMLParser(t, resp.Body)
-		htmlForm.AssertSelection(t, htmlForm.FindByText("div.repo-setting-content div.ui.warning.message", locale.TrString("webhooks.git_pages.private_repository")), false)
+		htmlForm.AssertElement(t, ".repo-setting-content div.ui.warning.message", false)
+		htmlForm.AssertSelection(t, htmlForm.FindByText("div.repo-setting-content div.ui.warning.message span", locale.TrString("webhooks.git_pages.private_repository")), false)
 	})
 	t.Run("git_pages/private-repo", func(t *testing.T) {
 		privRepo := forgery.CreateRepository(t, user2, &forgery.CreateRepositoryOptions{
@@ -331,8 +333,9 @@ func TestWebhookForms(t *testing.T) {
 		})
 		resp := session.MakeRequest(t, NewRequest(t, "GET", privRepo.Link()+"/settings/hooks/git_pages/new"), http.StatusOK)
 		htmlForm := NewHTMLParser(t, resp.Body)
-		htmlForm.AssertSelection(t, htmlForm.FindByText("div.repo-setting-content div.ui.warning.message", locale.TrString("webhooks.git_pages.private_repository")), true)
-		htmlForm.AssertSelection(t, htmlForm.Find("div.repo-setting-content div.ui.warning.message a[href='../../#:~:text="+locale.TrString("repo.visibility")+"']"), true)
+		htmlForm.AssertElement(t, ".repo-setting-content div.ui.warning.message", true)
+		htmlForm.AssertSelection(t, htmlForm.FindByText(".repo-setting-content div.ui.warning.message span", locale.TrString("webhooks.git_pages.private_repository")), true)
+		htmlForm.AssertElement(t, fmt.Sprintf(".repo-setting-content div.ui.warning.message a[href='../../#:~:text=%s']", locale.TrString("repo.visibility")), true)
 	})
 	t.Run("git_pages/limited-owner", func(t *testing.T) {
 		ltdOrg := forgery.CreateOrganisation(t, user2, &forgery.CreateOrganisationOptions{
@@ -343,8 +346,9 @@ func TestWebhookForms(t *testing.T) {
 		})
 		resp := session.MakeRequest(t, NewRequest(t, "GET", ltdRepo.Link()+"/settings/hooks/git_pages/new"), http.StatusOK)
 		htmlForm := NewHTMLParser(t, resp.Body)
-		htmlForm.AssertSelection(t, htmlForm.FindByText("div.repo-setting-content div.ui.warning.message", locale.TrString("webhooks.git_pages.private_repository")), true)
-		htmlForm.AssertSelection(t, htmlForm.Find("div.repo-setting-content div.ui.warning.message a[href='/org/"+ltdOrg.Name+"/settings#:~:text="+locale.TrString("org.settings.visibility")+"']"), true)
+		htmlForm.AssertElement(t, ".repo-setting-content div.ui.warning.message", true)
+		htmlForm.AssertSelection(t, htmlForm.FindByText(".repo-setting-content div.ui.warning.message span", fmt.Sprintf("%s %s", locale.TrString("webhooks.git_pages.private_repository"), locale.TrString("webhooks.git_pages.private_owner", locale.TrString("org.settings.visibility.limited_shortname")))), true)
+		htmlForm.AssertElement(t, fmt.Sprintf(".repo-setting-content div.ui.warning.message a[href='/org/%s/settings#:~:text=%s']", ltdOrg.Name, locale.TrString("org.settings.visibility")), true)
 	})
 }
 
