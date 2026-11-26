@@ -12,13 +12,15 @@
 					<input name="name" placeholder={{ctx.Locale.Tr "admin.scim.client_name_description"}} value="{{.SCIMClientName}}" autofocus required maxlength="128">
 				</label>
 				<div class="ui checkbox">
-					<label for="client_active"><strong>{{ctx.Locale.Tr "admin.scim.client_active"}}</strong></label>
-					<input id="client_active" name="is_active" type="checkbox" {{if .client_active}}checked{{end}}>
-					<p class="help">{{ctx.Locale.Tr "admin.scim.client_active_help"}}</p>
+					<label for="client_active"><strong>{{ctx.Locale.Tr "admin.scim.client_activate"}}</strong></label>
+					<input id="client_active" name="is_active" type="checkbox" {{if .IsActive}}checked{{end}}>
+					<p class="help">{{ctx.Locale.Tr "admin.scim.client_activate_help"}}</p>
 				</div>
+				<p></p>
 				<div class="ui checkbox">
 					<label for="generate_token"><strong>{{ctx.Locale.Tr "admin.scim.generate_token"}}</strong></label>
 					<input id="generate_token" name="generate_token" type="checkbox" {{if .generate_token}}checked{{end}}>
+					<p class="help">{{ctx.Locale.Tr "admin.scim.generate_token_help"}}</p>
 				</div>
 			</fieldset>
 			<div class="field button-sequence">

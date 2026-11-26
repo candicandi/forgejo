@@ -14,7 +14,7 @@
 				<div class="ui checkbox">
 					<label for="client_active"><strong>{{ctx.Locale.Tr "admin.scim.client_activate"}}</strong></label>
 					<input id="client_active" name="is_active" type="checkbox" {{if .IsActive}}checked{{end}}>
-					<p class="help">{{ctx.Locale.Tr "admin.scim.client_activate_helper" .SCIMClientName}}</p>
+					<p class="help">{{ctx.Locale.Tr "admin.scim.client_activate_help"}}</p>
 				</div>
 				<div class="ui checkbox">
 					<label for="generate_token"><strong>{{ctx.Locale.Tr "admin.scim.regenerate_token"}}</strong></label>
