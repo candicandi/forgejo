@@ -727,6 +727,39 @@ func TestGiteaUploadRemapUserName(t *testing.T) {
 	assert.Equal(t, linkedUser.ID, target.GetUserID())
 }
 
+func TestGiteaUploadRemapUserNameByNonAdmin(t *testing.T) {
+	unittest.PrepareTestEnv(t)
+	user := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
+	assert.False(t, user.IsAdmin, "user is not supposed be a admin")
+	var (
+		opts = base.MigrateOptions{
+			Issues:            true,
+			DirectUserMapping: true,
+		}
+		repoName = "test_repo"
+		uploader = NewGiteaLocalUploader(t.Context(), user, user.Name, repoName)
+	)
+	defer uploader.Close()
+
+	fixturePath := "./testdata/github/full_download"
+	server := unittest.NewMockWebServer(t, "https://api.github.com", fixturePath, false)
+	defer server.Close()
+
+	// Mock Data
+	repoMock := &base.Repository{
+		Name:          repoName,
+		Owner:         "forgejo",
+		Description:   "Some mock repo",
+		CloneURL:      server.URL + "/forgejo/test_repo.git",
+		OriginalURL:   server.URL + "/forgejo/test_repo",
+		DefaultBranch: "master",
+		Website:       "https://codeberg.org/forgejo/forgejo/",
+	}
+
+	// Create Repo
+	require.ErrorContains(t, uploader.CreateRepo(repoMock, opts), "Only admins are allowed")
+}
+
 func TestGiteaUploadUpdateGitForPullRequest(t *testing.T) {
 	unittest.PrepareTestEnv(t)
 
