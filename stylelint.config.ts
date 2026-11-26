@@ -1,11 +1,4 @@
-import {fileURLToPath} from 'node:url';
 import type {Config} from 'stylelint';
-
-const cssVarFiles = [
-  fileURLToPath(new URL('web_src/css/base.css', import.meta.url)),
-  fileURLToPath(new URL('web_src/css/themes/theme-gitea-light.css', import.meta.url)),
-  fileURLToPath(new URL('web_src/css/themes/theme-gitea-dark.css', import.meta.url)),
-];
 
 export default {
   plugins: [
@@ -146,7 +139,10 @@ export default {
     'comment-pattern': null,
     'comment-whitespace-inside': null,
     'comment-word-disallowed-list': null,
-    'csstools/value-no-unknown-custom-properties': [true, {importFrom: cssVarFiles}],
+    'csstools/value-no-unknown-custom-properties': [true, {importFrom: [
+      'web_src/css/base.css',
+      'web_src/css/themes/theme-forgejo-dark.css',
+    ]}],
     'custom-media-pattern': null,
     'custom-property-empty-line-before': null,
     'custom-property-no-missing-var-function': true,
