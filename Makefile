@@ -1051,8 +1051,9 @@ DASHBOARD_REPOLIST_SOURCES := web_src/js/features/dashboard-repo-list.ts \
                               $(SVG_SOURCES) \
                               $(FETCH_SOURCES)
 
-LJS := public/assets/archive
-LJS_SOURCES := $(WEBPACK_JS) \
+LJS := @./librejs-pack.sh
+FJS := public/assets/archive
+FJS_SOURCES := $(WEBPACK_JS) \
                $(WEBCOMPONENTS_SOURCES) \
                $(FORGEJO_SWAGGER_SOURCES) \
                $(SWAGGER_SOURCES) \
@@ -1062,17 +1063,17 @@ LJS_SOURCES := $(WEBPACK_JS) \
                $(HEATMAP_SOURCES) \
                $(DASHBOARD_REPOLIST_SOURCES)
 
-weblabels: $(LJS_SOURCES)
-	@mkdir -p $(LJS)
-	@./librejs-pack.sh $(LJS)/forgejo_web_src.tar.gz $(WEBPACK_JS)
-	@./librejs-pack.sh $(LJS)/forgejo_webcomponents.tar.gz $(WEBCOMPONENTS_SOURCES)
-	@./librejs-pack.sh $(LJS)/forgejo_swagger.tar.gz $(FORGEJO_SWAGGER_SOURCES)
-	@./librejs-pack.sh $(LJS)/swagger.tar.gz $(SWAGGER_SOURCES)
-	@./librejs-pack.sh $(LJS)/eventsource_sharedworker.tar.gz $(EVENTSOURCE_SOURCES)
-	@./librejs-pack.sh $(LJS)/demo.tar.gz $(DEMO_SOURCES)
-	@./librejs-pack.sh $(LJS)/repo-branch-tag-selector.tar.gz $(REPO_BRANCH_TAG_SELECTOR_SOURCES)
-	@./librejs-pack.sh $(LJS)/activity-heatmap.tar.gz $(HEATMAP_SOURCES)
-	@./librejs-pack.sh $(LJS)/dashboard-repo-list.tar.gz $(DASHBOARD_REPOLIST_SOURCES)
+weblabels: $(FJS_SOURCES)
+	@mkdir -p $(FJS)
+	$(LJS) $(FJS)/forgejo_web_src.tar.gz $(WEBPACK_JS)
+	$(LJS) $(FJS)/forgejo_webcomponents.tar.gz $(WEBCOMPONENTS_SOURCES)
+	$(LJS) $(FJS)/forgejo_swagger.tar.gz $(FORGEJO_SWAGGER_SOURCES)
+	$(LJS) $(FJS)/swagger.tar.gz $(SWAGGER_SOURCES)
+	$(LJS) $(FJS)/eventsource_sharedworker.tar.gz $(EVENTSOURCE_SOURCES)
+	$(LJS) $(FJS)/demo.tar.gz $(DEMO_SOURCES)
+	$(LJS) $(FJS)/repo-branch-tag-selector.tar.gz $(REPO_BRANCH_TAG_SELECTOR_SOURCES)
+	$(LJS) $(FJS)/activity-heatmap.tar.gz $(HEATMAP_SOURCES)
+	$(LJS) $(FJS)/dashboard-repo-list.tar.gz $(DASHBOARD_REPOLIST_SOURCES)
 
 .PHONY: webpack
 webpack: $(WEBPACK_DEST)
