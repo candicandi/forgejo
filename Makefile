@@ -1070,6 +1070,14 @@ TOP_AUTHORS_SOURCES := web_src/js/features/repo-activity-top-authors.ts \
                        web_src/js/components/RepoActivityTopAuthors.vue \
                        $(COLOR_SOURCES)
 
+FREQ_GRAPH_SOURCES := web_src/js/features/code-frequency.js \
+                      web_src/js/components/RepoCodeFrequency.vue \
+                      $(SVG_SOURCES) \
+                      $(FETCH_SOURCES) \
+                      $(TIME_SOURCES) \
+                      $(COLOR_SOURCES) \
+                      $(UTILS_SOURCES)
+
 LJS := @./librejs-pack.sh
 FJS := public/assets/archive
 FJS_SOURCES := $(WEBPACK_JS) \
@@ -1082,7 +1090,8 @@ FJS_SOURCES := $(WEBPACK_JS) \
                $(HEATMAP_SOURCES) \
                $(DASHBOARD_REPOLIST_SOURCES) \
                $(CONTRIBUTORS_GRAPH_SOURCES) \
-               $(TOP_AUTHORS_SOURCES)
+               $(TOP_AUTHORS_SOURCES) \
+               $(FREQ_GRAPH_SOURCES)
 
 weblabels: $(FJS_SOURCES)
 	@mkdir -p $(FJS)
@@ -1097,6 +1106,7 @@ weblabels: $(FJS_SOURCES)
 	$(LJS) $(FJS)/dashboard-repo-list.tar.gz $(DASHBOARD_REPOLIST_SOURCES)
 	$(LJS) $(FJS)/contributors-graph.tar.gz $(CONTRIBUTORS_GRAPH_SOURCES)
 	$(LJS) $(FJS)/repo-activity-top-authors.tar.gz $(TOP_AUTHORS_SOURCES)
+	$(LJS) $(FJS)/code-frequency-graph.tar.gz $(FREQ_GRAPH_SOURCES)
 
 .PHONY: webpack
 webpack: $(WEBPACK_DEST)
