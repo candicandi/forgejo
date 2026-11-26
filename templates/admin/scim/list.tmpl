@@ -13,6 +13,7 @@
 						<th>ID</th>
 						<th>{{ctx.Locale.Tr "admin.scim.name"}}</th>
 						<th>{{ctx.Locale.Tr "admin.scim.client_active"}}</th>
+						<th>{{ctx.Locale.Tr "admin.scim.client_active_endpoint_desc"}}</th>
 						<th>{{ctx.Locale.Tr "admin.scim.updated"}}</th>
 						<th>{{ctx.Locale.Tr "admin.scim.created"}}</th>
 						<th>{{ctx.Locale.Tr "admin.scim.edit"}}</th>
@@ -24,6 +25,7 @@
 							<td>{{.ID}}</td>
 							<td><a href="{{AppSubUrl}}/admin/scim/{{.ID}}">{{.Name}}</a></td>
 							<td>{{if .IsActive}}{{svg "octicon-check"}}{{else}}{{svg "octicon-x"}}{{end}}</td>
+							<td>{{if .IsActive}}{{ctx.Locale.Tr "admin.scim.client_active_endpoint" .Name}}{{else}}-{{end}}</td>
 							<td>{{DateUtils.AbsoluteShort .UpdatedUnix}}</td>
 							<td>{{DateUtils.AbsoluteShort .CreatedUnix}}</td>
 							<td><a href="{{AppSubUrl}}/admin/scim/{{.ID}}">{{svg "octicon-pencil"}}</a></td>
