@@ -10,9 +10,20 @@ import (
 )
 
 type ClientOpts struct {
-	Name     string
-	IsActive bool
+	Name        string
+	IsActive    bool
+	CreateToken bool
 }
+
+// TODO Token Creation
+// 1. Check if user with name SCIMClientAccessTokenCreator exists
+// 2. if not, create it so that
+// 	- the user type is ... bot?: UserTypeBot
+// 	- login is not possible: ProhibitLogin true
+//	- the user is hidden: Visibility: structs.VisibleTypePrivate
+//	- the user is restricted? Maybe not
+// 3. with existing user, create a token, so
+//  - scope is limited to write:user, write:org
 
 func NewSCIMClient(opts *ClientOpts) *scim_model.Client {
 	// TODO Validation here: is name url save?
