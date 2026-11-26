@@ -235,6 +235,11 @@ func HookPreReceive(ctx *app_context.PrivateContext) {
 			preReceiveFor(ourCtx, oldCommitID, newCommitID, refFullName)
 		case refFullName.IsPull():
 			preReceivePull(ourCtx, oldCommitID, newCommitID, refFullName)
+		case refFullName.IsPullComment():
+			ctx.JSON(http.StatusForbidden, private.Response{
+				UserMsg: fmt.Sprintf("Force push comment references (%sN/comment/D/{new,old}) are read-only, and cannot be written.", git.PullRequestForcePush),
+			})
+			return
 		default:
 			if ourCtx.isOverQuota {
 				ourCtx.quotaExceeded()
@@ -581,6 +586,28 @@ func preReceivePull(ctx *preReceiveContext, oldCommitID, newCommitID string, ref
 	if pullIndex <= 0 {
 		ctx.JSON(http.StatusForbidden, private.Response{
 			UserMsg: fmt.Sprintf("Invalid ref: %s", refFullName),
+		})
+		return
+	}
+
+	// special case: when mirroring, refs/pull/... will get push-deleted
+	// let pre-receive pass and ignore deletion in agit.ProcReceive
+	// (returning an error here would prevent mirroring the other refs)
+	//
+	// check before fetching the pull request, since non-existing PRs may get deleted
+	// https://codeberg.org/forgejo/forgejo/pulls/14885
+	objectFormat := ctx.Repo.GetObjectFormat()
+	if newCommitID == objectFormat.EmptyObjectID().String() {
+		if ctx.canWriteCode() {
+			// pass to agit.ProcReceive
+			return
+		}
+		if ctx.Written() {
+			return
+		}
+		// user has no write permission: hard-failure
+		ctx.JSON(http.StatusForbidden, private.Response{
+			UserMsg: "Pull-requests cannot be deleted via git push.",
 		})
 		return
 	}
