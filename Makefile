@@ -1037,6 +1037,9 @@ REPO_BRANCH_TAG_SELECTOR_SOURCES := web_src/js/features/repo-branch-tag-selector
                                     web_src/js/modules/fetch.ts \
                                     $(TOAST_SOURCES)
 
+HEATMAP_SOURCES := web_src/js/features/heatmap.js \
+                   web_src/js/components/ActivityHeatmap.vue \
+
 LJS := public/assets/archive
 LJS_SOURCES := $(WEBPACK_JS) \
                $(WEBCOMPONENTS_SOURCES) \
@@ -1044,7 +1047,8 @@ LJS_SOURCES := $(WEBPACK_JS) \
                $(SWAGGER_SOURCES) \
                $(EVENTSOURCE_SOURCES) \
                $(DEMO_SOURCES) \
-               $(REPO_BRANCH_TAG_SELECTOR_SOURCES)
+               $(REPO_BRANCH_TAG_SELECTOR_SOURCES) \
+               $(HEATMAP_SOURCES)
 
 weblabels: $(LJS_SOURCES)
 	@mkdir -p $(LJS)
@@ -1055,6 +1059,7 @@ weblabels: $(LJS_SOURCES)
 	@./librejs-pack.sh $(LJS)/eventsource_sharedworker.tar.gz $(EVENTSOURCE_SOURCES)
 	@./librejs-pack.sh $(LJS)/demo.tar.gz $(DEMO_SOURCES)
 	@./librejs-pack.sh $(LJS)/repo-branch-tag-selector.tar.gz $(REPO_BRANCH_TAG_SELECTOR_SOURCES)
+	@./librejs-pack.sh $(LJS)/activity-heatmap.tar.gz $(HEATMAP_SOURCES)
 
 .PHONY: webpack
 webpack: $(WEBPACK_DEST)
