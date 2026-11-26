@@ -1098,6 +1098,9 @@ CITATION_INFO_SOURCES := web_src/js/webcomponents/citation-information.ts \
                          $(UTILS_SOURCES) \
                          $(TAB_SOURCES)
 
+CODEMIRROR_SOURCES := web_src/js/features/codemirror.ts \
+                      $(shell find node_modules/@codemirror -type f)
+
 LJS := @./librejs-pack.sh
 FJS := public/assets/archive
 FJS_SOURCES := $(WEBPACK_JS) \
@@ -1116,7 +1119,8 @@ FJS_SOURCES := $(WEBPACK_JS) \
                $(COMMITS_GRAPH_SOURCES) \
                $(AUTHORS_FREQ_COMMITS_SOURCES) \
                $(ASCIINEMA_PLAYER_SOURCES) \
-               $(CITATION_INFO_SOURCES)
+               $(CITATION_INFO_SOURCES) \
+               $(CODEMIRROR_SOURCES)
 
 weblabels: $(FJS_SOURCES)
 	@mkdir -p $(FJS)
@@ -1137,6 +1141,7 @@ weblabels: $(FJS_SOURCES)
 	$(LJS) $(FJS)/authors-frequency-commits-graph.tar.gz $(AUTHORS_FREQ_COMMITS_SOURCES)
 	$(LJS) $(FJS)/asciinema-player.tar.gz $(ASCIINEMA_PLAYER_SOURCES)
 	$(LJS) $(FJS)/citation-information.tar.gz $(CITATION_INFO_SOURCES)
+	$(LJS) $(FJS)/codemirror.tar.gz $(CODEMIRROR_SOURCES)
 
 .PHONY: webpack
 webpack: $(WEBPACK_DEST)
