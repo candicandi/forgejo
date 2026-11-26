@@ -1008,8 +1008,7 @@ func registerRoutes(m *web.Route) {
 		m.Group("/scim", func() {
 			m.Get("", admin.ListSCIMClients)
 			m.Combo("/new").Get(admin.GetNewSCIMClient).Post(web.Bind(forms.SCIMClientForm{}), admin.PostNewSCIMClient)
-			m.Combo("/{clientId}").Get(admin.GetEditSCIMClient)
-			//				.Post(web.Bind(forms.AuthenticationForm{}), admin.PostEditSCIMClient)
+			m.Combo("/{clientId}").Get(admin.GetEditSCIMClient).Post(web.Bind(forms.SCIMClientForm{}), admin.PostEditSCIMClient)
 			//			m.Post("/{authid}/delete", admin.DeleteSCIMClient)
 		})
 

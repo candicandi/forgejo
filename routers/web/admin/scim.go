@@ -73,9 +73,43 @@ func PostNewSCIMClient(ctx *context.Context) {
 }
 
 func GetEditSCIMClient(ctx *context.Context) {
+	ctx.Data["Title"] = ctx.Tr("admin.scim")
+	ctx.Data["PageIsAdminSCIMClients"] = true
+
+	client, err := scim_service.GetSCIMClientByID(ctx, ctx.ParamsInt64("clientId"))
+	if err != nil {
+		ctx.ServerError("scim_service.GetSCIMClientByID", err)
+		return
+	}
+
+	ctx.Data["SCIMClientName"] = client.Name
+	ctx.Data["IsActive"] = client.IsActive
+
+	ctx.HTML(http.StatusOK, tplSCIMClientEdit)
+}
+
+func PostEditSCIMClient(ctx *context.Context) {
 	form := *web.GetForm(ctx).(*forms.SCIMClientForm)
 	ctx.Data["Title"] = ctx.Tr("admin.scim")
 	ctx.Data["PageIsAdminSCIMClients"] = true
-	ctx.Data["SCIMClientName"] = form.Name
-	ctx.Data["SCIMClientActive"] = form.IsActive
+
+	client, err := scim_service.GetSCIMClientByID(ctx, ctx.ParamsInt64("clientId"))
+	if err != nil {
+		ctx.ServerError("scim_service.GetSCIMClientByID", err)
+		return
+	}
+
+	client.Name = form.Name
+	client.IsActive = form.IsActive
+
+	err = scim_service.UpdateSCIMClient(ctx, client)
+	if err != nil {
+		ctx.ServerError("scim_service.GetSCIMClientByID", err)
+		return
+	}
+
+	log.Trace("SCIMClient updated by admin(%s): %s", ctx.Doer.Name, form.Name)
+
+	ctx.Flash.Success(ctx.Tr("admin.scim.updated_success", form.Name))
+	ctx.Redirect(setting.AppSubURL + "/admin/scim")
 }
