@@ -5,14 +5,18 @@
 {{if .Repository.IsPrivate}}
 <div class="ui warning message flash-message flash-warning">
 <span>{{ctx.Locale.Tr "webhooks.git_pages.private_repository"}}</span>
+{{if or .IsAdmin .IsRepositoryOwner}}
 <a href="{{if $isNew}}../{{end}}../#:~:text={{ctx.Locale.Tr "repo.visibility"}}">{{ctx.Locale.Tr "webhooks.git_pages.private_settings_link" (ctx.Locale.Tr "repository")}}</a>
+{{else}}{{ctx.Locale.Tr "webhooks.git_pages.private_unprivileged"}}{{end}}
 </div>
 {{else if not (eq $ownerVisibility 0)}}
 <div class="ui warning message flash-message flash-warning">
 {{if eq $ownerVisibility 1}}{{$ownerVisibility = ctx.Locale.Tr "org.settings.visibility.limited_shortname"}}{{else}}{{$ownerVisibility = ctx.Locale.Tr "org.settings.visibility.private_shortname"}}{{end}}
 <span>{{ctx.Locale.Tr "webhooks.git_pages.private_repository"}} {{ctx.Locale.Tr "webhooks.git_pages.private_owner" $ownerVisibility}}</span>
 {{if $ownerSettingsType}}{{$ownerSettingsType = ctx.Locale.Tr "concept_user_organization"}}{{else}}{{$ownerSettingsType = ctx.Locale.Tr "your_profile"}}{{end}}
-<a href="{{if .Repository.Owner.IsOrganization}}/org/{{.Repository.Owner.Name}}/settings#:~:text={{ctx.Locale.Tr "org.settings.visibility"}}{{else}}/user/settings#:~:text={{ctx.Locale.Tr "user.visibility.label"}}{{end}}">{{ctx.Locale.Tr "webhooks.git_pages.private_settings_link" $ownerSettingsType}}</a>
+{{if or .IsAdmin (or (eq .SignedUserID .Repository.Owner.ID) (and .Repository.Owner.IsOrganization .IsRepositoryOwner))}}
+<a href="{{if .Repository.Owner.IsOrganization}}/org/{{.Repository.Owner.Name}}/settings#:~:text={{ctx.Locale.Tr "org.settings.visibility"}}{{else if eq .SignedUserID .Repository.Owner.ID}}/user/settings#:~:text={{ctx.Locale.Tr "user.visibility.label"}}{{else if .IsAdmin}}/admin/users/{{.Repository.Owner.ID}}/edit#:~:text={{ctx.Locale.Tr "user.visibility.label"}}{{end}}">{{ctx.Locale.Tr "webhooks.git_pages.private_settings_link" $ownerSettingsType}}</a>
+{{else}}{{ctx.Locale.Tr "webhooks.git_pages.private_unprivileged"}}{{end}}
 </div>
 {{end}}
 
