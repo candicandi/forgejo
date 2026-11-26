@@ -10,6 +10,7 @@ import (
 
 	"forgejo.org/tests"
 	"forgejo.org/tests/forgery"
+
 	"github.com/stretchr/testify/assert"
 )
 
@@ -20,9 +21,11 @@ func TestAdminCRUDSCIMClient(t *testing.T) {
 	session := loginUser(t, user.Name)
 
 	client := addSCIMClient(t, user.Name, map[string]string{
-		"name":      "some-name",
-		"is_active": "on",
+		"name":           "some-name",
+		"is_active":      "on",
+		"generate_token": "on",
 	})
+	assert.NotEmpty(t, client.Token)
 
 	response := session.MakeRequest(t, NewRequestf(t, "GET", "/admin/scim/%d", client.ID), http.StatusOK)
 	htmlDoc := NewHTMLParser(t, response.Body)
