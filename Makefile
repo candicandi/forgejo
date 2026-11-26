@@ -1022,10 +1022,16 @@ SWAGGER_SOURCES := web_src/js/standalone/swagger.js \
 
 EVENTSOURCE_SOURCES := web_src/js/features/eventsource.sharedworker.js
 
+UTILS_SOURCES := web_src/js/utils.ts
+FETCH_SOURCES := web_src/js/modules/fetch.ts \
+                 $(UTILS_SOURCES)
+
+SVG_SOURCES := web_src/js/svg.ts \
+               $(shell find public/assets/img/svg -type f)
+
 TOAST_SOURCES := web_src/js/modules/toast.ts \
-                 web_src/js/svg.ts \
-                 web_src/js/utils.ts \
-                 $(shell find public/assets/img/svg -type f)
+                 $(SVG_SOURCES) \
+                 $(UTILS_SOURCES)
 
 DEMO_SOURCES := web_src/js/standalone/demo.ts \
                 web_src/css/standalone/demo.css \
@@ -1034,11 +1040,16 @@ DEMO_SOURCES := web_src/js/standalone/demo.ts \
 REPO_BRANCH_TAG_SELECTOR_SOURCES := web_src/js/features/repo-branch-tag-selector.js \
                                     web_src/js/components/RepoBranchTagSelector.vue \
                                     web_src/js/utils/url.ts \
-                                    web_src/js/modules/fetch.ts \
+                                    $(FETCH_SOURCES) \
                                     $(TOAST_SOURCES)
 
 HEATMAP_SOURCES := web_src/js/features/heatmap.js \
                    web_src/js/components/ActivityHeatmap.vue \
+
+DASHBOARD_REPOLIST_SOURCES := web_src/js/features/dashboard-repo-list.ts \
+                              web_src/js/components/DashboardRepoList.vue \
+                              $(SVG_SOURCES) \
+                              $(FETCH_SOURCES)
 
 LJS := public/assets/archive
 LJS_SOURCES := $(WEBPACK_JS) \
@@ -1048,7 +1059,8 @@ LJS_SOURCES := $(WEBPACK_JS) \
                $(EVENTSOURCE_SOURCES) \
                $(DEMO_SOURCES) \
                $(REPO_BRANCH_TAG_SELECTOR_SOURCES) \
-               $(HEATMAP_SOURCES)
+               $(HEATMAP_SOURCES) \
+               $(DASHBOARD_REPOLIST_SOURCES)
 
 weblabels: $(LJS_SOURCES)
 	@mkdir -p $(LJS)
@@ -1060,6 +1072,7 @@ weblabels: $(LJS_SOURCES)
 	@./librejs-pack.sh $(LJS)/demo.tar.gz $(DEMO_SOURCES)
 	@./librejs-pack.sh $(LJS)/repo-branch-tag-selector.tar.gz $(REPO_BRANCH_TAG_SELECTOR_SOURCES)
 	@./librejs-pack.sh $(LJS)/activity-heatmap.tar.gz $(HEATMAP_SOURCES)
+	@./librejs-pack.sh $(LJS)/dashboard-repo-list.tar.gz $(DASHBOARD_REPOLIST_SOURCES)
 
 .PHONY: webpack
 webpack: $(WEBPACK_DEST)
