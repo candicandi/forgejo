@@ -9,9 +9,14 @@ import (
 	scim_model "forgejo.org/models/scim"
 )
 
-func NewSCIMClient(name string) *scim_model.Client {
+type ClientOpts struct {
+	Name     string
+	IsActive bool
+}
+
+func NewSCIMClient(opts *ClientOpts) *scim_model.Client {
 	// TODO Validation here
-	return &scim_model.Client{Name: name}
+	return &scim_model.Client{Name: opts.Name, IsActive: opts.IsActive}
 }
 
 func CreateSCIMClient(ctx context.Context, sc *scim_model.Client) error {

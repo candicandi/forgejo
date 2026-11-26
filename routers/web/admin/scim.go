@@ -8,6 +8,8 @@ import (
 
 	"forgejo.org/models/scim"
 	"forgejo.org/modules/base"
+	"forgejo.org/modules/log"
+	"forgejo.org/modules/setting"
 	"forgejo.org/modules/web"
 	"forgejo.org/services/context"
 	"forgejo.org/services/forms"
@@ -51,8 +53,12 @@ func PostNewSCIMClient(ctx *context.Context) {
 	ctx.Data["PageIsAdminSCIMClients"] = true
 
 	ctx.Data["SCIMClientName"] = form.Name
+	ctx.Data["IsActive"] = form.IsActive
 
-	scimClient := scim_service.NewSCIMClient(form.Name)
+	scimClient := scim_service.NewSCIMClient(&scim_service.ClientOpts{
+		Name:     form.Name,
+		IsActive: form.IsActive,
+	})
 
 	// TODO Check if token should be generated
 	if err := scim_service.CreateSCIMClient(ctx, scimClient); err != nil {
@@ -60,7 +66,10 @@ func PostNewSCIMClient(ctx *context.Context) {
 		return
 	}
 
-	ctx.HTML(http.StatusOK, tplSCIMClients)
+	log.Trace("SCIMClient created by admin(%s): %s", ctx.Doer.Name, form.Name)
+
+	ctx.Flash.Success(ctx.Tr("admin.scim.new_success", form.Name))
+	ctx.Redirect(setting.AppSubURL + "/admin/scim")
 }
 
 func GetEditSCIMClient(ctx *context.Context) {
