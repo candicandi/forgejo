@@ -33,6 +33,10 @@ export default {
       files: '**/*.tmpl',
       ignoreFiles: [
         'templates/shared/quota_overview.tmpl', // // the mix of go in the style attribute confuses the css parser
+        'templates/mail/issue/default.tmpl',
+        'templates/repo/branch/list.tmpl',
+        'templates/repo/diff/stats.tmpl',
+        'templates/repo/pulls/tab_menu.tmpl',
       ],
       customSyntax: 'postcss-html',
       rules: {
