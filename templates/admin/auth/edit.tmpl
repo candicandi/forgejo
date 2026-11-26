@@ -414,7 +414,7 @@
 					<div class="field">
 						<label for="oauth2_scim_token">{{ctx.Locale.Tr "admin.scim.token"}}</label>
 						<input id="oauth2_scim_token" name="oauth2_scim_token" value="{{$cfg.ScimToken}}">
-						<p class="help">{{ctx.Locale.Tr "admin.scim.token.helper"}} <code>{{AppUrl}}api/scim/{{PathEscape .Source.Name}}/v2/</code></p>
+						<p class="help">{{ctx.Locale.Tr "admin.scim.token_helper"}} <code>{{AppUrl}}api/scim/{{PathEscape .Source.Name}}/v2/</code></p>
 					</div>
 				{{end}}
 
