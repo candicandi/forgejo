@@ -17,15 +17,15 @@ func init() {
 }
 
 func addSCIMClientTable(x *xorm.Engine) error {
-	type SCIMClient struct {
-		ID       int64              `xorm:"pk autoincr"`
-		Name     string             `xorm:"varchar(255) unique"` // key should be lowercase
-		Token    []byte             `xorm:"BLOB"`
-		IsActive bool               `xorm:"NOT NULL DEFAULT false"`
-		Created  timeutil.TimeStamp `xorm:"created"`
-		Updated  timeutil.TimeStamp `xorm:"updated"`
+	type Client struct {
+		ID          int64              `xorm:"pk autoincr"`
+		Name        string             `xorm:"varchar(255) unique"` // key should be lowercase
+		Token       []byte             `xorm:"BLOB"`
+		IsActive    bool               `xorm:"NOT NULL DEFAULT false"`
+		CreatedUnix timeutil.TimeStamp `xorm:"created"`
+		UpdatedUnix timeutil.TimeStamp `xorm:"updated"`
 	}
 
-	_, err := x.SyncWithOptions(xorm.SyncOptions{IgnoreDropIndices: true}, &SCIMClient{})
+	_, err := x.SyncWithOptions(xorm.SyncOptions{IgnoreDropIndices: true}, &Client{})
 	return err
 }
