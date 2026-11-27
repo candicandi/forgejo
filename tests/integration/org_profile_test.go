@@ -239,7 +239,8 @@ quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequa
 			doc.AssertElement(t, teamsLink, true)
 			doc.AssertElement(t, team12Link, false)
 
-			// org member, part of the team
+			// org member, part of the team but not owner
+			unittest.AssertNotExistsBean(t, &org_model.TeamUser{UID: 28, TeamID: 1 /* owners team of org3 */})
 			session = loginUser(t, "user28")
 			req = NewRequest(t, "GET", "/org3")
 			doc = NewHTMLParser(t, session.MakeRequest(t, req, http.StatusOK).Body)
@@ -247,6 +248,7 @@ quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequa
 			doc.AssertElement(t, team12Link, true)
 
 			// org owner
+			unittest.BeanExists(t, &org_model.TeamUser{UID: 2, TeamID: 1 /* owners team of org3 */})
 			session = loginUser(t, "user2")
 			req = NewRequest(t, "GET", "/org3")
 			doc = NewHTMLParser(t, session.MakeRequest(t, req, http.StatusOK).Body)
