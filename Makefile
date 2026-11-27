@@ -1105,6 +1105,11 @@ COLORPICKER_SOURCES := web_src/js/features/colorpicker.js \
                        $(shell find node_modules/vanilla-colorful) \
                        web_src/css/features/colorpicker.css
 
+DIFF_SELECTOR_SOURCES := web_src/js/features/repo-diff-commitselect.js \
+                         web_src/js/components/DiffCommitSelector.vue \
+                         $(SVG_SOURCES) \
+                         $(FETCH_SOURCES)
+
 LJS := @./librejs-pack.sh
 FJS := public/assets/archive
 FJS_SOURCES := $(WEBPACK_JS) \
@@ -1125,7 +1130,8 @@ FJS_SOURCES := $(WEBPACK_JS) \
                $(ASCIINEMA_PLAYER_SOURCES) \
                $(CITATION_INFO_SOURCES) \
                $(CODEMIRROR_SOURCES) \
-               $(COLORPICKER_SOURCES)
+               $(COLORPICKER_SOURCES) \
+               $(DIFF_SELECTOR_SOURCES)
 
 weblabels: $(FJS_SOURCES)
 	@mkdir -p $(FJS)
@@ -1148,6 +1154,7 @@ weblabels: $(FJS_SOURCES)
 	$(LJS) $(FJS)/citation-information.tar.gz $(CITATION_INFO_SOURCES)
 	$(LJS) $(FJS)/codemirror.tar.gz $(CODEMIRROR_SOURCES)
 	$(LJS) $(FJS)/colorpicker.tar.gz $(COLORPICKER_SOURCES)
+	$(LJS) $(FJS)/diff-commit-selector.tar.gz $(DIFF_SELECTOR_SOURCES)
 
 .PHONY: webpack
 webpack: $(WEBPACK_DEST)
