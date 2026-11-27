@@ -16,13 +16,31 @@
 						<td class="author">
 							<div class="tw-flex">
 								{{$userName := .Author.Name}}
+								{{$coAuthors := .CoAuthors}}
 								{{if .User}}
 									{{if and .User.FullName DefaultShowFullName}}
 										{{$userName = .User.FullName}}
 									{{end}}
-									{{ctx.AvatarUtils.Avatar .User 28 "tw-mr-2"}}<a class="muted author-wrapper" href="{{.User.HomeLink}}">{{$userName}}</a>
+									{{ctx.AvatarUtils.Avatar .User 28 "tw-mr-2"}}
 								{{else}}
 									{{ctx.AvatarUtils.AvatarByEmail .Author.Email .Author.Name 28 "tw-mr-2"}}
+								{{end}}
+								{{if $coAuthors}}
+									<span class="author-wrapper" data-tooltip-content="{{$userName}}{{range $coAuthors}}, {{.Name}}{{end}}">
+										{{if eq (len $coAuthors) 1}}
+											{{$author := $userName}}
+											{{if .User}}
+												{{$author = HTMLFormat `<a class="muted" href="%s">%s</a>` .User.HomeLink $userName}}
+											{{end}}
+											{{ctx.Locale.Tr "repo.commits.two_authors" $author (index $coAuthors 0).Name}}
+										{{else}}
+											{{$count := Eval (len $coAuthors) "+" 1}}
+											{{ctx.Locale.TrPluralString $count "repo.commits.n_authors" $count}}
+										{{end}}
+									</span>
+								{{else if .User}}
+									<a class="muted author-wrapper" href="{{.User.HomeLink}}">{{$userName}}</a>
+								{{else}}
 									<span class="author-wrapper">{{$userName}}</span>
 								{{end}}
 							</div>

@@ -417,6 +417,7 @@ func Diff(ctx *context.Context) {
 	verification := asymkey_model.ParseCommitWithSignature(ctx, commit)
 	ctx.Data["Verification"] = verification
 	ctx.Data["Author"] = user_model.ValidateCommitWithEmail(ctx, commit)
+	ctx.Data["CoAuthorUsers"] = user_model.GetCoAuthorUsers(ctx, commit)
 	ctx.Data["Parents"] = parents
 	ctx.Data["DiffNotAvailable"] = len(diff.Files) == 0
 

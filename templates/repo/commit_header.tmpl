@@ -135,7 +135,7 @@
 	{{template "repo/commit_load_branches_and_tags" .}}
 </div>
 <div class="ui attached segment tw-flex tw-items-center tw-justify-between tw-py-1 commit-header-row tw-flex-wrap {{$class}}">
-		<div class="tw-flex tw-items-center author">
+		<div class="tw-flex tw-items-center tw-flex-wrap author">
 			{{if .Author}}
 				{{ctx.AvatarUtils.Avatar .Author 28 "tw-mr-2"}}
 				{{if .Author.FullName}}
@@ -148,6 +148,26 @@
 				<strong>{{.Commit.Author.Name}}</strong>
 			{{end}}
 			<span class="text grey tw-ml-2" id="authored-time">{{DateUtils.TimeSince .Commit.Author.When}}</span>
+			{{$hasCoAuthors := false}}
+			{{range .Commit.CoAuthors}}
+				{{$user := index $.CoAuthorUsers .Email}}
+				{{/* another e-mail address of the author is not a co-author */}}
+				{{if and $user $.Author (eq $user.ID $.Author.ID)}}{{continue}}{{end}}
+				{{if not $hasCoAuthors}}
+					{{$hasCoAuthors = true}}
+					<span class="tw-ml-2">•</span>
+					<span class="text grey tw-mx-2">{{ctx.Locale.Tr "repo.diff.co_authored_by"}}</span>
+				{{end}}
+				<span class="tw-flex tw-items-center tw-mr-2">
+					{{if $user}}
+						{{ctx.AvatarUtils.Avatar $user 28 "tw-mr-2"}}
+						<a href="{{$user.HomeLink}}"><strong>{{if $user.FullName}}{{$user.FullName}}{{else}}{{.Name}}{{end}}</strong></a>
+					{{else}}
+						{{ctx.AvatarUtils.AvatarByEmail .Email .Name 28 "tw-mr-2"}}
+						<strong>{{.Name}}</strong>
+					{{end}}
+				</span>
+			{{end}}
 			{{if or (ne .Commit.Committer.Name .Commit.Author.Name) (ne .Commit.Committer.Email .Commit.Author.Email)}}
 				<span class="tw-ml-2">•</span>
 				<span class="text grey tw-mx-2">{{ctx.Locale.Tr "repo.diff.committed_by"}}</span>

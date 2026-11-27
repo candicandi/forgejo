@@ -11,7 +11,10 @@ import (
 
 	repo_model "forgejo.org/models/repo"
 	"forgejo.org/models/unittest"
+	user_model "forgejo.org/models/user"
 	"forgejo.org/modules/git"
+	"forgejo.org/modules/json"
+	files_service "forgejo.org/services/repository/files"
 	"forgejo.org/tests"
 
 	"github.com/stretchr/testify/assert"
@@ -97,4 +100,54 @@ func TestLastCommit(t *testing.T) {
 		req := NewRequest(t, "GET", "/user2/repo1/lastcommit/65f1bf27bc3bf70f64657658635e66094edbcb4d")
 		session.MakeRequest(t, req, http.StatusOK)
 	})
+}
+
+func TestRepoCommitCoAuthors(t *testing.T) {
+	defer tests.PrepareTestEnv(t)()
+
+	session := loginUser(t, "user2")
+	repo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 1})
+	user2 := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
+	user4 := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 4})
+
+	commit := func(path, trailers string) string {
+		resp, err := files_service.ChangeRepoFiles(git.DefaultContext, repo, user2, &files_service.ChangeRepoFilesOptions{
+			OldBranch: repo.DefaultBranch,
+			Message:   "Add " + path + "\n\n" + trailers,
+			Files:     []*files_service.ChangeRepoFile{{Operation: "create", TreePath: path, ContentReader: strings.NewReader(path)}},
+		})
+		require.NoError(t, err)
+		return resp.Commit.SHA
+	}
+	// user2 hides their e-mail address, so this is not the author address of their commits
+	shaA := commit("zero.txt", "Co-authored-by: User Two <"+user2.Email+">")
+	userTrailer := "Co-authored-by: User Four <" + user4.Email + ">"
+	commit("one.txt", userTrailer)
+	shaB := commit("two.txt", userTrailer+"\nCo-authored-by: Jane Doe <jane@example.com>")
+
+	resp := session.MakeRequest(t, NewRequest(t, "GET", "/user2/repo1/commit/"+shaB), http.StatusOK)
+	authors := NewHTMLParser(t, resp.Body).Find(".commit-header-row .author")
+	assert.Positive(t, authors.Find("a[href='/user4']").Length())
+	assert.Contains(t, authors.Text(), "Jane Doe")
+	assert.Contains(t, authors.Text(), "co-authored by")
+
+	// another e-mail address of the author is not shown as a co-author
+	resp = session.MakeRequest(t, NewRequest(t, "GET", "/user2/repo1/commit/"+shaA), http.StatusOK)
+	assert.NotContains(t, NewHTMLParser(t, resp.Body).Find(".commit-header-row .author").Text(), "co-authored by")
+
+	resp = session.MakeRequest(t, NewRequest(t, "GET", "/user2/repo1/commits/branch/master"), http.StatusOK)
+	rows := NewHTMLParser(t, resp.Body).Find("#commits-table tbody tr")
+	assert.Equal(t, "3 people", strings.TrimSpace(rows.Eq(0).Find("td.author .author-wrapper").Text()))
+	assert.Equal(t, "User Two and User Four", strings.TrimSpace(rows.Eq(1).Find("td.author .author-wrapper").Text()))
+
+	var stats map[string]struct {
+		TotalCommits int `json:"total_commits"`
+	}
+	require.Eventually(t, func() bool {
+		resp := session.MakeRequest(t, NewRequest(t, "GET", "/user2/repo1/activity/contributors/data"), NoExpectedStatus)
+		return resp.Code == http.StatusOK && json.Unmarshal(resp.Body.Bytes(), &stats) == nil
+	}, 30*time.Second, 200*time.Millisecond)
+	assert.Equal(t, 3, stats[user2.GetEmail()].TotalCommits, "an author who is also a co-author is credited once")
+	assert.Equal(t, 2, stats[user4.Email].TotalCommits)
+	assert.Equal(t, 1, stats["jane@example.com"].TotalCommits)
 }
