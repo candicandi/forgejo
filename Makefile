@@ -1023,6 +1023,8 @@ SWAGGER_SOURCES := web_src/js/standalone/swagger.js \
 EVENTSOURCE_SOURCES := web_src/js/features/eventsource.sharedworker.js
 
 COLOR_SOURCES := web_src/js/utils/color.ts
+DOM_SOURCES := web_src/js/utils/dom.ts
+STORES_SOURCES := web_src/js/modules/stores.js
 TAB_SOURCES := web_src/js/modules/tab.ts
 URL_SOURCES := web_src/js/utils/url.ts
 UTILS_SOURCES := web_src/js/utils.ts
@@ -1035,6 +1037,9 @@ TIME_SOURCES := web_src/js/utils/time.js \
 
 SVG_SOURCES := web_src/js/svg.ts \
                $(shell find public/assets/img/svg -type f)
+
+FILE_FOLD_SOURCES := web_src/js/features/file-fold.js \
+                     $(SVG_SOURCES)
 
 TOAST_SOURCES := web_src/js/modules/toast.ts \
                  $(SVG_SOURCES) \
@@ -1110,6 +1115,13 @@ DIFF_SELECTOR_SOURCES := web_src/js/features/repo-diff-commitselect.js \
                          $(SVG_SOURCES) \
                          $(FETCH_SOURCES)
 
+DIFF_TREE_SOURCES := web_src/js/features/repo-diff-filetree.js \
+                     web_src/js/components/DiffFileTree.vue \
+                     web_src/js/components/DiffFileTreeItem.vue \
+                     $(DOM_SOURCES) \
+                     $(STORES_SOURCES) \
+                     $(FILE_FOLD_SOURCES)
+
 LJS := @./librejs-pack.sh
 FJS := public/assets/archive
 FJS_SOURCES := $(WEBPACK_JS) \
@@ -1131,7 +1143,8 @@ FJS_SOURCES := $(WEBPACK_JS) \
                $(CITATION_INFO_SOURCES) \
                $(CODEMIRROR_SOURCES) \
                $(COLORPICKER_SOURCES) \
-               $(DIFF_SELECTOR_SOURCES)
+               $(DIFF_SELECTOR_SOURCES) \
+               $(DIFF_TREE_SOURCES)
 
 weblabels: $(FJS_SOURCES)
 	@mkdir -p $(FJS)
@@ -1155,6 +1168,7 @@ weblabels: $(FJS_SOURCES)
 	$(LJS) $(FJS)/codemirror.tar.gz $(CODEMIRROR_SOURCES)
 	$(LJS) $(FJS)/colorpicker.tar.gz $(COLORPICKER_SOURCES)
 	$(LJS) $(FJS)/diff-commit-selector.tar.gz $(DIFF_SELECTOR_SOURCES)
+	$(LJS) $(FJS)/diff-file-tree.tar.gz $(DIFF_TREE_SOURCES)
 
 .PHONY: webpack
 webpack: $(WEBPACK_DEST)
