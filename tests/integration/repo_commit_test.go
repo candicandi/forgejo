@@ -14,6 +14,7 @@ import (
 	user_model "forgejo.org/models/user"
 	"forgejo.org/modules/git"
 	"forgejo.org/modules/json"
+	"forgejo.org/modules/test"
 	files_service "forgejo.org/services/repository/files"
 	"forgejo.org/tests"
 
@@ -119,6 +120,8 @@ func TestRepoCommitCoAuthors(t *testing.T) {
 		require.NoError(t, err)
 		return resp.Commit.SHA
 	}
+	// the base of a pull request with the commits below
+	testCreateBranch(t, session, "user2", "repo1", "branch/master", "no-co-authors", http.StatusSeeOther)
 	// user2 hides their e-mail address, so this is not the author address of their commits
 	shaA := commit("zero.txt", "Co-authored-by: User Two <"+user2.Email+">")
 	userTrailer := "Co-authored-by: User Four <" + user4.Email + ">"
@@ -141,8 +144,16 @@ func TestRepoCommitCoAuthors(t *testing.T) {
 
 	resp = session.MakeRequest(t, NewRequest(t, "GET", "/user2/repo1/commits/branch/master"), http.StatusOK)
 	rows := NewHTMLParser(t, resp.Body).Find("#commits-table tbody tr")
-	assert.Equal(t, "3 people", strings.TrimSpace(rows.Eq(0).Find("td.author .author-wrapper").Text()))
+	assert.Equal(t, "3 authors", strings.TrimSpace(rows.Eq(0).Find("td.author .author-wrapper").Text()))
 	assert.Equal(t, "User Two and User Four", strings.TrimSpace(rows.Eq(1).Find("td.author .author-wrapper").Text()))
+
+	resp = testPullCreate(t, session, "user2", "repo1", false, "no-co-authors", "master", "co-authors")
+	resp = session.MakeRequest(t, NewRequest(t, "GET", test.RedirectURL(resp)+"/commits"), http.StatusOK)
+	names := NewHTMLParser(t, resp.Body).Find(".commit .author .author-name")
+	assert.Equal(t, 3, names.Length())
+	assert.Equal(t, "3 authors", strings.TrimSpace(names.Filter("[data-tooltip-content='User Two, User Four, Jane Doe']").Text()))
+	assert.Equal(t, 1, names.Filter("[data-tooltip-content='User Two, User Four']").Find("a[href='/user2']").Length())
+	assert.Contains(t, names.Text(), "User Two and User Four")
 
 	var stats map[string]struct {
 		TotalCommits int `json:"total_commits"`
