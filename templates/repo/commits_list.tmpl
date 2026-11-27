@@ -21,7 +21,7 @@
 									{{if and .User.FullName DefaultShowFullName}}
 										{{$userName = .User.FullName}}
 									{{end}}
-									{{ctx.AvatarUtils.Avatar .User 28 "tw-mr-2"}}
+									<a href="{{.User.HomeLink}}">{{ctx.AvatarUtils.Avatar .User 28 "tw-mr-2"}}</a>
 								{{else}}
 									{{ctx.AvatarUtils.AvatarByEmail .Author.Email .Author.Name 28 "tw-mr-2"}}
 								{{end}}
