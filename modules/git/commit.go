@@ -94,6 +94,7 @@ func trailerBlock(message string) string {
 			inTrailer = true
 		case inTrailer && line != strings.TrimLeft(line, " \t"):
 			// the next line of a wrapped trailer
+			break
 		default:
 			others++
 			inTrailer = false
