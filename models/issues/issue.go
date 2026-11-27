@@ -250,6 +250,10 @@ func (issue *Issue) LoadDiscussComments(ctx context.Context) error {
 	return issue.loadCommentsByType(ctx, CommentTypeComment)
 }
 
+func (issue *Issue) LoadPushComments(ctx context.Context) error {
+	return issue.loadCommentsByType(ctx, CommentTypePullRequestPush)
+}
+
 func (issue *Issue) loadCommentsByType(ctx context.Context, tp CommentType) (err error) {
 	if issue.Comments != nil {
 		return nil

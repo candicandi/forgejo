@@ -1781,6 +1781,7 @@ func registerRoutes(m *web.Route) {
 					m.Post("/remove", context.RepoMustNotBeArchived(), repo.RemoveCommitNotesPullRequest)
 				}, reqSignIn, reqRepoCodeWriter)
 			})
+			m.Get("/range-diff/{old}/{new}", context.RepoRef(), reqRepoIssuesOrPullsReader, reqRepoCodeReader, repo.ViewPullCompareSets)
 			m.Post("/merge", context.RepoMustNotBeArchived(), web.Bind(forms.MergePullRequestForm{}), context.EnforceQuotaWeb(quota_model.LimitSubjectSizeGitAll, context.QuotaTargetRepo), repo.MergePullRequest)
 			m.Post("/cancel_auto_merge", context.RepoMustNotBeArchived(), repo.CancelAutoMergePullRequest)
 			m.Post("/update", repo.UpdatePullRequest)

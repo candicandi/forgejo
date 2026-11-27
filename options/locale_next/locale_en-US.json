@@ -736,6 +736,8 @@
 	"compare.range-diff.file-added": "Added",
 	"compare.range-diff.file-deleted": "Deleted",
 	"compare.range-diff.file-renamed": "Renamed",
+	"repo.pulls.range-diff.commit-set": "Set %[1]d",
+	"repo.pulls.range-diff.base": "Base",
 	"migrate.pagure.description": "Migrate data from pagure.io or other Pagure instances.",
 	"migrate.pagure.incorrect_url": "Incorrect source repository URL has been provided",
 	"migrate.pagure.project_url": "Pagure project URL",

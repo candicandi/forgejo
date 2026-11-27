@@ -45,6 +45,7 @@ import (
 	"forgejo.org/modules/optional"
 	"forgejo.org/modules/setting"
 	"forgejo.org/modules/structs"
+	"forgejo.org/modules/timeutil"
 	"forgejo.org/modules/util"
 	"forgejo.org/modules/web"
 	"forgejo.org/routers/utils"
@@ -63,10 +64,11 @@ import (
 )
 
 const (
-	tplFork        base.TplName = "repo/pulls/fork"
-	tplCompareDiff base.TplName = "repo/diff/compare"
-	tplPullCommits base.TplName = "repo/pulls/commits"
-	tplPullFiles   base.TplName = "repo/pulls/files"
+	tplFork            base.TplName = "repo/pulls/fork"
+	tplCompareDiff     base.TplName = "repo/diff/compare"
+	tplPullCommits     base.TplName = "repo/pulls/commits"
+	tplPullFiles       base.TplName = "repo/pulls/files"
+	tplPullCompareSets base.TplName = "repo/pulls/compare_sets"
 
 	pullRequestTemplateKey = "PullRequestTemplate"
 )
@@ -1272,6 +1274,102 @@ func ViewPullFilesStartingFromCommit(ctx *context.Context) {
 
 func ViewPullFilesForAllCommitsOfPr(ctx *context.Context) {
 	viewPullFiles(ctx, "", "", false, false)
+}
+
+type commitSet struct {
+	Title    string
+	ShortSha string
+	Base     string
+	Head     string
+	Time     timeutil.TimeStamp
+}
+
+func ViewPullCompareSets(ctx *context.Context) {
+	PrepareRangeDiffInfo(ctx)
+
+	issue, ok := getPullInfo(ctx)
+	if !ok {
+		return
+	}
+	pull := issue.PullRequest
+	if pull.HasMerged {
+		PrepareMergedViewPullInfo(ctx, issue)
+	} else {
+		PrepareViewPullInfo(ctx, issue)
+	}
+	if err := issue.LoadPushComments(ctx); err != nil {
+		ctx.ServerError("LoadPushComments", err)
+		return
+	}
+
+	fromVersions := make([]commitSet, 0)
+	toVersions := make([]commitSet, 0)
+
+	version := 1
+
+	// Carried over between events, so that the title and sha shown are always
+	// the new head of an event, even when in the `From` selection list
+	title := ctx.Locale.TrString("repo.pulls.range-diff.base")
+	var shortSha string
+
+	insertFrom := true
+	insertTo := false
+
+	for _, event := range issue.Comments {
+		if event.Type != issues_model.CommentTypePullRequestPush {
+			continue
+		}
+		err := event.LoadPushCommits(ctx)
+		if err != nil {
+			continue
+		}
+		if !event.IsForcePush {
+			continue
+		}
+
+		if version == 1 {
+			shortSha = base.ShortSha(event.OldCommit)
+		}
+
+		// Insert into From until passing the commit selected in To
+		if insertFrom {
+			if ctx.Data["NewHead"] == event.NewCommit {
+				insertFrom = false
+			}
+			fromVersions = append(fromVersions, commitSet{
+				Title:    title,
+				ShortSha: shortSha,
+				Base:     event.OldCommitMergeBase,
+				Head:     event.OldCommit,
+				Time:     event.CreatedUnix,
+			})
+		}
+
+		version++
+		title = ctx.Locale.TrString("repo.pulls.range-diff.commit-set", version)
+		shortSha = base.ShortSha(event.NewCommit)
+
+		// Don't insert into To until the commit selected in From has been passed
+		if !insertTo && ctx.Data["OldHead"] == event.OldCommit {
+			insertTo = true
+		}
+		if insertTo {
+			toVersions = append(toVersions, commitSet{
+				Title:    title,
+				ShortSha: shortSha,
+				Base:     event.NewCommitMergeBase,
+				Head:     event.NewCommit,
+				Time:     event.CreatedUnix,
+			})
+		}
+	}
+
+	ctx.Data["FromVersions"] = fromVersions
+	ctx.Data["ToVersions"] = toVersions
+	ctx.Data["From"] = ctx.Params("old")
+	ctx.Data["To"] = ctx.Params("new")
+
+	ctx.HTML(http.StatusOK, tplPullCompareSets)
 }
 
 // UpdatePullRequest merge PR's baseBranch into headBranch

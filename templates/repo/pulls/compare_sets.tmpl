@@ -1,0 +1,85 @@
+{{template "base/head" .}}
+<div role="main" aria-label="{{.Title}}" class="page-content repository view issue pull commits">
+	{{template "repo/header" .}}
+	<div class="ui container">
+		{{template "repo/issue/view_title" .}}
+
+
+		<div class="tw-mb-3 flex-item">
+			<div class="flex-item-leading">
+				<a class="ui button green" href="{{.Issue.Link}}">{{svg "octicon-arrow-left"}} {{ctx.Locale.Tr "go_back"}}</a>
+			</div>
+
+			<div class="flex-item-body">
+				<div class="inline field">
+					<div class="ui selection dropdown">
+						<input id="from" type="hidden" name="from" value="{{.From}}">
+						<div class="text tw-flex tw-gap-3 tw-items-center">{{ShortSha .OldHead}}</div>
+						{{svg "octicon-triangle-down" 14 "dropdown icon"}}
+						<div class="menu">
+							{{range .FromVersions}}
+								<div class="item tw-flex tw-gap-3 tw-items-center" data-value="{{.Base}}..{{.Head}}">
+									<strong>{{.Title}}</strong>
+									<small>{{DateUtils.TimeSince .Time}}</small>
+									<div class="tw-flex-grow"></div>
+									<small>{{.ShortSha}}</small>
+								</div>
+							{{end}}
+						</div>
+					</div>
+				</div>
+
+				<span>{{svg "octicon-arrow-right"}}</span>
+
+				<div class="inline field">
+					<div class="ui selection dropdown">
+						<input id="to" type="hidden" name="to" value="{{.To}}">
+						<div class="text tw-flex tw-gap-3 tw-items-center">{{ShortSha .NewHead}}</div>
+						{{svg "octicon-triangle-down" 14 "dropdown icon"}}
+						<div class="menu">
+							{{range .ToVersions}}
+								<div class="item tw-flex tw-gap-3 tw-items-center" data-value="{{.Base}}..{{.Head}}">
+									<strong>{{.Title}}</strong>
+									<small>{{DateUtils.TimeSince .Time}}</small>
+									<div class="tw-flex-grow"></div>
+									<small>{{.ShortSha}}</small>
+								</div>
+							{{end}}
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<script type="module">
+			const from = document.querySelector("#from");
+			const to = document.querySelector("#to");
+
+			const onChange = (from, to) => navigation.navigate(`../${from}/${to}`);
+
+			from.onchange = event => onChange(event.target.value, to.value);
+			to.onchange = event => onChange(from.value, event.target.value);
+		</script>
+
+		{{template "repo/diff/range_diff_list" dict
+			"CleanRebase" $.CleanRebase
+			"RangeDiff" $.RangeDiff
+			"Repo" $.Repo
+			"OldBase" $.OldBase
+			"OldHead" $.OldHead
+			"NewBase" $.NewBase
+			"NewHead" $.NewHead
+			"CommitAdded" $.CommitAdded
+			"CommitRemoved" $.CommitRemoved
+			"CommitEqual" $.CommitEqual
+			"CommitChanged" $.CommitChanged
+			"FileChangeModified" $.FileChangeModified
+			"FileChangeAdded" $.FileChangeAdded
+			"FileChangeDeleted" $.FileChangeDeleted
+			"FileChangeRenamed" $.FileChangeRenamed
+			"Editorconfig" $.Editorconfig
+		}}
+
+	</div>
+</div>
+{{template "base/footer" .}}
