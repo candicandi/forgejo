@@ -807,7 +807,7 @@ func TestUserIsBot(t *testing.T) {
 			req := NewRequest(t, "GET", "/api/v1/user").AddTokenAuth(userToken)
 			resp := MakeRequest(t, req, http.StatusOK)
 			DecodeJSON(t, resp, &user2)
-			assert.Equal(t, true, user2.IsBot)
+			assert.True(t, user2.IsBot)
 
 			isBot := false
 			req = NewRequestWithJSON(t, "PATCH", "/api/v1/admin/users/user2", &api.EditUserOption{
@@ -860,7 +860,7 @@ func TestUserIsBot(t *testing.T) {
 			userSession.MakeRequest(t, req, http.StatusSeeOther)
 
 			user2 := unittest.AssertExistsAndLoadBean(t, &user_model.User{Name: "user2"})
-			assert.Equal(t, false, user2.IsBot)
+			assert.False(t, user2.IsBot)
 
 			req = NewRequest(t, "GET", "/user/settings")
 			resp = userSession.MakeRequest(t, req, http.StatusOK)
@@ -891,7 +891,7 @@ func TestUserIsBot(t *testing.T) {
 			adminSession.MakeRequest(t, req, http.StatusSeeOther)
 
 			user2New := unittest.AssertExistsAndLoadBean(t, &user_model.User{Name: "user2"})
-			assert.Equal(t, true, user2New.IsBot)
+			assert.True(t, user2New.IsBot)
 
 			req = NewRequestf(t, "GET", "/admin/users/%d/edit", user2.ID)
 			resp = adminSession.MakeRequest(t, req, http.StatusOK)
