@@ -127,8 +127,12 @@ func TestRepoCommitCoAuthors(t *testing.T) {
 
 	resp := session.MakeRequest(t, NewRequest(t, "GET", "/user2/repo1/commit/"+shaB), http.StatusOK)
 	authors := NewHTMLParser(t, resp.Body).Find(".commit-header-row .author")
-	assert.Positive(t, authors.Find("a[href='/user4']").Length())
-	assert.Contains(t, authors.Text(), "Jane Doe")
+	// co-authors are avatars only, their name is in a tooltip
+	assert.Equal(t, 1, authors.Find("a[href='/user4'][data-tooltip-content='user4'] img").Length())
+	assert.Equal(t, 1, authors.Find("span[data-tooltip-content='Jane Doe'] img[title='jane@example.com']").Length())
+	assert.NotContains(t, authors.Text(), "Jane Doe")
+	// the avatar of the author links to their profile
+	assert.Equal(t, 1, authors.Find("a[href='/user2'] img").Length())
 	assert.Contains(t, authors.Text(), "co-authored by")
 
 	// another e-mail address of the author is not shown as a co-author
