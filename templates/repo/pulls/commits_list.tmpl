@@ -29,16 +29,8 @@
 			{{end}}
 			{{if $coAuthors}}
 				<span class="author-name" data-tooltip-content="{{$userName}}{{range $coAuthors}}, {{.Name}}{{end}}">
-					{{if eq (len $coAuthors) 1}}
-						{{$author := $userName}}
-						{{if .User}}
-							{{$author = HTMLFormat `<a class="muted" href="%s">%s</a>` .User.HomeLink $userName}}
-						{{end}}
-						{{ctx.Locale.Tr "repo.commits.two_authors" $author (index $coAuthors 0).Name}}
-					{{else}}
-						{{$count := Eval (len $coAuthors) "+" 1}}
-						{{ctx.Locale.TrPluralString $count "repo.commits.n_authors" $count}}
-					{{end}}
+					{{$count := Eval (len $coAuthors) "+" 1}}
+					{{ctx.Locale.TrPluralString $count "repo.commits.n_authors" $count}}
 				</span>
 			{{else if .User}}
 				<a class="muted author-name" href="{{.User.HomeLink}}">{{$userName}}</a>

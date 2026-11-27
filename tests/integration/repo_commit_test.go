@@ -145,8 +145,9 @@ func TestRepoCommitCoAuthors(t *testing.T) {
 	resp = session.MakeRequest(t, NewRequest(t, "GET", "/user2/repo1/commits/branch/master"), http.StatusOK)
 	rows := NewHTMLParser(t, resp.Body).Find("#commits-table tbody tr")
 	assert.Equal(t, "3 authors", strings.TrimSpace(rows.Eq(0).Find("td.author .author-wrapper").Text()))
-	assert.Equal(t, "User Two and User Four", strings.TrimSpace(rows.Eq(1).Find("td.author .author-wrapper").Text()))
-	// the avatar of the author links to their profile, also when their name is not shown
+	assert.Equal(t, "2 authors", strings.TrimSpace(rows.Eq(1).Find("td.author .author-wrapper").Text()))
+	// the names are in a tooltip, and the avatar of the author links to their profile
+	assert.Equal(t, 1, rows.Eq(1).Find("td.author .author-wrapper[data-tooltip-content='User Two, User Four']").Length())
 	assert.Equal(t, 1, rows.Eq(0).Find("td.author a[href='/user2'] img").Length())
 
 	resp = testPullCreate(t, session, "user2", "repo1", false, "no-co-authors", "master", "co-authors")
@@ -154,8 +155,7 @@ func TestRepoCommitCoAuthors(t *testing.T) {
 	names := NewHTMLParser(t, resp.Body).Find(".commit .author .author-name")
 	assert.Equal(t, 3, names.Length())
 	assert.Equal(t, "3 authors", strings.TrimSpace(names.Filter("[data-tooltip-content='User Two, User Four, Jane Doe']").Text()))
-	assert.Equal(t, 1, names.Filter("[data-tooltip-content='User Two, User Four']").Find("a[href='/user2']").Length())
-	assert.Contains(t, names.Text(), "User Two and User Four")
+	assert.Equal(t, "2 authors", strings.TrimSpace(names.Filter("[data-tooltip-content='User Two, User Four']").Text()))
 	assert.Equal(t, 3, names.Parent().Find("a[href='/user2'] img").Length())
 
 	var stats map[string]struct {

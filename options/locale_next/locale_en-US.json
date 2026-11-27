@@ -708,7 +708,6 @@
 	"repo.commit.unavailable": "(unavailable)",
 	"repo.commit.unavailable.tooltip": "This commit is no longer present in the repository.",
 	"repo.commit.load_tags_failed": "Load tags failed because of internal error",
-	"repo.commits.two_authors": "%[1]s and %[2]s",
 	"repo.commits.n_authors": {
 		"one": "%d author",
 		"other": "%d authors"
