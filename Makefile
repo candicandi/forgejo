@@ -1122,6 +1122,9 @@ DIFF_TREE_SOURCES := web_src/js/features/repo-diff-filetree.js \
                      $(STORES_SOURCES) \
                      $(FILE_FOLD_SOURCES)
 
+DROPZONE_SOURCES := web_src/js/features/dropzone.js \
+                    $(shell find node_modules/dropzone -type f)
+
 LJS := @./librejs-pack.sh
 FJS := public/assets/archive
 FJS_SOURCES := $(WEBPACK_JS) \
@@ -1144,7 +1147,8 @@ FJS_SOURCES := $(WEBPACK_JS) \
                $(CODEMIRROR_SOURCES) \
                $(COLORPICKER_SOURCES) \
                $(DIFF_SELECTOR_SOURCES) \
-               $(DIFF_TREE_SOURCES)
+               $(DIFF_TREE_SOURCES) \
+               $(DROPZONE_SOURCES)
 
 weblabels: $(FJS_SOURCES)
 	@mkdir -p $(FJS)
@@ -1169,6 +1173,7 @@ weblabels: $(FJS_SOURCES)
 	$(LJS) $(FJS)/colorpicker.tar.gz $(COLORPICKER_SOURCES)
 	$(LJS) $(FJS)/diff-commit-selector.tar.gz $(DIFF_SELECTOR_SOURCES)
 	$(LJS) $(FJS)/diff-file-tree.tar.gz $(DIFF_TREE_SOURCES)
+	$(LJS) $(FJS)/dropzone.tar.gz $(DROPZONE_SOURCES)
 
 .PHONY: webpack
 webpack: $(WEBPACK_DEST)
