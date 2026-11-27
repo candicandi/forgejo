@@ -750,6 +750,158 @@ func TestUserPronouns(t *testing.T) {
 	})
 }
 
+func TestUserIsBot(t *testing.T) {
+	defer tests.PrepareTestEnv(t)()
+
+	userSession := loginUser(t, "user2")
+	userToken := getTokenForLoggedInUser(t, userSession, auth_model.AccessTokenScopeWriteUser)
+
+	adminUser := unittest.AssertExistsAndLoadBean(t, &user_model.User{IsAdmin: true})
+	adminSession := loginUser(t, adminUser.Name)
+	adminToken := getTokenForLoggedInUser(t, adminSession, auth_model.AccessTokenScopeWriteAdmin)
+
+	t.Run("API", func(t *testing.T) {
+		t.Run("user", func(t *testing.T) {
+			defer tests.PrintCurrentTest(t)()
+
+			req := NewRequest(t, "GET", "/api/v1/user").AddTokenAuth(userToken)
+			resp := userSession.MakeRequest(t, req, http.StatusOK)
+
+			assert.Contains(t, resp.Body.String(), `"is_bot":false`)
+		})
+
+		t.Run("users/{username}", func(t *testing.T) {
+			defer tests.PrintCurrentTest(t)()
+
+			req := NewRequest(t, "GET", "/api/v1/users/user2")
+			resp := MakeRequest(t, req, http.StatusOK)
+
+			assert.Contains(t, resp.Body.String(), `"is_bot":false`)
+		})
+
+		t.Run("user/settings", func(t *testing.T) {
+			defer tests.PrintCurrentTest(t)()
+
+			isBot := true
+			req := NewRequestWithJSON(t, "PATCH", "/api/v1/user/settings", &api.UserSettingsOptions{
+				IsBot: &isBot,
+			}).AddTokenAuth(userToken)
+			resp := MakeRequest(t, req, http.StatusOK)
+
+			var user *api.UserSettings
+			DecodeJSON(t, resp, &user)
+			assert.Equal(t, isBot, user.IsBot)
+
+			req = NewRequest(t, "GET", "/api/v1/user/settings").AddTokenAuth(userToken)
+			resp = MakeRequest(t, req, http.StatusOK)
+
+			DecodeJSON(t, resp, &user)
+			assert.Equal(t, isBot, user.IsBot)
+		})
+
+		t.Run("admin/users/{username}", func(t *testing.T) {
+			defer tests.PrintCurrentTest(t)()
+
+			var user2 *api.User
+
+			req := NewRequest(t, "GET", "/api/v1/user").AddTokenAuth(userToken)
+			resp := MakeRequest(t, req, http.StatusOK)
+			DecodeJSON(t, resp, &user2)
+			assert.Equal(t, true, user2.IsBot)
+
+			isBot := false
+			req = NewRequestWithJSON(t, "PATCH", "/api/v1/admin/users/user2", &api.EditUserOption{
+				IsBot: &isBot,
+			}).AddTokenAuth(adminToken)
+			resp = MakeRequest(t, req, http.StatusOK)
+			DecodeJSON(t, resp, &user2)
+			assert.Equal(t, isBot, user2.IsBot)
+
+			req = NewRequest(t, "GET", "/api/v1/user").AddTokenAuth(userToken)
+			resp = MakeRequest(t, req, http.StatusOK)
+			DecodeJSON(t, resp, &user2)
+			assert.Equal(t, isBot, user2.IsBot)
+		})
+	})
+
+	t.Run("UI", func(t *testing.T) {
+		defer tests.PrintCurrentTest(t)()
+
+		isBot := true
+		req := NewRequestWithJSON(t, "PATCH", "/api/v1/user/settings", &api.UserSettingsOptions{
+			IsBot: &isBot,
+		}).AddTokenAuth(userToken)
+		MakeRequest(t, req, http.StatusOK)
+
+		t.Run("profile view", func(t *testing.T) {
+			defer tests.PrintCurrentTest(t)()
+
+			req := NewRequest(t, "GET", "/user2")
+			resp := MakeRequest(t, req, http.StatusOK)
+			htmlDoc := NewHTMLParser(t, resp.Body)
+
+			profileAvatarName := strings.TrimSpace(htmlDoc.Find(".profile-avatar-name").Text())
+			assert.Contains(t, profileAvatarName, "Bot")
+		})
+
+		t.Run("settings", func(t *testing.T) {
+			defer tests.PrintCurrentTest(t)()
+
+			req := NewRequest(t, "GET", "/user/settings")
+			resp := userSession.MakeRequest(t, req, http.StatusOK)
+			htmlDoc := NewHTMLParser(t, resp.Body)
+
+			_, has := htmlDoc.Find(`input[name="is_bot"]`).Attr("checked")
+			assert.True(t, has)
+
+			req = NewRequestWithValues(t, "POST", "/user/settings", map[string]string{
+				"is_bot": "false",
+			})
+			userSession.MakeRequest(t, req, http.StatusSeeOther)
+
+			user2 := unittest.AssertExistsAndLoadBean(t, &user_model.User{Name: "user2"})
+			assert.Equal(t, false, user2.IsBot)
+
+			req = NewRequest(t, "GET", "/user/settings")
+			resp = userSession.MakeRequest(t, req, http.StatusOK)
+			htmlDoc = NewHTMLParser(t, resp.Body)
+			_, has = htmlDoc.Find(`input[name="is_bot"]`).Attr("checked")
+			assert.False(t, has)
+		})
+
+		t.Run("admin settings", func(t *testing.T) {
+			defer tests.PrintCurrentTest(t)()
+
+			user2 := unittest.AssertExistsAndLoadBean(t, &user_model.User{Name: "user2"})
+
+			req := NewRequestf(t, "GET", "/admin/users/%d/edit", user2.ID)
+			resp := adminSession.MakeRequest(t, req, http.StatusOK)
+			htmlDoc := NewHTMLParser(t, resp.Body)
+
+			_, has := htmlDoc.Find(`input[name="bot"]`).Attr("checked")
+			assert.False(t, has)
+
+			editURI := fmt.Sprintf("/admin/users/%d/edit", user2.ID)
+			req = NewRequestWithValues(t, "POST", editURI, map[string]string{
+				"login_type": "0-0",
+				"login_name": user2.LoginName,
+				"email":      user2.Email,
+				"bot":        "on",
+			})
+			adminSession.MakeRequest(t, req, http.StatusSeeOther)
+
+			user2New := unittest.AssertExistsAndLoadBean(t, &user_model.User{Name: "user2"})
+			assert.Equal(t, true, user2New.IsBot)
+
+			req = NewRequestf(t, "GET", "/admin/users/%d/edit", user2.ID)
+			resp = adminSession.MakeRequest(t, req, http.StatusOK)
+			htmlDoc = NewHTMLParser(t, resp.Body)
+			_, has = htmlDoc.Find(`input[name="bot"]`).Attr("checked")
+			assert.True(t, has)
+		})
+	})
+}
+
 func TestUserEditWebsite(t *testing.T) {
 	defer tests.PrepareTestEnv(t)()
 
