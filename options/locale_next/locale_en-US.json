@@ -710,8 +710,8 @@
 	"repo.commit.load_tags_failed": "Load tags failed because of internal error",
 	"repo.commits.two_authors": "%[1]s and %[2]s",
 	"repo.commits.n_authors": {
-		"one": "%d person",
-		"other": "%d people"
+		"one": "%d co-author",
+		"other": "%d co-authors"
 	},
 	"repo.diff.co_authored_by": "co-authored by",
 	"repo.file_raw.lfs_pointer": "Raw LFS Pointer",
