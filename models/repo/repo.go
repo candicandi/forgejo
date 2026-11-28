@@ -546,6 +546,10 @@ func (repo *Repository) ComposeMetas(ctx context.Context) map[string]string {
 			"mode":     "comment",
 		}
 
+		if repo.UnitEnabled(ctx, unit.TypeIssues) {
+			metas["internalTrackerEnabled"] = "true"
+		}
+
 		unit, err := repo.GetUnit(ctx, unit.TypeExternalTracker)
 		if err == nil {
 			metas["format"] = unit.ExternalTrackerConfig().ExternalTrackerFormat

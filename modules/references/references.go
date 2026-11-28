@@ -379,10 +379,23 @@ func FindRenderizableReferenceRegexp(content string, pattern *regexp.Regexp) (bo
 		return false, nil
 	}
 
-	action, location := findActionKeywords([]byte(content), match[2])
+	// The pattern can use alternatives with separate capture groups: take the
+	// first group that took part in this match, which is not always group 1.
+	issueStart, issueEnd := -1, -1
+	for i := 2; i+1 < len(match); i += 2 {
+		if match[i] >= 0 {
+			issueStart, issueEnd = match[i], match[i+1]
+			break
+		}
+	}
+	if issueStart < 0 {
+		return false, nil
+	}
+
+	action, location := findActionKeywords([]byte(content), issueStart)
 
 	return true, &RenderizableReference{
-		Issue:          content[match[2]:match[3]],
+		Issue:          content[issueStart:issueEnd],
 		RefLocation:    &RefSpan{Start: match[0], End: match[1]},
 		Action:         action,
 		ActionLocation: location,

@@ -173,7 +173,7 @@ type RepoUnitSettingForm struct {
 	GloballyWriteableWiki                 bool
 	EnableExternalWiki                    bool
 	ExternalWikiURL                       string
-	EnableIssues                          bool
+	EnableInternalTracker                 bool
 	EnableExternalTracker                 bool
 	ExternalTrackerURL                    string
 	TrackerURLFormat                      string

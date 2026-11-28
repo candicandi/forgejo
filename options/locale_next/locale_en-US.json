@@ -273,6 +273,7 @@
 	"repo.settings.lfs.no_pointers": "No blob pointers found in this repository.",
 	"repo.settings.push_mirror.branch_filter.label": "Branch filter (optional)",
 	"repo.settings.push_mirror.branch_filter.description": "Branches to be mirrored. Leave blank to mirror all branches. See <a href=\"%[1]s\">%[2]s documentation</a> for syntax. Examples: <code>main, release/*</code>",
+	"repo.settings.tracker_issue_style_desc": "When the built-in issue tracker is enabled, the numeric format can only be used for the built-in issue tracker.",
 	"repo.settings.units.more_units_disable_hint": "The \"Enable more\" hint can be disabled in <a href=\"%s\">User settings > Appearance</a>.",
 	"repo.settings.collaboration.change_access": "Change access mode",
 	"repo.settings.collaboration.none": " There are no collaborators yet.",

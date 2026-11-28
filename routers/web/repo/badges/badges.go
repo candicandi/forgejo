@@ -93,14 +93,7 @@ func getIssueOrPullBadge(ctx *app_context.Context, label, variant string, num in
 }
 
 func getIssueBadge(ctx *app_context.Context, variant string, num int) {
-	if !ctx.Repo.CanRead(unit.TypeIssues) &&
-		!ctx.Repo.CanRead(unit.TypeExternalTracker) {
-		errorBadge(ctx, "issues", "Not found")
-		return
-	}
-
-	_, err := ctx.Repo.Repository.GetUnit(ctx, unit.TypeExternalTracker)
-	if err == nil {
+	if !ctx.Repo.CanRead(unit.TypeIssues) {
 		errorBadge(ctx, "issues", "Not found")
 		return
 	}

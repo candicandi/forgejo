@@ -25,6 +25,7 @@ import (
 	"forgejo.org/modules/gitrepo"
 	"forgejo.org/modules/label"
 	"forgejo.org/modules/log"
+	"forgejo.org/modules/markup"
 	"forgejo.org/modules/optional"
 	repo_module "forgejo.org/modules/repository"
 	"forgejo.org/modules/setting"
@@ -862,9 +863,15 @@ func updateRepoUnits(ctx *context.APIContext, owner string, repo *repo_model.Rep
 		newHasIssues = *opts.HasIssues
 	}
 	if currHasIssues || newHasIssues {
-		if newHasIssues && opts.ExternalTracker != nil && !unit_model.TypeExternalTracker.UnitGlobalDisabled() {
+		// Both trackers can be enabled together: the external one when its options are given,
+		// the built-in one when its options are given too or there is no external tracker.
+		useExternal := newHasIssues && opts.ExternalTracker != nil && !unit_model.TypeExternalTracker.UnitGlobalDisabled()
+		useInternal := newHasIssues && (opts.ExternalTracker == nil || opts.InternalTracker != nil) && !unit_model.TypeIssues.UnitGlobalDisabled()
+
+		if useExternal {
 			// Check that values are valid
-			if !validation.IsValidExternalURL(opts.ExternalTracker.ExternalTrackerURL) {
+			// the URL is only for the navigation tab, which the built-in tracker also provides
+			if (!useInternal || opts.ExternalTracker.ExternalTrackerURL != "") && !validation.IsValidExternalURL(opts.ExternalTracker.ExternalTrackerURL) {
 				err := errors.New("External tracker URL not valid")
 				ctx.Error(http.StatusUnprocessableEntity, "Invalid external tracker URL", err)
 				return err
@@ -872,6 +879,11 @@ func updateRepoUnits(ctx *context.APIContext, owner string, repo *repo_model.Rep
 			if len(opts.ExternalTracker.ExternalTrackerFormat) != 0 && !validation.IsValidExternalTrackerURLFormat(opts.ExternalTracker.ExternalTrackerFormat) {
 				err := errors.New("External tracker URL format not valid")
 				ctx.Error(http.StatusUnprocessableEntity, "Invalid external tracker URL format", err)
+				return err
+			}
+			if useInternal && (opts.ExternalTracker.ExternalTrackerStyle == "" || opts.ExternalTracker.ExternalTrackerStyle == markup.IssueNameStyleNumeric) {
+				err := errors.New("External tracker style numeric is reserved for the internal tracker when both are enabled")
+				ctx.Error(http.StatusUnprocessableEntity, "Invalid external tracker style", err)
 				return err
 			}
 
@@ -885,9 +897,9 @@ func updateRepoUnits(ctx *context.APIContext, owner string, repo *repo_model.Rep
 					ExternalTrackerRegexpPattern: opts.ExternalTracker.ExternalTrackerRegexpPattern,
 				},
 			})
-			deleteUnitTypes = append(deleteUnitTypes, unit_model.TypeIssues)
-		} else if newHasIssues && opts.ExternalTracker == nil && !unit_model.TypeIssues.UnitGlobalDisabled() {
-			// Default to built-in tracker
+		}
+
+		if useInternal {
 			var config *repo_model.IssuesConfig
 
 			if opts.InternalTracker != nil {
@@ -912,8 +924,16 @@ func updateRepoUnits(ctx *context.APIContext, owner string, repo *repo_model.Rep
 				Type:   unit_model.TypeIssues,
 				Config: config,
 			})
-			deleteUnitTypes = append(deleteUnitTypes, unit_model.TypeExternalTracker)
-		} else if !newHasIssues {
+			// has_issues without external_tracker asks for the built-in tracker alone; an edit
+			// that does not mention issues at all must leave the external one in place
+			if opts.ExternalTracker == nil && opts.HasIssues != nil {
+				deleteUnitTypes = append(deleteUnitTypes, unit_model.TypeExternalTracker)
+			}
+		} else if useExternal {
+			deleteUnitTypes = append(deleteUnitTypes, unit_model.TypeIssues)
+		}
+
+		if !newHasIssues {
 			if !unit_model.TypeExternalTracker.UnitGlobalDisabled() {
 				deleteUnitTypes = append(deleteUnitTypes, unit_model.TypeExternalTracker)
 			}

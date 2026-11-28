@@ -28,6 +28,7 @@ import (
 	"forgejo.org/modules/indexer/stats"
 	"forgejo.org/modules/lfs"
 	"forgejo.org/modules/log"
+	"forgejo.org/modules/markup"
 	"forgejo.org/modules/setting"
 	"forgejo.org/modules/structs"
 	"forgejo.org/modules/util"
@@ -174,14 +175,20 @@ func UnitsPost(ctx *context.Context) {
 		}
 	}
 
-	if form.EnableIssues && form.EnableExternalTracker && !unit_model.TypeExternalTracker.UnitGlobalDisabled() {
-		if !validation.IsValidExternalURL(form.ExternalTrackerURL) {
+	if form.EnableExternalTracker && !unit_model.TypeExternalTracker.UnitGlobalDisabled() {
+		// the URL is only for the navigation tab, which the built-in tracker also provides
+		if (!form.EnableInternalTracker || form.ExternalTrackerURL != "") && !validation.IsValidExternalURL(form.ExternalTrackerURL) {
 			ctx.Flash.Error(ctx.Tr("repo.settings.external_tracker_url_error"))
 			ctx.Redirect(repo.Link() + "/settings/units")
 			return
 		}
 		if len(form.TrackerURLFormat) != 0 && !validation.IsValidExternalTrackerURLFormat(form.TrackerURLFormat) {
 			ctx.Flash.Error(ctx.Tr("repo.settings.tracker_url_format_error"))
+			ctx.Redirect(repo.Link() + "/settings/units")
+			return
+		}
+		if form.EnableInternalTracker && (form.TrackerIssueStyle == "" || form.TrackerIssueStyle == markup.IssueNameStyleNumeric) {
+			ctx.Flash.Error(ctx.Tr("repo.settings.tracker_issue_style_desc"))
 			ctx.Redirect(repo.Link() + "/settings/units")
 			return
 		}
@@ -195,8 +202,11 @@ func UnitsPost(ctx *context.Context) {
 				ExternalTrackerRegexpPattern: form.ExternalTrackerRegexpPattern,
 			},
 		})
-		deleteUnitTypes = append(deleteUnitTypes, unit_model.TypeIssues)
-	} else if form.EnableIssues && !form.EnableExternalTracker && !unit_model.TypeIssues.UnitGlobalDisabled() {
+	} else if !unit_model.TypeExternalTracker.UnitGlobalDisabled() {
+		deleteUnitTypes = append(deleteUnitTypes, unit_model.TypeExternalTracker)
+	}
+
+	if form.EnableInternalTracker && !unit_model.TypeIssues.UnitGlobalDisabled() {
 		units = append(units, repo_model.RepoUnit{
 			RepoID: repo.ID,
 			Type:   unit_model.TypeIssues,
@@ -206,14 +216,8 @@ func UnitsPost(ctx *context.Context) {
 				EnableDependencies:               form.EnableIssueDependencies,
 			},
 		})
-		deleteUnitTypes = append(deleteUnitTypes, unit_model.TypeExternalTracker)
-	} else {
-		if !unit_model.TypeExternalTracker.UnitGlobalDisabled() {
-			deleteUnitTypes = append(deleteUnitTypes, unit_model.TypeExternalTracker)
-		}
-		if !unit_model.TypeIssues.UnitGlobalDisabled() {
-			deleteUnitTypes = append(deleteUnitTypes, unit_model.TypeIssues)
-		}
+	} else if !unit_model.TypeIssues.UnitGlobalDisabled() {
+		deleteUnitTypes = append(deleteUnitTypes, unit_model.TypeIssues)
 	}
 
 	if form.EnableProjects && !unit_model.TypeProjects.UnitGlobalDisabled() {

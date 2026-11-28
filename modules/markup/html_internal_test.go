@@ -6,6 +6,7 @@ package markup
 
 import (
 	"fmt"
+	"maps"
 	"strconv"
 	"strings"
 	"testing"
@@ -260,10 +261,36 @@ func TestRender_IssueIndexPattern5(t *testing.T) {
 		[]string{"ISSUE-123"},
 	)
 
+	// alternatives with their own capture group
+	test("123456: TEST-123456", "%s %s",
+		`(\d+):|TEST-(\d+)`,
+		[]string{"123456", "123456"},
+		[]string{"123456:", "TEST-123456"},
+	)
+
 	testRenderIssueIndexPattern(t, "will not match", "will not match", &RenderContext{
 		Ctx:   git.DefaultContext,
 		Metas: regexpMetas,
 	})
+}
+
+func TestRender_IssueIndexPattern_BothTrackers(t *testing.T) {
+	defer test.MockVariableValue(&setting.AppURL, TestAppURL)()
+
+	both := func(metas map[string]string) *RenderContext {
+		metas = maps.Clone(metas)
+		metas["internalTrackerEnabled"] = "true"
+		return &RenderContext{Ctx: git.DefaultContext, Metas: metas}
+	}
+
+	// the numeric style belongs to the internal tracker
+	testRenderIssueIndexPattern(t, "#123",
+		link("http://localhost:3000/someUser/someRepo/issues/123", "ref-issue", "#123"),
+		both(numericMetas))
+	// the other styles still go to the external tracker
+	testRenderIssueIndexPattern(t, "ABC-123",
+		link("https://someurl.com/someUser/someRepo/ABC-123", "ref-issue ref-external-issue", "ABC-123"),
+		both(alphanumericMetas))
 }
 
 func TestRender_IssueIndexPattern_Document(t *testing.T) {

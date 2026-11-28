@@ -117,17 +117,21 @@ func MustAllowUserComment(ctx *context.Context) {
 
 // MustEnableIssues check if repository enable internal issues
 func MustEnableIssues(ctx *context.Context) {
-	if !ctx.Repo.CanRead(unit.TypeIssues) &&
-		!ctx.Repo.CanRead(unit.TypeExternalTracker) {
-		ctx.NotFound("MustEnableIssues", nil)
+	// both trackers can be enabled: the built-in one wins when it is readable
+	if ctx.Repo.CanRead(unit.TypeIssues) {
 		return
 	}
 
-	unit, err := ctx.Repo.Repository.GetUnit(ctx, unit.TypeExternalTracker)
-	if err == nil {
-		ctx.Redirect(unit.ExternalTrackerConfig().ExternalTrackerURL)
-		return
+	if ctx.Repo.CanRead(unit.TypeExternalTracker) {
+		extUnit, err := ctx.Repo.Repository.GetUnit(ctx, unit.TypeExternalTracker)
+		// the URL may be empty when the built-in tracker is enabled too
+		if err == nil && extUnit.ExternalTrackerConfig().ExternalTrackerURL != "" {
+			ctx.Redirect(extUnit.ExternalTrackerConfig().ExternalTrackerURL)
+			return
+		}
 	}
+
+	ctx.NotFound("MustEnableIssues", nil)
 }
 
 // MustAllowPulls check if repository enable pull requests and user have right to do that

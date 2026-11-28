@@ -38,7 +38,8 @@ func getRepoEditOptionFromRepo(repo *repo_model.Repository) *api.EditRepoOption 
 			AllowOnlyContributorsToTrackTime: config.AllowOnlyContributorsToTrackTime,
 			EnableIssueDependencies:          config.EnableDependencies,
 		}
-	} else if unit, err := repo.GetUnit(db.DefaultContext, unit_model.TypeExternalTracker); err == nil {
+	}
+	if unit, err := repo.GetUnit(db.DefaultContext, unit_model.TypeExternalTracker); err == nil {
 		config := unit.ExternalTrackerConfig()
 		hasIssues = true
 		externalTracker = &api.ExternalTracker{
@@ -238,6 +239,30 @@ func TestAPIRepoEdit(t *testing.T) {
 	repo1editedOption = getRepoEditOptionFromRepo(repo1edited)
 	assert.True(t, *repo1editedOption.HasIssues)
 	assert.Equal(t, *repo1editedOption.ExternalTracker, *repoEditOption.ExternalTracker)
+
+	// The options of both trackers were sent: both are enabled
+	assert.Equal(t, *repo1editedOption.InternalTracker, *repoEditOption.InternalTracker)
+	assert.NotNil(t, repo.InternalTracker)
+	assert.NotNil(t, repo.ExternalTracker)
+
+	// With both, the numeric style is reserved for the internal tracker
+	repoEditOption.ExternalTracker.ExternalTrackerStyle = "numeric"
+	req = NewRequestWithJSON(t, "PATCH", url, &repoEditOption).
+		AddTokenAuth(token2)
+	MakeRequest(t, req, http.StatusUnprocessableEntity)
+	repoEditOption.ExternalTracker.ExternalTrackerStyle = "regexp"
+
+	// Only the options of the external tracker: the internal one is disabled
+	internalTracker := repoEditOption.InternalTracker
+	repoEditOption.InternalTracker = nil
+	req = NewRequestWithJSON(t, "PATCH", url, &repoEditOption).
+		AddTokenAuth(token2)
+	MakeRequest(t, req, http.StatusOK)
+	repo1edited = unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 1})
+	repo1editedOption = getRepoEditOptionFromRepo(repo1edited)
+	assert.Nil(t, repo1editedOption.InternalTracker)
+	assert.NotNil(t, repo1editedOption.ExternalTracker)
+	repoEditOption.InternalTracker = internalTracker
 
 	// Do some tests with invalid URL for external tracker and wiki
 	repoEditOption.ExternalTracker.ExternalTrackerURL = "htp://www.somewebsite.com"

@@ -106,6 +106,7 @@ func TestMetas(t *testing.T) {
 		assert.Equal(t, "testRepo", metas["repo"])
 		assert.Equal(t, "testOwner", metas["user"])
 		assert.Equal(t, "https://someurl.com/{user}/{repo}/{issue}", metas["format"])
+		assert.Empty(t, metas["internalTrackerEnabled"])
 	}
 
 	testSuccess(markup.IssueNameStyleNumeric)
@@ -118,6 +119,10 @@ func TestMetas(t *testing.T) {
 
 	externalTracker.ExternalTrackerConfig().ExternalTrackerStyle = markup.IssueNameStyleRegexp
 	testSuccess(markup.IssueNameStyleRegexp)
+
+	repo.Units = []*repo_model.RepoUnit{&externalTracker, {Type: unit.TypeIssues}}
+	repo.RenderingMetas = nil
+	assert.Equal(t, "true", repo.ComposeMetas(db.DefaultContext)["internalTrackerEnabled"])
 
 	repo, err := repo_model.GetRepositoryByID(db.DefaultContext, 3)
 	require.NoError(t, err)

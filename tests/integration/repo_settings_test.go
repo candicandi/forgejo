@@ -12,10 +12,13 @@ import (
 
 	"forgejo.org/models/db"
 	git_model "forgejo.org/models/git"
+	org_model "forgejo.org/models/organization"
+	"forgejo.org/models/perm"
 	repo_model "forgejo.org/models/repo"
 	unit_model "forgejo.org/models/unit"
 	unit_tests "forgejo.org/models/unit/tests"
 	"forgejo.org/models/unittest"
+	user_model "forgejo.org/models/user"
 	"forgejo.org/modules/optional"
 	"forgejo.org/modules/setting"
 	"forgejo.org/modules/test"
@@ -319,6 +322,89 @@ func TestRepoAddMoreUnits(t *testing.T) {
 
 		// The "Add more" link appears no more
 		assertAddMore(t, false)
+	})
+}
+
+func TestRepoSettingsBothIssueTrackers(t *testing.T) {
+	defer tests.PrepareTestEnv(t)()
+	repo := forgery.CreateRepository(t, nil, nil)
+	session := loginUser(t, repo.Owner.Name)
+	issuesLink := repo.Link() + "/issues"
+
+	post := func(t *testing.T, values map[string]string) {
+		t.Helper()
+		session.MakeRequest(t, NewRequestWithValues(t, "POST", repo.Link()+"/settings/units", values), http.StatusSeeOther)
+	}
+	enabled := func(t *testing.T, tp unit_model.Type) bool {
+		t.Helper()
+		return unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: repo.ID}).UnitEnabled(t.Context(), tp)
+	}
+	values := map[string]string{
+		"enable_internal_tracker": "on",
+		"enable_external_tracker": "on",
+		"external_tracker_url":    "https://example.com/tracker",
+		"tracker_url_format":      "https://example.com/tracker/{index}",
+		"tracker_issue_style":     "alphanumeric",
+	}
+
+	t.Run("both enabled", func(t *testing.T) {
+		defer tests.PrintCurrentTest(t)()
+
+		post(t, values)
+		assert.True(t, enabled(t, unit_model.TypeIssues))
+		assert.True(t, enabled(t, unit_model.TypeExternalTracker))
+
+		// the built-in list is served, next to a tab for the external tracker
+		resp := session.MakeRequest(t, NewRequest(t, "GET", issuesLink), http.StatusOK)
+		htmlDoc := NewHTMLParser(t, resp.Body)
+		htmlDoc.AssertElement(t, fmt.Sprintf(".overflow-menu-items a[href='%s']", issuesLink), true)
+		htmlDoc.AssertElement(t, ".overflow-menu-items a[href='https://example.com/tracker']", true)
+	})
+
+	t.Run("numeric style is reserved for the built-in tracker", func(t *testing.T) {
+		defer tests.PrintCurrentTest(t)()
+
+		values["tracker_issue_style"] = "numeric"
+		post(t, values)
+		values["tracker_issue_style"] = "alphanumeric"
+
+		assert.Contains(t, session.GetCookie(app_context.CookieNameFlash).Value, "error")
+		unit := unittest.AssertExistsAndLoadBean(t, &repo_model.RepoUnit{RepoID: repo.ID, Type: unit_model.TypeExternalTracker})
+		assert.Equal(t, "alphanumeric", unit.ExternalTrackerConfig().ExternalTrackerStyle)
+	})
+
+	t.Run("external only", func(t *testing.T) {
+		defer tests.PrintCurrentTest(t)()
+
+		delete(values, "enable_internal_tracker")
+		post(t, values)
+		assert.False(t, enabled(t, unit_model.TypeIssues))
+		assert.True(t, enabled(t, unit_model.TypeExternalTracker))
+
+		resp := session.MakeRequest(t, NewRequest(t, "GET", issuesLink), http.StatusSeeOther)
+		assert.Equal(t, "https://example.com/tracker", resp.Header().Get("Location"))
+	})
+
+	t.Run("no access to the built-in tracker", func(t *testing.T) {
+		defer tests.PrintCurrentTest(t)()
+
+		// a team that reads every unit but the built-in issues
+		member := forgery.CreateUser(t, nil)
+		org := forgery.CreateOrganisation(t, nil, nil)
+		team := forgery.CreateTeam(t, org, &forgery.CreateTeamOptions{Mode: perm.AccessModeRead, Members: []*user_model.User{member}})
+		_, err := db.GetEngine(t.Context()).Where("team_id = ? AND type = ?", team.ID, unit_model.TypeIssues).Delete(&org_model.TeamUnit{})
+		require.NoError(t, err)
+		orgRepo := forgery.CreateRepository(t, org.AsUser(), &forgery.CreateRepositoryOptions{IsPrivate: true})
+		orgIssuesLink := orgRepo.Link() + "/issues"
+		memberSession := loginUser(t, member.Name)
+
+		forgery.EnableRepoUnit(t, orgRepo, unit_model.TypeExternalTracker, &repo_model.ExternalTrackerConfig{ExternalTrackerURL: "https://example.com/tracker"})
+		resp := memberSession.MakeRequest(t, NewRequest(t, "GET", orgIssuesLink), http.StatusSeeOther)
+		assert.Equal(t, "https://example.com/tracker", resp.Header().Get("Location"))
+
+		// without a URL to send them to, the built-in list must stay hidden
+		forgery.EnableRepoUnit(t, orgRepo, unit_model.TypeExternalTracker, &repo_model.ExternalTrackerConfig{})
+		memberSession.MakeRequest(t, NewRequest(t, "GET", orgIssuesLink), http.StatusNotFound)
 	})
 }
 
