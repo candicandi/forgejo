@@ -16,9 +16,9 @@
 		<div class="ui attached segment">
 			<p>{{if .PackageDescriptor.Metadata.Summary}}{{.PackageDescriptor.Metadata.Summary}}{{end}}</p>
 			{{if .PackageDescriptor.Metadata.LongDescription}}
-				{{RenderMarkdownToHtml $.Context .PackageDescriptor.Metadata.LongDescription}}
+				<div class="markup markdown">{{RenderMarkdownToHtml $.Context .PackageDescriptor.Metadata.LongDescription}}</div>
 			{{else if .PackageDescriptor.Metadata.Description}}
-				{{RenderMarkdownToHtml $.Context .PackageDescriptor.Metadata.Description}}
+				<div class="markup markdown">{{RenderMarkdownToHtml $.Context .PackageDescriptor.Metadata.Description}}</div>
 			{{end}}
 		</div>
 	{{end}}
