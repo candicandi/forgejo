@@ -14,7 +14,7 @@
 	{{end}}
 {{end}}
 <a {{if .commitLink}}href="{{.commitLink}}"{{end}} rel="nofollow" class="{{$class}}">
-	<span class="shortsha">{{ShortSha .sha1}}</span>
+	<span class="shortsha">{{if .icon}}{{svg .icon 16 "tw-mr-1"}}{{end}}{{if .text}}{{.text}}{{else}}{{ShortSha .sha1}}{{end}}</span>
 	{{- if .signature -}}
 		{{template "repo/shabox_badge" dict "verification" .verification}}
 	{{- end -}}

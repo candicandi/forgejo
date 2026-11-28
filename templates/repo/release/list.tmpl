@@ -13,9 +13,28 @@
 				{{end}}
 				<li>
 					<div class="meta">
-						<a class="muted" href="{{if not (and $release.Sha1 ($.Permission.CanRead $.UnitTypeCode))}}#{{else}}{{$.RepoLink}}/src/tag/{{$release.TagName | PathEscapeSegments}}{{end}}" rel="nofollow">{{svg "octicon-tag" 16 "tw-mr-1"}}{{$release.TagName}}</a>
-						{{if and $release.Sha1 ($.Permission.CanRead $.UnitTypeCode)}}
-							<a class="muted tw-font-mono" href="{{$.RepoLink}}/src/commit/{{$release.Sha1}}" rel="nofollow">{{svg "octicon-git-commit" 16 "tw-mr-1"}}{{ShortSha $release.Sha1}}</a>
+						{{$canReadCommit := and $release.Sha1 ($.Permission.CanRead $.UnitTypeCode)}}
+						{{$tagLink := ""}}
+						{{if $canReadCommit}}
+							{{$tagLink = print $.RepoLink "/src/tag/" ($release.TagName | PathEscapeSegments)}}
+						{{end}}
+						{{$tagVerification := call $.VerifyTag $release}}
+						{{template "repo/shabox" (dict
+							"icon" "octicon-tag"
+							"text" $release.TagName
+							"commitLink" $tagLink
+							"signature" (call $.HasSignature $tagVerification)
+							"verification" $tagVerification
+						)}}
+						{{if $canReadCommit}}
+							{{$commitVerification := call $.VerifyCommit $release}}
+							{{template "repo/shabox" (dict
+								"icon" "octicon-git-commit"
+								"sha1" $release.Sha1
+								"commitLink" (print $.RepoLink "/src/commit/" $release.Sha1)
+								"signature" (call $.HasSignature $commitVerification)
+								"verification" $commitVerification
+							)}}
 							{{template "repo/branch_dropdown" dict "root" $ "release" $release}}
 						{{end}}
 					</div>
@@ -62,7 +81,6 @@
 								| <span class="ahead"><a href="{{$.RepoLink}}/compare/{{$release.TagName | PathEscapeSegments}}...{{$release.TargetBehind | PathEscapeSegments}}">{{ctx.Locale.Tr "repo.release.ahead.commits" $release.NumCommitsBehind}}</a> {{ctx.Locale.Tr "repo.release.ahead.target" $release.TargetBehind}}</span>
 							{{end}}
 						</p>
-						{{template "repo/tag/verification_line" (dict "ctxData" $ "release" $release)}}
 						{{if $release.RenderedNote}}
 							<div class="markup desc">
 								{{$release.RenderedNote}}

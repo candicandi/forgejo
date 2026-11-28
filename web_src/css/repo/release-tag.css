@@ -8,6 +8,19 @@
     display: flex;
     gap: 1em;
   }
+  .meta .sha.label {
+    margin: 0;
+    /* A long tag name wraps inside its box instead of overflowing */
+    flex-shrink: 1;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .meta .sha.label .signature {
+    display: flex;
+    align-items: center;
+    align-self: stretch;
+  }
   .detail .desc {
     margin-block-start: 1rem;
   }
@@ -28,6 +41,9 @@
 
       /* Align contents of meta column with release name */
       padding-top: 11px;
+    }
+    .meta .sha.label {
+      align-self: flex-end;
     }
 
     .detail {
@@ -56,6 +72,7 @@
     .meta {
       order: 1;
       flex-direction: row;
+      flex-wrap: wrap;
       align-items: center;
       margin-block-end: 0.75rem;
     }

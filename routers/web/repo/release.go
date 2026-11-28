@@ -245,12 +245,46 @@ func verifyTagSignature(ctx *context.Context, r *repo_model.Release) (*asymkey.O
 	}
 
 	verification := asymkey.ParseTagWithSignature(ctx, gitRepo, tag)
-	return verification, nil
+	return verification, calculateTrustStatus(ctx, r.Repo, verification)
+}
+
+// verifyReleaseCommitSignature verifies the signature of the commit a release points to.
+func verifyReleaseCommitSignature(ctx *context.Context, r *repo_model.Release) (*asymkey.ObjectVerification, error) {
+	if err := r.LoadRepo(ctx); err != nil {
+		return nil, err
+	}
+
+	gitRepo, closer, err := gitrepo.RepositoryFromContextOrOpen(ctx, r.Repo)
+	if err != nil {
+		return nil, err
+	}
+	defer closer.Close()
+
+	commit, err := gitRepo.GetCommit(r.Sha1)
+	if err != nil {
+		return nil, err
+	}
+
+	verification := asymkey.ParseCommitWithSignature(ctx, commit)
+	return verification, calculateTrustStatus(ctx, r.Repo, verification)
+}
+
+func calculateTrustStatus(ctx *context.Context, repo *repo_model.Repository, verification *asymkey.ObjectVerification) error {
+	return asymkey.CalculateTrustStatus(verification, repo.GetTrustModel(), func(user *user_model.User) (bool, error) {
+		return repo_model.IsOwnerMemberCollaborator(ctx, repo, user.ID)
+	}, nil)
 }
 
 func addVerifyTagToContext(ctx *context.Context) {
 	ctx.Data["VerifyTag"] = func(r *repo_model.Release) *asymkey.ObjectVerification {
 		v, err := verifyTagSignature(ctx, r)
+		if err != nil {
+			return nil
+		}
+		return v
+	}
+	ctx.Data["VerifyCommit"] = func(r *repo_model.Release) *asymkey.ObjectVerification {
+		v, err := verifyReleaseCommitSignature(ctx, r)
 		if err != nil {
 			return nil
 		}

@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"strings"
 	"testing"
 
 	auth_model "forgejo.org/models/auth"
@@ -53,8 +54,10 @@ func TestRepoSSHSignedTags(t *testing.T) {
 	gitRepo, _ := gitrepo.OpenRepository(git.DefaultContext, repo)
 	defer gitRepo.Close()
 
-	// Create a signed tag
-	err = git.NewCommand(git.DefaultContext, "tag", "-s", "-m", "this is a signed tag", "ssh-signed-tag").Run(&git.RunOpts{Dir: repo.RepoPath()})
+	// Create a signed commit and a signed tag pointing to it
+	commitID, _, runErr := git.NewCommand(git.DefaultContext, "commit-tree", "-S", "-m", "this is a signed commit", "-p", "HEAD", "HEAD^{tree}").RunStdString(&git.RunOpts{Dir: repo.RepoPath()})
+	require.NoError(t, runErr)
+	err = git.NewCommand(git.DefaultContext, "tag", "-s", "-m", "this is a signed tag", "ssh-signed-tag").AddDynamicArguments(strings.TrimSpace(commitID)).Run(&git.RunOpts{Dir: repo.RepoPath()})
 	require.NoError(t, err)
 
 	// Sync the tag to the DB
@@ -68,8 +71,12 @@ func TestRepoSSHSignedTags(t *testing.T) {
 		resp := MakeRequest(t, req, http.StatusOK)
 		doc := NewHTMLParser(t, resp.Body)
 
-		doc.AssertElement(t, ".signature-row .gitea-unlock", !isSigned)
-		doc.AssertElement(t, ".signature-row .gitea-lock", isSigned)
+		// the tag and the commit each have a box showing their own signature
+		for _, icon := range []string{"octicon-tag", "octicon-git-commit"} {
+			box := fmt.Sprintf(".meta .sha.label:has(.%s)", icon)
+			doc.AssertElement(t, box+" .gitea-unlock", !isSigned)
+			doc.AssertElement(t, box+" .gitea-lock", isSigned)
+		}
 	}
 
 	t.Run("unverified", func(t *testing.T) {
