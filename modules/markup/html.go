@@ -929,18 +929,18 @@ func issueIndexPatternProcessor(ctx *RenderContext, node *html.Node) {
 
 	for node != nil && node != next {
 		_, hasExtTrackFormat := ctx.Metas["format"]
+		hasInternalTracker := ctx.Metas["internalTrackerEnabled"] == "true"
 
 		// Repos with external issue trackers might still need to reference local PRs
 		// We need to concern with the first one that shows up in the text, whichever it is
 		isNumericStyle := ctx.Metas["style"] == "" || ctx.Metas["style"] == IssueNameStyleNumeric
-		foundNumeric, refNumeric := references.FindRenderizableReferenceNumeric(node.Data, hasExtTrackFormat && !isNumericStyle, crossLinkOnly)
+		// "#123" only means something locally when the internal tracker is enabled
+		prOnly := hasExtTrackFormat && !isNumericStyle && !hasInternalTracker
+		foundNumeric, refNumeric := references.FindRenderizableReferenceNumeric(node.Data, prOnly, crossLinkOnly)
 
-		useExtTrackerLink := hasExtTrackFormat
 		switch ctx.Metas["style"] {
 		case "", IssueNameStyleNumeric:
 			found, ref = foundNumeric, refNumeric
-			// when the internal tracker is enabled too, the numeric style (#123) belongs to it
-			useExtTrackerLink = hasExtTrackFormat && ctx.Metas["internalTrackerEnabled"] != "true"
 		case IssueNameStyleAlphanumeric:
 			found, ref = references.FindRenderizableReferenceAlphanumeric(node.Data)
 		case IssueNameStyleRegexp:
@@ -953,10 +953,10 @@ func issueIndexPatternProcessor(ctx *RenderContext, node *html.Node) {
 
 		// Repos with external issue trackers might still need to reference local PRs
 		// We need to concern with the first one that shows up in the text, whichever it is
-		if useExtTrackerLink && !isNumericStyle && refNumeric != nil {
+		if hasExtTrackFormat && !isNumericStyle && refNumeric != nil {
 			// If numeric (PR) was found, and it was BEFORE the non-numeric pattern, use that
 			// Allow a free-pass when non-numeric pattern wasn't found.
-			if found && (ref == nil || refNumeric.RefLocation.Start < ref.RefLocation.Start) {
+			if (found || hasInternalTracker) && (ref == nil || refNumeric.RefLocation.Start < ref.RefLocation.Start) {
 				found = foundNumeric
 				ref = refNumeric
 			}
@@ -964,6 +964,9 @@ func issueIndexPatternProcessor(ctx *RenderContext, node *html.Node) {
 		if !found {
 			return
 		}
+
+		// with both trackers enabled, numeric references (#123, !123) belong to the internal one
+		useExtTrackerLink := hasExtTrackFormat && !(hasInternalTracker && ref == refNumeric)
 
 		var link *html.Node
 		reftext := node.Data[ref.RefLocation.Start:ref.RefLocation.End]

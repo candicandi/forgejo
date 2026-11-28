@@ -359,6 +359,13 @@ func TestRepoSettingsBothIssueTrackers(t *testing.T) {
 		htmlDoc := NewHTMLParser(t, resp.Body)
 		htmlDoc.AssertElement(t, fmt.Sprintf(".overflow-menu-items a[href='%s']", issuesLink), true)
 		htmlDoc.AssertElement(t, ".overflow-menu-items a[href='https://example.com/tracker']", true)
+
+		// each tracker gets its own references
+		issue := forgery.CreateIssue(t, repo.Owner, repo, "references", "#1 ABC-42")
+		resp = session.MakeRequest(t, NewRequest(t, "GET", fmt.Sprintf("%s/%d", issuesLink, issue.Index)), http.StatusOK)
+		htmlDoc = NewHTMLParser(t, resp.Body)
+		htmlDoc.AssertElement(t, fmt.Sprintf(".render-content a.ref-issue[href='%s/1']", issuesLink), true)
+		htmlDoc.AssertElement(t, ".render-content a.ref-external-issue[href='https://example.com/tracker/ABC-42']", true)
 	})
 
 	t.Run("numeric style is reserved for the built-in tracker", func(t *testing.T) {

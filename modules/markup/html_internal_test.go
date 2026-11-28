@@ -287,10 +287,19 @@ func TestRender_IssueIndexPattern_BothTrackers(t *testing.T) {
 	testRenderIssueIndexPattern(t, "#123",
 		link("http://localhost:3000/someUser/someRepo/issues/123", "ref-issue", "#123"),
 		both(numericMetas))
-	// the other styles still go to the external tracker
-	testRenderIssueIndexPattern(t, "ABC-123",
-		link("https://someurl.com/someUser/someRepo/ABC-123", "ref-issue ref-external-issue", "ABC-123"),
+	// with another style, each tracker gets its own references, in any order
+	internal := link("http://localhost:3000/someUser/someRepo/issues/123", "ref-issue", "#123")
+	external := link("https://someurl.com/someUser/someRepo/ABC-123", "ref-issue ref-external-issue", "ABC-123")
+	testRenderIssueIndexPattern(t, "#123", internal, both(alphanumericMetas))
+	testRenderIssueIndexPattern(t, "ABC-123", external, both(alphanumericMetas))
+	testRenderIssueIndexPattern(t, "#123 ABC-123 #123", internal+" "+external+" "+internal, both(alphanumericMetas))
+	testRenderIssueIndexPattern(t, "ABC-123 #123 ABC-123", external+" "+internal+" "+external, both(alphanumericMetas))
+	testRenderIssueIndexPattern(t, "closes #123",
+		`<span class="issue-keyword">closes</span> `+internal,
 		both(alphanumericMetas))
+
+	// without the internal tracker, "#123" refers to nothing
+	testRenderIssueIndexPattern(t, "#123 ABC-123", "#123 "+external, &RenderContext{Ctx: git.DefaultContext, Metas: maps.Clone(alphanumericMetas)})
 }
 
 func TestRender_IssueIndexPattern_Document(t *testing.T) {
