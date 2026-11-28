@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"forgejo.org/models/db"
+	repo_model "forgejo.org/models/repo"
 	"forgejo.org/models/unittest"
 	user_model "forgejo.org/models/user"
 	"forgejo.org/modules/git"
@@ -191,4 +192,34 @@ Y5RzHnA8Ke9wXddEePCQE=
 		assert.Equal(t, "UwU / SHA256:QttK41r/zMUeAW71b5UgVSb8xGFF/DlZJ6TyADW+uoI", commitVerification.Reason)
 		assert.Equal(t, "SHA256:QttK41r/zMUeAW71b5UgVSb8xGFF/DlZJ6TyADW+uoI", commitVerification.SigningSSHKey.Fingerprint)
 	})
+}
+
+func TestCalculateTrustStatusWithSSHKey(t *testing.T) {
+	signer := &user_model.User{ID: 2}
+
+	for _, testCase := range []struct {
+		name       string
+		trustModel repo_model.TrustModelType
+		isMember   bool
+		expected   string
+	}{
+		{"collaborator", repo_model.CollaboratorTrustModel, true, "trusted"},
+		{"not a collaborator", repo_model.CollaboratorTrustModel, false, "untrusted"},
+		{"not a collaborator with the committer trust model", repo_model.CommitterTrustModel, false, "trusted"},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			verification := &ObjectVerification{
+				Verified:       true,
+				CommittingUser: signer,
+				SigningUser:    signer,
+				SigningSSHKey:  &PublicKey{Fingerprint: "SHA256:TKfwbZMR7e9OnlV2l1prfah1TXH8CmqR0PvFEXVCXA4"},
+			}
+
+			err := CalculateTrustStatus(verification, testCase.trustModel, func(*user_model.User) (bool, error) {
+				return testCase.isMember, nil
+			}, nil)
+			require.NoError(t, err)
+			assert.Equal(t, testCase.expected, verification.TrustStatus)
+		})
+	}
 }
