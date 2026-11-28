@@ -28198,7 +28198,7 @@
           "x-go-name": "HasActions"
         },
         "has_issues": {
-          "description": "either `true` to enable issues for this repository or `false` to disable them.",
+          "description": "either `true` to enable issues for this repository or `false` to disable them.\nWhen `true`, setting `external_tracker` enables the external tracker, and the internal tracker\nis enabled if `internal_tracker` is set as well or `external_tracker` is not set.\nSet both structures to use both trackers.",
           "type": "boolean",
           "x-go-name": "HasIssues"
         },
@@ -28501,12 +28501,12 @@
           "x-go-name": "ExternalTrackerRegexpPattern"
         },
         "external_tracker_style": {
-          "description": "External Issue Tracker Number Format, either `numeric`, `alphanumeric`, or `regexp`",
+          "description": "External Issue Tracker Number Format, either `numeric`, `alphanumeric`, or `regexp`.\n`numeric` is not accepted when the internal tracker is enabled as well.",
           "type": "string",
           "x-go-name": "ExternalTrackerStyle"
         },
         "external_tracker_url": {
-          "description": "URL of external issue tracker.",
+          "description": "URL of external issue tracker. May be empty when the internal tracker is enabled as well.",
           "type": "string",
           "x-go-name": "ExternalTrackerURL"
         }

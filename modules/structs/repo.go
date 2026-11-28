@@ -29,11 +29,12 @@ type InternalTracker struct {
 // ExternalTracker represents settings for external tracker
 // swagger:model
 type ExternalTracker struct {
-	// URL of external issue tracker.
+	// URL of external issue tracker. May be empty when the internal tracker is enabled as well.
 	ExternalTrackerURL string `json:"external_tracker_url"`
 	// External Issue Tracker URL Format. Use the placeholders {user}, {repo} and {index} for the username, repository name and issue index.
 	ExternalTrackerFormat string `json:"external_tracker_format"`
-	// External Issue Tracker Number Format, either `numeric`, `alphanumeric`, or `regexp`
+	// External Issue Tracker Number Format, either `numeric`, `alphanumeric`, or `regexp`.
+	// `numeric` is not accepted when the internal tracker is enabled as well.
 	ExternalTrackerStyle string `json:"external_tracker_style"`
 	// External Issue Tracker issue regular expression
 	ExternalTrackerRegexpPattern string `json:"external_tracker_regexp_pattern"`
@@ -184,10 +185,13 @@ type EditRepoOption struct {
 	// either `true` to make this repository a template or `false` to make it a normal repository
 	Template *bool `json:"template,omitempty"`
 	// either `true` to enable issues for this repository or `false` to disable them.
+	// When `true`, setting `external_tracker` enables the external tracker, and the internal tracker
+	// is enabled if `internal_tracker` is set as well or `external_tracker` is not set.
+	// Set both structures to use both trackers.
 	HasIssues *bool `json:"has_issues,omitempty"`
 	// set this structure to configure internal issue tracker
 	InternalTracker *InternalTracker `json:"internal_tracker,omitempty"`
-	// set this structure to use external issue tracker
+	// set this structure to use external issue tracker; without `internal_tracker` the internal one is disabled
 	ExternalTracker *ExternalTracker `json:"external_tracker,omitempty"`
 	// either `true` to enable the wiki for this repository or `false` to disable it.
 	HasWiki *bool `json:"has_wiki,omitempty"`
