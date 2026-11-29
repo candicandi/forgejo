@@ -437,6 +437,7 @@ func TestRepoSettingsExternalLinks(t *testing.T) {
 	doc.AssertElement(t, `input[name="external_link_url"][value="https://ci.example.com/repo"]`, true)
 	doc.AssertElement(t, `input[name="external_link_icon"][value="repo-pull"] ~ .menu .item[data-value="issue-relates-to"] svg.octicon-issue-relates-to`, true)
 	assert.Equal(t, repo_model.MaxExternalLinks, doc.Find(`input[name="external_link_name"]`).Length())
+	doc.AssertElement(t, fmt.Sprintf(`details .menu a[href="%s/settings/units#external-links"]`, repo.Link()), true)
 
 	// Invalid input is rejected and keeps what was saved.
 	assertHasFlashMessages(t, post("XSS", "javascript:alert(1)"), "error")
