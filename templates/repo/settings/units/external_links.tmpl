@@ -1,0 +1,22 @@
+<h4 class="ui top attached header" id="external-links">
+	{{ctx.Locale.Tr "repo.settings.external_links"}}
+</h4>
+<div class="ui attached segment">
+	<p>{{ctx.Locale.Tr "repo.settings.external_links.description"}}</p>
+	{{range .ExternalLinks}}
+		<div class="two fields">
+			<div class="field">
+				<input name="external_link_name" value="{{.Name}}" maxlength="50" placeholder="{{ctx.Locale.Tr "repo.settings.external_links.name"}}" aria-label="{{ctx.Locale.Tr "repo.settings.external_links.name"}}">
+			</div>
+			<div class="field">
+				<input name="external_link_url" type="url" value="{{.URL}}" placeholder="{{ctx.Locale.Tr "repo.settings.external_links.url"}}" aria-label="{{ctx.Locale.Tr "repo.settings.external_links.url"}}">
+			</div>
+		</div>
+	{{end}}
+
+	<div class="divider"></div>
+
+	<div class="field">
+		<button class="ui primary button">{{ctx.Locale.Tr "repo.settings.update_settings"}}</button>
+	</div>
+</div>

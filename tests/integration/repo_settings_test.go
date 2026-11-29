@@ -6,6 +6,7 @@ package integration
 import (
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
@@ -410,4 +411,35 @@ func TestDashboardLists(t *testing.T) {
 			assert.Equal(t, "0", element.Text())
 		})
 	})
+}
+
+func TestRepoSettingsExternalLinks(t *testing.T) {
+	defer tests.PrepareTestEnv(t)()
+
+	user := forgery.CreateUser(t, nil)
+	repo := forgery.CreateRepository(t, user, nil)
+	session := loginUser(t, user.Name)
+	post := func(name, link string) *httptest.ResponseRecorder {
+		return session.MakeRequest(t, NewRequestWithURLValues(t, "POST", repo.Link()+"/settings/units", url.Values{
+			"enable_code":        {"on"},
+			"external_link_name": {"", name},
+			"external_link_url":  {"", link},
+		}), http.StatusSeeOther)
+	}
+
+	assertHasFlashMessages(t, post("CI", "https://ci.example.com/repo"), "success")
+	doc := NewHTMLParser(t, session.MakeRequest(t, NewRequest(t, "GET", repo.Link()), http.StatusOK).Body)
+	assert.Equal(t, "CI", strings.TrimSpace(doc.Find(`.overflow-menu-items a[href="https://ci.example.com/repo"]`).Text()))
+	doc = NewHTMLParser(t, session.MakeRequest(t, NewRequest(t, "GET", repo.Link()+"/settings/units"), http.StatusOK).Body)
+	doc.AssertElement(t, `input[name="external_link_url"][value="https://ci.example.com/repo"]`, true)
+	assert.Equal(t, 3, doc.Find(`input[name="external_link_name"]`).Length())
+
+	// Invalid input is rejected and keeps what was saved.
+	assertHasFlashMessages(t, post("XSS", "javascript:alert(1)"), "error")
+	assertHasFlashMessages(t, post("", "https://example.com"), "error")
+	assert.Equal(t, []repo_model.ExternalLink{{Name: "CI", URL: "https://ci.example.com/repo"}},
+		unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: repo.ID}).ExternalLinks)
+
+	assertHasFlashMessages(t, post("", ""), "success")
+	assert.Empty(t, unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: repo.ID}).ExternalLinks)
 }

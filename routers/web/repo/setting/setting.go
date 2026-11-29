@@ -10,9 +10,11 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"forgejo.org/models"
 	"forgejo.org/models/db"
@@ -103,6 +105,9 @@ func SettingsCtxData(ctx *context.Context) {
 func Units(ctx *context.Context) {
 	ctx.Data["Title"] = ctx.Tr("repo.settings.units.units")
 	ctx.Data["PageIsRepoSettingsUnits"] = true
+	// This always renders MaxExternalLinks rows, links that aren't set will be empty.
+	links := ctx.Repo.Repository.ExternalLinks
+	ctx.Data["ExternalLinks"] = append(slices.Clip(links), make([]repo_model.ExternalLink, max(0, repo_model.MaxExternalLinks-len(links)))...)
 
 	ctx.HTML(http.StatusOK, tplSettingsUnits)
 }
@@ -126,6 +131,25 @@ func UnitsPost(ctx *context.Context) {
 
 	if repo.CloseIssuesViaCommitInAnyBranch != form.EnableCloseIssuesViaCommitInAnyBranch {
 		repo.CloseIssuesViaCommitInAnyBranch = form.EnableCloseIssuesViaCommitInAnyBranch
+		repoChanged = true
+	}
+
+	names, urls := ctx.FormStrings("external_link_name"), ctx.FormStrings("external_link_url")
+	links := make([]repo_model.ExternalLink, 0, repo_model.MaxExternalLinks)
+	for i := range min(len(names), len(urls), repo_model.MaxExternalLinks) {
+		name, url := strings.TrimSpace(names[i]), strings.TrimSpace(urls[i])
+		if name == "" && url == "" {
+			continue
+		}
+		if name == "" || utf8.RuneCountInString(name) > 50 || !validation.IsValidURL(url) {
+			ctx.Flash.Error(ctx.Tr("repo.settings.external_links.error"))
+			ctx.Redirect(repo.Link() + "/settings/units")
+			return
+		}
+		links = append(links, repo_model.ExternalLink{Name: name, URL: url})
+	}
+	if !slices.Equal(repo.ExternalLinks, links) {
+		repo.ExternalLinks = links
 		repoChanged = true
 	}
 

@@ -181,6 +181,7 @@ type Repository struct {
 	CloseIssuesViaCommitInAnyBranch bool               `xorm:"NOT NULL DEFAULT false"`
 	Topics                          []string           `xorm:"TEXT JSON NOT NULL"`
 	ObjectFormatName                string             `xorm:"VARCHAR(6) NOT NULL DEFAULT 'sha1'"`
+	ExternalLinks                   []ExternalLink     `xorm:"TEXT JSON"`
 
 	TrustModel TrustModelType
 
@@ -190,6 +191,15 @@ type Repository struct {
 	CreatedUnix  timeutil.TimeStamp `xorm:"INDEX created"`
 	UpdatedUnix  timeutil.TimeStamp `xorm:"INDEX updated"`
 	ArchivedUnix timeutil.TimeStamp `xorm:"DEFAULT 0"`
+}
+
+// How many custom links a repository can show in its header
+const MaxExternalLinks = 7
+
+// Custom link shown as a tab in the repository header
+type ExternalLink struct {
+	Name string
+	URL  string
 }
 
 // BeforeInsert will be invoked by XORM before updating a record

@@ -178,6 +178,12 @@
 					</a>
 				{{end}}
 
+				{{range .Repository.ExternalLinks}}
+					<a class="item" href="{{.URL}}" target="_blank" rel="noopener noreferrer">
+						{{svg "octicon-link-external"}} {{.Name}}
+					</a>
+				{{end}}
+
 				{{template "custom/extra_tabs" .}}
 
 				{{if and RepoFlagsEnabled .SignedUser.IsAdmin}}
