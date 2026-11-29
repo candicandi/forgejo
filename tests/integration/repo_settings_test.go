@@ -424,7 +424,7 @@ func TestRepoSettingsExternalLinks(t *testing.T) {
 			"enable_code":        {"on"},
 			"external_link_name": {"", name},
 			"external_link_url":  {"", link},
-			"external_link_icon": {"", "repo-pull"},
+			"external_link_icon": {"", "octicon-repo-pull"},
 		}), http.StatusSeeOther)
 	}
 
@@ -435,14 +435,14 @@ func TestRepoSettingsExternalLinks(t *testing.T) {
 	assert.Equal(t, 1, link.Find("svg.octicon-repo-pull").Length())
 	doc = NewHTMLParser(t, session.MakeRequest(t, NewRequest(t, "GET", repo.Link()+"/settings/units"), http.StatusOK).Body)
 	doc.AssertElement(t, `input[name="external_link_url"][value="https://ci.example.com/repo"]`, true)
-	doc.AssertElement(t, `input[name="external_link_icon"][value="repo-pull"] ~ .menu .item[data-value="issue-relates-to"] svg.octicon-issue-relates-to`, true)
+	doc.AssertElement(t, `input[name="external_link_icon"][value="octicon-repo-pull"] ~ .menu .item[data-value="octicon-issue-relates-to"] svg.octicon-issue-relates-to`, true)
 	assert.Equal(t, repo_model.MaxExternalLinks, doc.Find(`input[name="external_link_name"]`).Length())
 	doc.AssertElement(t, fmt.Sprintf(`details .menu a[href="%s/settings/units#external-links"]`, repo.Link()), true)
 
 	// Invalid input is rejected and keeps what was saved.
 	assertHasFlashMessages(t, post("XSS", "javascript:alert(1)"), "error")
 	assertHasFlashMessages(t, post("", "https://example.com"), "error")
-	assert.Equal(t, []repo_model.ExternalLink{{Name: "CI", URL: "https://ci.example.com/repo", Icon: "repo-pull"}},
+	assert.Equal(t, []repo_model.ExternalLink{{Name: "CI", URL: "https://ci.example.com/repo", Icon: "octicon-repo-pull"}},
 		unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: repo.ID}).ExternalLinks)
 
 	assertHasFlashMessages(t, post("", ""), "success")

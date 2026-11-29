@@ -204,15 +204,15 @@ type ExternalLink struct {
 	Icon string
 }
 
-// ExternalLinkIcons are the octicons (without the "octicon-" prefix) an external link can use, the first is the default.
-var ExternalLinkIcons = []string{"link-external", "cross-reference", "issue-relates-to", "package-dependents", "repo-pull"}
+// ExternalLinkIcons are the icons an external link can use, the first is the default
+var ExternalLinkIcons = []string{"octicon-link-external", "octicon-cross-reference", "octicon-issue-relates-to", "octicon-package-dependents", "octicon-repo-pull"}
 
-// OcticonName returns the name of the icon to render, falling back to the default for unset or unknown icons.
+// OcticonName returns the name of the icon to render, falling back to the default for unset or unknown icons
 func (l ExternalLink) OcticonName() string {
 	if !slices.Contains(ExternalLinkIcons, l.Icon) {
-		return "octicon-" + ExternalLinkIcons[0]
+		return ExternalLinkIcons[0]
 	}
-	return "octicon-" + l.Icon
+	return l.Icon
 }
 
 // BeforeInsert will be invoked by XORM before updating a record
