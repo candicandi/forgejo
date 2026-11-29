@@ -13,6 +13,7 @@ import (
 	"net"
 	"net/url"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -200,6 +201,18 @@ const MaxExternalLinks = 7
 type ExternalLink struct {
 	Name string
 	URL  string
+	Icon string
+}
+
+// ExternalLinkIcons are the octicons (without the "octicon-" prefix) an external link can use, the first is the default.
+var ExternalLinkIcons = []string{"link-external", "cross-reference", "issue-relates-to", "package-dependents", "repo-pull"}
+
+// OcticonName returns the name of the icon to render, falling back to the default for unset or unknown icons.
+func (l ExternalLink) OcticonName() string {
+	if !slices.Contains(ExternalLinkIcons, l.Icon) {
+		return "octicon-" + ExternalLinkIcons[0]
+	}
+	return "octicon-" + l.Icon
 }
 
 // BeforeInsert will be invoked by XORM before updating a record

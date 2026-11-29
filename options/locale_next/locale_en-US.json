@@ -269,6 +269,7 @@
 	"repo.settings.external_links.description": "Links shown as extra tabs after the repository's units.",
 	"repo.settings.external_links.name": "Name",
 	"repo.settings.external_links.url": "URL",
+	"repo.settings.external_links.icon": "Icon",
 	"repo.settings.external_links.error": "Every external link needs a name of at most 50 characters and a valid URL.",
 	"repo.settings.lfs.last_update": "Last update",
 	"repo.settings.lfs.pointers.delete_selection": "Delete selected files",

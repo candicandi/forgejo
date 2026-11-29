@@ -109,6 +109,8 @@ func Units(ctx *context.Context) {
 	links := ctx.Repo.Repository.ExternalLinks
 	ctx.Data["ExternalLinks"] = append(slices.Clip(links), make([]repo_model.ExternalLink, max(0, repo_model.MaxExternalLinks-len(links)))...)
 
+	ctx.Data["ExternalLinkIcons"] = repo_model.ExternalLinkIcons
+
 	ctx.HTML(http.StatusOK, tplSettingsUnits)
 }
 
@@ -134,7 +136,7 @@ func UnitsPost(ctx *context.Context) {
 		repoChanged = true
 	}
 
-	names, urls := ctx.FormStrings("external_link_name"), ctx.FormStrings("external_link_url")
+	names, urls, icons := ctx.FormStrings("external_link_name"), ctx.FormStrings("external_link_url"), ctx.FormStrings("external_link_icon")
 	links := make([]repo_model.ExternalLink, 0, repo_model.MaxExternalLinks)
 	for i := range min(len(names), len(urls), repo_model.MaxExternalLinks) {
 		name, url := strings.TrimSpace(names[i]), strings.TrimSpace(urls[i])
@@ -146,7 +148,11 @@ func UnitsPost(ctx *context.Context) {
 			ctx.Redirect(repo.Link() + "/settings/units")
 			return
 		}
-		links = append(links, repo_model.ExternalLink{Name: name, URL: url})
+		icon := repo_model.ExternalLinkIcons[0]
+		if i < len(icons) && slices.Contains(repo_model.ExternalLinkIcons, icons[i]) {
+			icon = icons[i]
+		}
+		links = append(links, repo_model.ExternalLink{Name: name, URL: url, Icon: icon})
 	}
 	if !slices.Equal(repo.ExternalLinks, links) {
 		repo.ExternalLinks = links

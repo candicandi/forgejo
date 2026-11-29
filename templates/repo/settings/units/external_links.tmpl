@@ -3,13 +3,26 @@
 </h4>
 <div class="ui attached segment">
 	<p>{{ctx.Locale.Tr "repo.settings.external_links.description"}}</p>
-	{{range .ExternalLinks}}
-		<div class="two fields">
+	{{range $link := .ExternalLinks}}
+		<div class="three fields">
 			<div class="field">
 				<input name="external_link_name" value="{{.Name}}" maxlength="50" placeholder="{{ctx.Locale.Tr "repo.settings.external_links.name"}}" aria-label="{{ctx.Locale.Tr "repo.settings.external_links.name"}}">
 			</div>
 			<div class="field">
 				<input name="external_link_url" type="url" value="{{.URL}}" placeholder="{{ctx.Locale.Tr "repo.settings.external_links.url"}}" aria-label="{{ctx.Locale.Tr "repo.settings.external_links.url"}}">
+			</div>
+			<div class="field">
+				{{$icon := or $link.Icon (index $.ExternalLinkIcons 0)}}
+				<div class="ui selection dropdown" aria-label="{{ctx.Locale.Tr "repo.settings.external_links.icon"}}">
+					<input type="hidden" name="external_link_icon" value="{{$icon}}">
+					<div class="text">{{svg (print "octicon-" $icon)}} {{$icon}}</div>
+					{{svg "octicon-triangle-down" 14 "dropdown icon"}}
+					<div class="menu">
+						{{range $.ExternalLinkIcons}}
+							<div class="item" data-value="{{.}}">{{svg (print "octicon-" .)}} {{.}}</div>
+						{{end}}
+					</div>
+				</div>
 			</div>
 		</div>
 	{{end}}

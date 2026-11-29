@@ -424,20 +424,24 @@ func TestRepoSettingsExternalLinks(t *testing.T) {
 			"enable_code":        {"on"},
 			"external_link_name": {"", name},
 			"external_link_url":  {"", link},
+			"external_link_icon": {"", "repo-pull"},
 		}), http.StatusSeeOther)
 	}
 
 	assertHasFlashMessages(t, post("CI", "https://ci.example.com/repo"), "success")
 	doc := NewHTMLParser(t, session.MakeRequest(t, NewRequest(t, "GET", repo.Link()), http.StatusOK).Body)
-	assert.Equal(t, "CI", strings.TrimSpace(doc.Find(`.overflow-menu-items a[href="https://ci.example.com/repo"]`).Text()))
+	link := doc.Find(`.overflow-menu-items a[href="https://ci.example.com/repo"]`)
+	assert.Equal(t, "CI", strings.TrimSpace(link.Text()))
+	assert.Equal(t, 1, link.Find("svg.octicon-repo-pull").Length())
 	doc = NewHTMLParser(t, session.MakeRequest(t, NewRequest(t, "GET", repo.Link()+"/settings/units"), http.StatusOK).Body)
 	doc.AssertElement(t, `input[name="external_link_url"][value="https://ci.example.com/repo"]`, true)
-	assert.Equal(t, 3, doc.Find(`input[name="external_link_name"]`).Length())
+	doc.AssertElement(t, `input[name="external_link_icon"][value="repo-pull"] ~ .menu .item[data-value="issue-relates-to"] svg.octicon-issue-relates-to`, true)
+	assert.Equal(t, repo_model.MaxExternalLinks, doc.Find(`input[name="external_link_name"]`).Length())
 
 	// Invalid input is rejected and keeps what was saved.
 	assertHasFlashMessages(t, post("XSS", "javascript:alert(1)"), "error")
 	assertHasFlashMessages(t, post("", "https://example.com"), "error")
-	assert.Equal(t, []repo_model.ExternalLink{{Name: "CI", URL: "https://ci.example.com/repo"}},
+	assert.Equal(t, []repo_model.ExternalLink{{Name: "CI", URL: "https://ci.example.com/repo", Icon: "repo-pull"}},
 		unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: repo.ID}).ExternalLinks)
 
 	assertHasFlashMessages(t, post("", ""), "success")
