@@ -244,8 +244,12 @@ export function DoUpdateRelativeTime(object: HTMLElement, now?: number): number 
   }
 
   const minutes = Math.floor(nowJS.diff(thenJS, 'minute'));
-  if (minutes >= 1) {
-    // Datetime is one or more minutes but less than an hour ago.
+  if (minutes == 1 && pageData.DATETIMESTRINGS['relativetime.1min']) {
+    // Datetime is one minute but less than two minutes ago.
+    object.textContent = pageData.DATETIMESTRINGS['relativetime.1min'];
+    return ONE_MINUTE;
+  } else if (minutes >= 2) {
+    // Datetime is two or more minutes but less than an hour ago.
     object.textContent = GetPluralizedStringOrFallback('relativetime.mins', minutes, 'minute');
     return ONE_MINUTE;
   }

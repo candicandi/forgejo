@@ -32,9 +32,10 @@
 	"followers.outgoing.list.self.none": "You are not following anyone.",
 	"followers.outgoing.list.none": "%s isn't following anyone.",
 	"relativetime.now": "a few seconds ago",
+	"relativetime.1min": "a minute ago",
 	"relativetime.future": "in future",
 	"relativetime.mins": {
-		"one": "a minute ago",
+		"one": "%d minute ago",
 		"other": "%d minutes ago"
 	},
 	"relativetime.hours": {
