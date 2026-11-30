@@ -10,9 +10,8 @@ import (
 )
 
 type ClientOpts struct {
-	Name        string
-	IsActive    bool
-	CreateToken bool
+	Name     string
+	IsActive bool
 }
 
 // TODO Token Creation

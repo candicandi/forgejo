@@ -54,6 +54,7 @@ func PostNewSCIMClient(ctx *context.Context) {
 	ctx.Data["Title"] = ctx.Tr("admin.scim")
 	ctx.Data["PageIsAdminSCIMClients"] = true
 
+	// TODO Do we need this?
 	ctx.Data["SCIMClientName"] = form.Name
 	ctx.Data["IsActive"] = form.IsActive
 
@@ -67,6 +68,11 @@ func PostNewSCIMClient(ctx *context.Context) {
 		ctx.ServerError("scim_service.CreateSCIMClient", err)
 		return
 	}
+
+	// var token []byte
+	// if form.GenerateToken {
+	// 	token := scim_service.GenerateSCIMAccessToken()
+	// }
 
 	log.Trace("SCIMClient created by admin(%s): %s", ctx.Doer.Name, form.Name)
 
