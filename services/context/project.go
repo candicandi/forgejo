@@ -34,6 +34,12 @@ type ProjectAPI interface {
 	ListProjectIssues(ctx *APIContext)
 	// CreateProjectIssue creates an issue in the default column of the project
 	CreateProjectIssue(ctx *APIContext)
+	// CreateProjectColumn creates a column in the project
+	CreateProjectColumn(ctx *APIContext)
+	// UpdateProjectColumn updates a column in the project
+	UpdateProjectColumn(ctx *APIContext)
+	// DeleteProjectColumn deletes a column in the project
+	DeleteProjectColumn(ctx *APIContext)
 }
 
 type Project struct {

@@ -82,6 +82,21 @@ func projectsIDEndpoint(t *testing.T, token, method, projectAPIBaseString string
 	return requestWithAuth(t, token, method, projectAPIString, status)
 }
 
+// createProjectColumn creates a column.
+func createProjectColumn(t *testing.T, runOpts *runOpts, columnName string) api.ProjectColumn {
+	var projectColumn api.ProjectColumn
+	endpoint := getProjectAPIBaseString(runOpts) + fmt.Sprintf("/projects/%d/columns", runOpts.projectID)
+	resp := jsonRequestWithAuth(t, runOpts.token, "POST",
+		endpoint,
+		http.StatusCreated,
+		api.CreateOrUpdateProjectColumnOptions{
+			Title: columnName,
+		},
+	)
+	DecodeJSON(t, resp, &projectColumn)
+	return projectColumn
+}
+
 // createProjectIssue creates an issue.
 func createProjectIssue(t *testing.T, runOpts *runOpts, columnID int64, issueName string) api.ProjectIssue {
 	// create issue
@@ -1294,6 +1309,72 @@ func TestProjectAPICreateProjectIssue(t *testing.T) {
 	}
 }
 
+// TestProjectAPIUpdateDeleteProjectColumnErrors tests UpdateProjectColumn,
+// DeleteProjectColumn, with errors.
+func TestProjectAPIGetUpdateDeleteProjectColumnErrors(t *testing.T) {
+	defer tests.PrepareTestEnv(t)()
+	require.NoError(t, unittest.PrepareTestDatabase())
+
+	// create user, token, project, column
+	user := forgery.CreateUser(t, nil)
+	session := loginUser(t, user.Name)
+	token := getTokenForLoggedInUser(t, session,
+		auth_model.AccessTokenScopeWriteProject,
+	)
+	project := forgery.CreateProject(t, user, nil)
+	otherProject := forgery.CreateProject(t, user, nil)
+	_ = createProjectColumn(t, &runOpts{
+		token:     token,
+		owner:     user,
+		ownerType: project_module.APIOwnerTypeIndividual,
+		projectID: project.ID,
+	}, "Default Column")
+	column := createProjectColumn(t, &runOpts{
+		token:     token,
+		owner:     user,
+		ownerType: project_module.APIOwnerTypeIndividual,
+		projectID: project.ID,
+	}, "Test Column")
+
+	// run tests
+	for _, tt := range []struct {
+		name      string
+		projectID int64
+		columnID  int64
+		statusGet int
+		statusUD  int
+		message   string
+	}{
+		{"Project ID 0", 0, column.ID, http.StatusUnprocessableEntity, http.StatusUnprocessableEntity, "Project ID must not be zero"},
+		{"Column ID 0", project.ID, 0, http.StatusUnprocessableEntity, http.StatusUnprocessableEntity, "column ID must not be empty"},
+		{"Mismatching IDs", otherProject.ID, column.ID, http.StatusNotFound, http.StatusNotFound, "did not belong to project"},
+		{"Not existing Column", project.ID, column.ID + 1, http.StatusNotFound, http.StatusNotFound, "project column does not exist"},
+		{"OK", project.ID, column.ID, http.StatusOK, http.StatusNoContent, "Test Column"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			defer tests.PrintCurrentTest(t)()
+
+			endpoint := fmt.Sprintf("/api/v1/users/%s/projects/%d/columns/%d",
+				user.Name, tt.projectID, tt.columnID)
+
+			// update
+			colOpts := api.CreateOrUpdateProjectColumnOptions{
+				Title: "New Column Title",
+			}
+			resp := jsonRequestWithAuth(t, token, "PATCH", endpoint, tt.statusUD, colOpts)
+			if tt.statusUD != http.StatusNoContent {
+				assert.Contains(t, resp.Body.String(), tt.message)
+			}
+
+			// delete
+			resp = requestWithAuth(t, token, "DELETE", endpoint, tt.statusUD)
+			if tt.statusUD != http.StatusNoContent {
+				assert.Contains(t, resp.Body.String(), tt.message)
+			}
+		})
+	}
+}
+
 // Test the use cases
 func TestProjectAPICRUD(t *testing.T) {
 	defer tests.PrepareTestEnv(t)()
@@ -1396,6 +1477,37 @@ func TestProjectAPICRUD(t *testing.T) {
 			assert.Equal(t, project.TemplateType, projResp.TemplateType)
 			assert.Equal(t, project.CardType, projResp.CardType)
 
+			// First column is always default column
+			projectColumn1 := createProjectColumn(t, &runOpts{
+				token:     writeToken,
+				owner:     tt.owner,
+				repo:      tt.repo,
+				ownerType: tt.ownerType,
+				projectID: project.ID,
+			}, "Col1")
+
+			// Color can be nil
+			assert.NotZero(t, projectColumn1.ID)
+			assert.Equal(t, "Col1", projectColumn1.Title)
+			assert.Equal(t, project.ID, projectColumn1.ProjectID)
+			assert.True(t, projectColumn1.Default)
+			assert.NotNil(t, projectColumn1.Sorting) // Sorting is zero by default, but "NOT NULL" according to DB model
+
+			projectColumn2 := createProjectColumn(t, &runOpts{
+				token:     writeToken,
+				owner:     tt.owner,
+				repo:      tt.repo,
+				ownerType: tt.ownerType,
+				projectID: project.ID,
+			}, "Col2")
+
+			assert.NotZero(t, projectColumn2.ID)
+			assert.NotEqual(t, projectColumn1.ID, projectColumn2.ID)
+			assert.Equal(t, "Col2", projectColumn2.Title)
+			assert.Equal(t, project.ID, projectColumn2.ProjectID)
+			assert.False(t, projectColumn2.Default)
+			assert.NotEqual(t, projectColumn1.Sorting, projectColumn2.Sorting)
+
 			// Add issue to a project, to the default column
 			projectIssue1 := createProjectIssue(t,
 				&runOpts{
@@ -1484,6 +1596,119 @@ func TestProjectAPICRUD(t *testing.T) {
 				assert.Equal(t, "Project 15", p.Title)
 			})
 
+			// Update properties of a column
+			t.Run("Update properties of column", func(t *testing.T) {
+				defer tests.PrintCurrentTest(t)()
+
+				colOpts := api.CreateOrUpdateProjectColumnOptions{
+					Color:   "#00aabb",
+					Title:   "Backlog",
+					Default: projectColumn1.Default,
+					Sorting: projectColumn1.Sorting,
+				}
+				endpoint := fmt.Sprintf("%s/projects/%d/columns/%d",
+					tt.baseURL, project.ID, projectColumn1.ID)
+				jsonRequestWithAuth(t, writeToken, "PATCH", endpoint, http.StatusNoContent, colOpts)
+
+				c := unittest.AssertExistsAndLoadBean(t, &project_model.Column{
+					ID: projectColumn1.ID, ProjectID: project.ID,
+				})
+
+				assert.Equal(t, colOpts.Color, c.Color)
+				assert.Equal(t, colOpts.Title, c.Title)
+			})
+
+			// Set default column of a project
+			t.Run("Set default column of project", func(t *testing.T) {
+				defer tests.PrintCurrentTest(t)()
+
+				// set second column as default
+				colOpts := api.CreateOrUpdateProjectColumnOptions{
+					Default: true,
+					Sorting: projectColumn2.Sorting,
+					Title:   projectColumn2.Title,
+					Color:   projectColumn2.Color,
+				}
+				endpoint := fmt.Sprintf("%s/projects/%d/columns/%d",
+					tt.baseURL, project.ID, projectColumn2.ID)
+				jsonRequestWithAuth(t, writeToken, "PATCH", endpoint, http.StatusNoContent, colOpts)
+				c1 := unittest.AssertExistsAndLoadBean(t, &project_model.Column{
+					ID: projectColumn1.ID, ProjectID: project.ID,
+				})
+				c2 := unittest.AssertExistsAndLoadBean(t, &project_model.Column{
+					ID: projectColumn2.ID, ProjectID: project.ID,
+				})
+
+				assert.False(t, c1.Default)
+				assert.True(t, c2.Default)
+
+				// set first column as default again
+				colOpts = api.CreateOrUpdateProjectColumnOptions{
+					Default: true,
+					Sorting: projectColumn1.Sorting,
+					Title:   projectColumn1.Title,
+					Color:   projectColumn1.Color,
+				}
+				endpoint = fmt.Sprintf("%s/projects/%d/columns/%d",
+					tt.baseURL, project.ID, projectColumn1.ID)
+				jsonRequestWithAuth(t, writeToken, "PATCH", endpoint, http.StatusNoContent, colOpts)
+				c1 = unittest.AssertExistsAndLoadBean(t, &project_model.Column{
+					ID: projectColumn1.ID, ProjectID: project.ID,
+				})
+				c2 = unittest.AssertExistsAndLoadBean(t, &project_model.Column{
+					ID: projectColumn2.ID, ProjectID: project.ID,
+				})
+
+				assert.True(t, c1.Default)
+				assert.False(t, c2.Default)
+			})
+
+			// Reorder column in a project
+			t.Run("Reorder column in project", func(t *testing.T) {
+				defer tests.PrintCurrentTest(t)()
+
+				// move second column to first column's position
+				colOpts := api.CreateOrUpdateProjectColumnOptions{
+					Sorting: projectColumn1.Sorting,
+					Default: projectColumn2.Default,
+					Title:   projectColumn2.Title,
+					Color:   projectColumn2.Color,
+				}
+				endpoint := fmt.Sprintf("%s/projects/%d/columns/%d",
+					tt.baseURL, project.ID, projectColumn2.ID)
+				jsonRequestWithAuth(t, writeToken, "PATCH", endpoint, http.StatusNoContent, colOpts)
+
+				// query new values explicitly
+				c1 := unittest.AssertExistsAndLoadBean(t, &project_model.Column{
+					ID: projectColumn1.ID, ProjectID: project.ID,
+				})
+				c2 := unittest.AssertExistsAndLoadBean(t, &project_model.Column{
+					ID: projectColumn2.ID, ProjectID: project.ID,
+				})
+
+				assert.Less(t, c2.Sorting, c1.Sorting)
+
+				// move first column back to first position
+				colOpts = api.CreateOrUpdateProjectColumnOptions{
+					Sorting: projectColumn1.Sorting,
+					Default: projectColumn1.Default,
+					Title:   projectColumn1.Title,
+					Color:   projectColumn1.Color,
+				}
+				endpoint = fmt.Sprintf("%s/projects/%d/columns/%d",
+					tt.baseURL, project.ID, projectColumn1.ID)
+				jsonRequestWithAuth(t, writeToken, "PATCH", endpoint, http.StatusNoContent, colOpts)
+
+				c1 = unittest.AssertExistsAndLoadBean(t, &project_model.Column{
+					ID: projectColumn1.ID, ProjectID: project.ID,
+				})
+				c2 = unittest.AssertExistsAndLoadBean(t, &project_model.Column{
+					ID: projectColumn2.ID, ProjectID: project.ID,
+				})
+
+				assert.Less(t, c1.Sorting, c2.Sorting)
+			})
+
 			// List projects
 			t.Run("List projects", func(t *testing.T) {
 				defer tests.PrintCurrentTest(t)()
@@ -1516,6 +1741,20 @@ func TestProjectAPICRUD(t *testing.T) {
 				}) {
 					t.Error("project issue not in project issue list")
 				}
+			})
+
+			// Remove column from a project
+			t.Run("Remove column from a project", func(t *testing.T) {
+				defer tests.PrintCurrentTest(t)()
+				// cannot delete default column -> delete column 2
+				endpoint := fmt.Sprintf("%s/projects/%d/columns/%d",
+					tt.baseURL, project.ID, projectColumn2.ID)
+				requestWithAuth(t, writeToken, "DELETE", endpoint, http.StatusNoContent)
+
+				unittest.AssertNotExistsBean(t, &project_model.Column{
+					ID:        projectColumn2.ID,
+					ProjectID: projectColumn2.ProjectID,
+				})
 			})
 
 			// Remove project

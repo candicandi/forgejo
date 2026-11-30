@@ -30,6 +30,22 @@ type CreateOrUpdateProjectOptions struct {
 	Status string `json:"status"`
 }
 
+type ProjectColumn struct {
+	ID        int64  `json:"id"`
+	Title     string `json:"title"`
+	Default   bool   `json:"default"`
+	Sorting   int8   `json:"sorting"`
+	Color     string `json:"color"`
+	ProjectID int64  `json:"project_id"`
+}
+
+type CreateOrUpdateProjectColumnOptions struct {
+	Title   string `json:"title"`
+	Default bool   `json:"default"`
+	Sorting int8   `json:"sorting"`
+	Color   string `json:"color"`
+}
+
 type IssueHeader struct {
 	ID int64 `json:"id"`
 }

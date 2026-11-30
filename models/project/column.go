@@ -19,6 +19,18 @@ import (
 	"xorm.io/builder"
 )
 
+// Errors when creating ProjectColumns
+var (
+	ErrMaximumColumnsReached = errors.New("NewBoard: maximum number of columns reached")
+)
+
+// Errors when moving ProjectColumns
+var (
+	ErrDuplicateColumnInReorderRequest = errors.New("duplicate column ID in reorder request")
+	ErrNotAllColumnsInReorderRequest   = errors.New("all columns in the project must be included in the reorder request")
+	ErrNotAllColumnsInProject          = errors.New("some columns do not exist in this project")
+)
+
 type (
 	// ColumnList is a list of all project columns in a repository
 	ColumnList []*Column
@@ -152,7 +164,7 @@ func CreateColumn(ctx context.Context, column *Column) error {
 		return err
 	}
 	if res.ColumnCount >= maxProjectColumns {
-		return errors.New("maximum number of columns reached")
+		return ErrMaximumColumnsReached
 	}
 	// This is the first column in this project to be created, so we make it default
 	if res.ColumnCount == 0 {
@@ -325,7 +337,7 @@ func MoveColumnsOnProject(ctx context.Context, projectID int64, sortedColumnIDs 
 		columnIDSet := make(container.Set[int64], len(sortedColumnIDs))
 		for _, columnID := range sortedColumnIDs {
 			if !columnIDSet.Add(columnID) {
-				return errors.New("duplicate column ID in reorder request")
+				return ErrDuplicateColumnInReorderRequest
 			}
 		}
 
@@ -337,7 +349,7 @@ func MoveColumnsOnProject(ctx context.Context, projectID int64, sortedColumnIDs 
 			return err
 		}
 		if len(allColumns) != len(sortedColumnIDs) {
-			return errors.New("all columns in the project must be included in the reorder request")
+			return ErrNotAllColumnsInReorderRequest
 		}
 
 		columnIDs := util.ValuesOfMap(sortedColumnIDs)
@@ -346,7 +358,7 @@ func MoveColumnsOnProject(ctx context.Context, projectID int64, sortedColumnIDs 
 			return err
 		}
 		if len(movedColumns) != len(sortedColumnIDs) {
-			return errors.New("some columns do not exist in this project")
+			return ErrNotAllColumnsInProject
 		}
 
 		// Build reverse map: columnID → target sorting

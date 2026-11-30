@@ -258,5 +258,8 @@ type swaggerParameterBodies struct {
 	CreateOrUpdateProjectOptions api.CreateOrUpdateProjectOptions
 
 	// in:body
+	CreateOrUpdateProjectColumnOptions api.CreateOrUpdateProjectColumnOptions
+
+	// in:body
 	CreateProjectIssueOptions api.CreateProjectIssueOptions
 }

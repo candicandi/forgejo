@@ -684,15 +684,30 @@ func TestCUDProject(t *testing.T) {
 		assert.Equal(t, wantCol2.Title, columnTitle2)
 		assert.False(t, wantCol2.Default)
 
+		// update column
+		updateOpts := project_structs.CreateOrUpdateProjectColumnOptions{
+			Title:   "New Other Title",
+			Default: true,
+			Sorting: 1,
+		}
+		err = UpdateColumnInProject(t.Context(), wantCol2, &updateOpts, project.ID, wantCol2.ID)
+		require.NoError(t, err)
+
+		updatedCol := unittest.AssertExistsAndLoadBean(t, &project_model.Column{ID: column2.ID})
+		assert.Equal(t, wantCol2.Title, updatedCol.Title)
+		assert.True(t, updatedCol.Default)
+		assert.Equal(t, wantCol2.Sorting, updatedCol.Sorting)
+		assert.Equal(t, columnColor, updatedCol.Color)
+
 		// try deleting default column
-		err = DeleteColumnInProject(t.Context(), column1.ID)
+		err = DeleteColumnInProject(t.Context(), column2.ID)
 		require.Error(t, err) // Can not delete default col
 		require.ErrorContains(t, err, "cannot delete default column")
 
 		// delete other column
-		err = DeleteColumnInProject(t.Context(), column2.ID)
+		err = DeleteColumnInProject(t.Context(), column1.ID)
 		require.NoError(t, err)
-		unittest.AssertNotExistsBean(t, &project_model.Column{ID: column2.ID})
+		unittest.AssertNotExistsBean(t, &project_model.Column{ID: column1.ID})
 	})
 
 	t.Run("TestCRUDProjectIssues", func(t *testing.T) {

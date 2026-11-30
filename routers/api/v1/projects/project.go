@@ -4,6 +4,7 @@
 package projects
 
 import (
+	"errors"
 	"net/http"
 
 	"forgejo.org/models/db"
@@ -15,6 +16,7 @@ import (
 	"forgejo.org/modules/optional"
 	project_module "forgejo.org/modules/project"
 	api "forgejo.org/modules/structs"
+	"forgejo.org/modules/util"
 	"forgejo.org/modules/validation"
 	"forgejo.org/modules/web"
 	"forgejo.org/routers/api/v1/utils"
@@ -70,6 +72,22 @@ func getValidProject(ctx *context.APIContext) *project_model.Project {
 		return nil
 	}
 	return project
+}
+
+func getValidColumn(ctx *context.APIContext) *project_model.Column {
+	projectColumn, err := project_service.GetValidProjectColumnByID(ctx, ctx.Project().ProjectID, ctx.Project().ProjectColumnID)
+	if err != nil {
+		if project_model.IsErrProjectColumnNotExist(err) || project_module.IsErrMismatchedID(err) {
+			ctx.NotFound("getValidColumn", err)
+		} else if validation.IsErrNotValid(err) {
+			ctx.Error(http.StatusUnprocessableEntity, "Invalid Arguments", err)
+		} else {
+			ctx.ServerError("getValidColumn", err)
+		}
+		return nil
+	}
+
+	return projectColumn
 }
 
 // CreateProject creates a project for the user/org/repo
@@ -202,22 +220,101 @@ func ListProjectIssues(ctx *context.APIContext) {
 
 // CreateProjectIssue creates an issue in the default column of the project
 func CreateProjectIssue(ctx *context.APIContext) {
-	createProjectColumnIssue(ctx)
+	createProjectColumnIssue(ctx, true)
 }
 
-// createProjectColumnIssue creates an issue in a column of a project.
-func createProjectColumnIssue(ctx *context.APIContext) {
+// CreateProjectColumn creates a column in the project
+func CreateProjectColumn(ctx *context.APIContext) {
+	form := web.GetForm(ctx).(*api.CreateOrUpdateProjectColumnOptions)
+
 	project := getValidProject(ctx)
 	if ctx.Written() {
 		return
 	}
 
+	col := project_service.NewColumn(form, project.ID)
+	err := project_service.CreateColumnInProject(ctx, col)
+	if err != nil {
+		if errors.Is(err, util.ErrInvalidArgument) {
+			ctx.Error(http.StatusUnprocessableEntity, "Invalid Arguments", err)
+		} else if errors.Is(err, project_model.ErrMaximumColumnsReached) {
+			ctx.Error(http.StatusConflict, "CreateProjectColumn", err)
+		} else {
+			ctx.ServerError("CreateProjectColumn", err)
+		}
+		return
+	}
+	ctx.JSON(http.StatusCreated, convert.ToProjectColumn(col))
+}
+
+// UpdateProjectColumn updates a column in the project
+func UpdateProjectColumn(ctx *context.APIContext) {
+	form := web.GetForm(ctx).(*api.CreateOrUpdateProjectColumnOptions)
+
+	project := getValidProject(ctx)
+	if ctx.Written() {
+		return
+	}
+
+	projectColumn := getValidColumn(ctx)
+	if ctx.Written() {
+		return
+	}
+
+	if err := project_service.UpdateColumnInProject(ctx, projectColumn, form, project.ID, ctx.Project().ProjectColumnID); err != nil {
+		if errors.Is(err, project_model.ErrDuplicateColumnInReorderRequest) ||
+			errors.Is(err, project_model.ErrNotAllColumnsInReorderRequest) ||
+			errors.Is(err, project_model.ErrNotAllColumnsInProject) ||
+			errors.Is(err, util.ErrInvalidArgument) {
+			ctx.Error(http.StatusUnprocessableEntity, "Invalid Arguments", err)
+		} else {
+			ctx.ServerError("UpdateProjectColumn", err)
+		}
+		return
+	}
+	ctx.Status(http.StatusNoContent)
+}
+
+// DeleteProjectColumn deletes a column in the project
+func DeleteProjectColumn(ctx *context.APIContext) {
+	_ = getValidProject(ctx)
+	if ctx.Written() {
+		return
+	}
+
+	_ = getValidColumn(ctx)
+	if ctx.Written() {
+		return
+	}
+
+	if err := project_service.DeleteColumnInProject(ctx, ctx.Project().ProjectColumnID); err != nil {
+		ctx.ServerError("DeleteColumn", err)
+		return
+	}
+	ctx.Status(http.StatusNoContent)
+}
+
+// createProjectColumnIssue creates an issue in a column of a project.
+func createProjectColumnIssue(ctx *context.APIContext, defaultColumn bool) {
 	// get form parameters
 	form := web.GetForm(ctx).(*api.CreateProjectIssueOptions)
 	issueID := form.IssueID
 	if issueID == 0 {
 		ctx.Error(http.StatusUnprocessableEntity, "Invalid Arguments", "Issue ID must not be zero")
 		return
+	}
+
+	// get project
+	project := getValidProject(ctx)
+	if ctx.Written() {
+		return
+	}
+
+	if !defaultColumn {
+		getValidColumn(ctx)
+		if ctx.Written() {
+			return
+		}
 	}
 
 	// get issue

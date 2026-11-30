@@ -14,6 +14,13 @@ type swaggerProject struct {
 	Body api.Project `json:"body"`
 }
 
+// ProjectColumn - Get specific project column
+// swagger:response ProjectColumn
+type swaggerProjectColumn struct {
+	// in:body
+	Body api.ProjectColumn `json:"body"`
+}
+
 // ProjectIssue - Get specific project issue
 // swagger:response ProjectIssue
 type swaggerProjectIssue struct {
