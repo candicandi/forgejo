@@ -237,6 +237,9 @@ export function DoUpdateRelativeTime(object: HTMLElement, now?: number): number 
   }
 
   const hours = Math.floor(nowJS.diff(thenJS, 'hour'));
+  if (hours == 1 && pageData.DATETIMESTRINGS['relativetime.1hour']) {
+    // Datetime is one hour but less than two hours ago.
+    object.textContent = pageData.DATETIMESTRINGS['relativetime.1hour'];
   if (hours >= 1) {
     // Datetime is more than one hour but less than two days ago.
     object.textContent = GetPluralizedStringOrFallback('relativetime.hours', hours, 'hour');
