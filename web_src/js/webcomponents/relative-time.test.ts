@@ -8,11 +8,13 @@ test('CalculateRelativeTimes', () => {
   window.config.pageData.DATETIMESTRINGS = {
     'FUTURE': 'in future',
     'NOW': 'a few seconds ago',
+    'relativetime.1min': 'a minute ago',
+    'relativetime.1hour': 'an hour ago',
   };
   // @ts-expect-error(TS2540) read-only property
   window.config.pageData.PLURALSTRINGS_LANG = {
-    'relativetime.mins': ['a minute ago', '%d minutes ago'],
-    'relativetime.hours': ['an hour ago', '%d hours ago'],
+    'relativetime.mins': ['%d minute ago', '%d minutes ago'],
+    'relativetime.hours': ['%d hour ago', '%d hours ago'],
     'relativetime.days': ['%d day ago', '%d days ago'],
     'relativetime.weeks': ['%d week ago', '%d weeks ago'],
     'relativetime.months': ['%d month ago', '%d months ago'],
