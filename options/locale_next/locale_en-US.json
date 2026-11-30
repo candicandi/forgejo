@@ -40,7 +40,7 @@
 		"other": "%d minutes ago"
 	},
 	"relativetime.hours": {
-		"one": "an hour ago",
+		"one": "%d hour ago",
 		"other": "%d hours ago"
 	},
 	"relativetime.days": {
