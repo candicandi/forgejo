@@ -1,0 +1,57 @@
+<div class="range-diff-description">
+	{{
+		ctx.Locale.Tr "compare.range-diff.desc"
+		(ExecuteTemplate ctx "repo/commit_link" (dict
+			"Repo" .Repo
+			"CommitID" .OldBase
+			"Status" (dict)
+			"Statuses" (dict)
+			"IsValid" true
+		))
+		(ExecuteTemplate ctx "repo/commit_link" (dict
+			"Repo" .Repo
+			"CommitID" .OldHead
+			"Status" (dict)
+			"Statuses" (dict)
+			"IsValid" true
+		))
+		(ExecuteTemplate ctx "repo/commit_link" (dict
+			"Repo" .Repo
+			"CommitID" .NewBase
+			"Status" (dict)
+			"Statuses" (dict)
+			"IsValid" true
+		))
+		(ExecuteTemplate ctx "repo/commit_link" (dict
+			"Repo" .Repo
+			"CommitID" .NewHead
+			"Status" (dict)
+			"Statuses" (dict)
+			"IsValid" true
+		))
+	}}
+</div>
+
+{{if .CleanRebase}}
+	<div id="clean-rebase" class="ui positive message">
+		<p>{{ctx.Locale.Tr "compare.range-diff.clean-rebase"}}</p>
+	</div>
+{{end}}
+
+<div id="range-diff-list" class="flex-list">
+	{{range .RangeDiff}}
+		{{template "repo/diff/range_diff_commit" dict
+			"CommitPair" .
+			"Repo" $.Repo
+			"CommitAdded" $.CommitAdded
+			"CommitRemoved" $.CommitRemoved
+			"CommitEqual" $.CommitEqual
+			"CommitChanged" $.CommitChanged
+			"FileChangeModified" $.FileChangeModified
+			"FileChangeAdded" $.FileChangeAdded
+			"FileChangeDeleted" $.FileChangeDeleted
+			"FileChangeRenamed" $.FileChangeRenamed
+			"Editorconfig" $.Editorconfig
+		}}
+	{{end}}
+</div>

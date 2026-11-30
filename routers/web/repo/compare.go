@@ -1054,6 +1054,11 @@ type FileChange struct {
 }
 
 func RangeDiff(ctx *context.Context) {
+	PrepareRangeDiffInfo(ctx)
+	ctx.HTML(http.StatusOK, tplRangeDiff)
+}
+
+func PrepareRangeDiffInfo(ctx *context.Context) {
 	old := ctx.Params("old")
 	oldCommits := strings.SplitN(old, "..", 2)
 	if len(oldCommits) != 2 {
@@ -1204,5 +1209,4 @@ func RangeDiff(ctx *context.Context) {
 
 	SetEditorconfigIfExists(ctx) // Editorconfig is used to calculate tab sizes
 	ctx.Data["Repo"] = ctx.Repo.Repository
-	ctx.HTML(http.StatusOK, tplRangeDiff)
 }
