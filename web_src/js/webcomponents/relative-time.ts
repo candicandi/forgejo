@@ -241,7 +241,7 @@ export function DoUpdateRelativeTime(object: HTMLElement, now?: number): number 
     // Datetime is one hour but less than two hours ago.
     object.textContent = pageData.DATETIMESTRINGS['relativetime.1hour'];
   } else if (hours >= 2) {
-    // Datetime is more than one hour but less than two days ago.
+    // Datetime is two or more hours but less than two days ago.
     object.textContent = GetPluralizedStringOrFallback('relativetime.hours', hours, 'hour');
     return TEN_MINUTES;
   }
