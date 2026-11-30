@@ -237,7 +237,7 @@ export function DoUpdateRelativeTime(object: HTMLElement, now?: number): number 
   }
 
   const hours = Math.floor(nowJS.diff(thenJS, 'hour'));
-  if (hours == 1 && pageData.DATETIMESTRINGS['relativetime.1hour']) {
+  if (hours === 1 && pageData.DATETIMESTRINGS['relativetime.1hour']) {
     // Datetime is one hour but less than two hours ago.
     object.textContent = pageData.DATETIMESTRINGS['relativetime.1hour'];
   } else if (hours >= 2) {
@@ -247,7 +247,7 @@ export function DoUpdateRelativeTime(object: HTMLElement, now?: number): number 
   }
 
   const minutes = Math.floor(nowJS.diff(thenJS, 'minute'));
-  if (minutes == 1 && pageData.DATETIMESTRINGS['relativetime.1min']) {
+  if (minutes === 1 && pageData.DATETIMESTRINGS['relativetime.1min']) {
     // Datetime is one minute but less than two minutes ago.
     object.textContent = pageData.DATETIMESTRINGS['relativetime.1min'];
     return ONE_MINUTE;
