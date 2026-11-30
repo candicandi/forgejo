@@ -57,6 +57,19 @@
 		{{ctx.Locale.Tr "actions.variables.none"}}
 	{{end}}
 </div>
+{{if or .InheritedOwnerVariables .InheritedGlobalVariables}}
+<h4 class="ui top attached header">
+	{{ctx.Locale.Tr "actions.variables.inherited.header"}}
+</h4>
+{{if .InheritedOwnerVariables}}
+	{{template "shared/actions/variables_inherited" dict "Icon" (ctx.AvatarUtils.Avatar .Owner 16) "Title" .Owner.Name "Link" .InheritedOwnerVariablesLink "Variables" .InheritedOwnerVariables "Overridden" .OverriddenVariables}}
+{{end}}
+{{if .InheritedGlobalVariables}}
+	{{$link := ""}}
+	{{if .SignedUser.IsAdmin}}{{$link = print AppSubUrl "/admin/actions/variables"}}{{end}}
+	{{template "shared/actions/variables_inherited" dict "Icon" (svg "octicon-globe") "Title" (ctx.Locale.Tr "actions.variables.inherited.instance") "Link" $link "Variables" .InheritedGlobalVariables "Overridden" .OverriddenVariables}}
+{{end}}
+{{end}}
 
 {{/** Edit variable dialog */}}
 <dialog class="modal" id="edit-variable-modal">

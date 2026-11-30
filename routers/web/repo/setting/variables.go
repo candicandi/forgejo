@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http"
 
+	org_model "forgejo.org/models/organization"
 	"forgejo.org/modules/base"
 	"forgejo.org/modules/setting"
 	shared "forgejo.org/routers/web/shared/actions"
@@ -92,9 +93,30 @@ func Variables(ctx *context.Context) {
 		return
 	}
 
-	shared.SetVariablesContext(ctx, vCtx.OwnerID, vCtx.RepoID)
+	variables := shared.SetVariablesContext(ctx, vCtx.OwnerID, vCtx.RepoID)
 	if ctx.Written() {
 		return
+	}
+	if vCtx.IsRepo {
+		// Link only if we can open the owners variables page
+		owner := ctx.Repo.Owner
+		if owner.IsOrganization() {
+			isOwner, err := org_model.IsOrganizationOwner(ctx, owner.ID, ctx.Doer.ID)
+			if err != nil {
+				ctx.ServerError("IsOrganizationOwner", err)
+				return
+			}
+			if isOwner || ctx.Doer.IsAdmin {
+				ctx.Data["InheritedOwnerVariablesLink"] = owner.OrganisationLink() + "/settings/actions/variables"
+			}
+		} else if owner.ID == ctx.Doer.ID {
+			ctx.Data["InheritedOwnerVariablesLink"] = setting.AppSubURL + "/user/settings/actions/variables"
+		}
+
+		shared.SetInheritedVariablesContext(ctx, owner.ID, variables)
+		if ctx.Written() {
+			return
+		}
 	}
 
 	ctx.HTML(http.StatusOK, vCtx.VariablesTemplate)

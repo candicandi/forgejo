@@ -1,0 +1,28 @@
+<h5 class="ui attached header">
+	<span class="tw-flex tw-items-center tw-gap-2">{{.Icon}} {{.Title}}</span>
+	{{if .Link}}
+	<div class="ui right">
+		<a class="ui tiny button" href="{{.Link}}">{{ctx.Locale.Tr "actions.variables.management"}}</a>
+	</div>
+	{{end}}
+</h5>
+<div class="ui attached segment">
+	<div class="flex-list">
+		{{range .Variables}}
+		{{$overridden := index $.Overridden .ID}}
+		<div class="flex-item">
+			<div class="flex-item-main">
+				<div class="flex-item-title">
+					{{.Name}}
+					{{if $overridden}}
+					<span class="ui basic label">{{ctx.Locale.Tr "actions.variables.inherited.overridden"}}</span>
+					{{end}}
+				</div>
+				<div class="flex-item-body{{if $overridden}} tw-line-through{{end}}">
+					{{.Data}}
+				</div>
+			</div>
+		</div>
+		{{end}}
+	</div>
+</div>

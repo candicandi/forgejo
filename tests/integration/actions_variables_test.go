@@ -16,6 +16,7 @@ import (
 	"forgejo.org/tests"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestActionsVariablesModification(t *testing.T) {
@@ -143,5 +144,65 @@ func TestActionsVariablesModification(t *testing.T) {
 		t.Run("Admin", func(t *testing.T) {
 			test(t, false, adminURL, globalVariable.ID)
 		})
+	})
+}
+
+func TestActionsVariablesRepoListsInheritedVariables(t *testing.T) {
+	defer tests.PrepareTestEnv(t)()
+
+	user2 := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
+	repo1 := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 1, OwnerID: user2.ID})
+
+	for _, v := range []struct {
+		ownerID, repoID int64
+		name            string
+	}{
+		{user2.ID, 0, "OWNER_ONLY"},
+		{user2.ID, 0, "SHARED"},
+		{0, repo1.ID, "SHARED"},
+		{0, 0, "GLOBAL_ONLY"},
+		{0, 0, "OWNER_ONLY"},
+	} {
+		_, err := actions_model.InsertVariable(t.Context(), v.ownerID, v.repoID, v.name, "x")
+		require.NoError(t, err)
+	}
+
+	url := "/" + repo1.FullName() + "/settings/actions/variables"
+	ownerPage := NewHTMLParser(t, loginUser(t, user2.Name).MakeRequest(t, NewRequest(t, "GET", url), http.StatusOK).Body)
+	adminPage := NewHTMLParser(t, loginUser(t, "user1").MakeRequest(t, NewRequest(t, "GET", url), http.StatusOK).Body)
+
+	// the page has the repo list, then one list per inherited source
+	ownerItems := ownerPage.Find(".flex-list").Eq(1).Find(".flex-item-title")
+	instanceItems := ownerPage.Find(".flex-list").Eq(2).Find(".flex-item-title")
+
+	t.Run("owner variables come first", func(t *testing.T) {
+		assert.Contains(t, ownerPage.Find("h5").Eq(0).Text(), "user2")
+		require.Equal(t, 2, ownerItems.Length())
+		assert.Contains(t, ownerItems.Eq(0).Text(), "OWNER_ONLY")
+		assert.Contains(t, ownerItems.Eq(1).Text(), "SHARED")
+	})
+
+	t.Run("instance variables come second", func(t *testing.T) {
+		assert.Contains(t, ownerPage.Find("h5").Eq(1).Text(), "Instance")
+		require.Equal(t, 2, instanceItems.Length())
+		assert.Contains(t, instanceItems.Eq(0).Text(), "GLOBAL_ONLY")
+		assert.Contains(t, instanceItems.Eq(1).Text(), "OWNER_ONLY")
+	})
+
+	t.Run("variables redefined at a closer level are overridden", func(t *testing.T) {
+		assert.Empty(t, ownerItems.Eq(0).Find(".label").Text())                     // owner OWNER_ONLY
+		assert.Contains(t, ownerItems.Eq(1).Find(".label").Text(), "Overridden")    // owner SHARED, by repo
+		assert.Empty(t, instanceItems.Eq(0).Find(".label").Text())                  // instance GLOBAL_ONLY
+		assert.Contains(t, instanceItems.Eq(1).Find(".label").Text(), "Overridden") // instance OWNER_ONLY, by owner
+	})
+
+	t.Run("owner can manage their own variables only", func(t *testing.T) {
+		ownerPage.AssertElement(t, `h5 a[href="/user/settings/actions/variables"]`, true)
+		ownerPage.AssertElement(t, `h5 a[href="/admin/actions/variables"]`, false)
+	})
+
+	t.Run("admin can manage instance variables only", func(t *testing.T) {
+		adminPage.AssertElement(t, `h5 a[href="/user/settings/actions/variables"]`, false)
+		adminPage.AssertElement(t, `h5 a[href="/admin/actions/variables"]`, true)
 	})
 }

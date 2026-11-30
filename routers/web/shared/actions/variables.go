@@ -4,6 +4,8 @@
 package actions
 
 import (
+	"slices"
+
 	actions_model "forgejo.org/models/actions"
 	"forgejo.org/models/db"
 	"forgejo.org/modules/log"
@@ -13,16 +15,42 @@ import (
 	"forgejo.org/services/forms"
 )
 
-func SetVariablesContext(ctx *context.Context, ownerID, repoID int64) {
+func SetVariablesContext(ctx *context.Context, ownerID, repoID int64) []*actions_model.ActionVariable {
 	variables, err := db.Find[actions_model.ActionVariable](ctx, actions_model.FindVariablesOpts{
 		OwnerID: ownerID,
 		RepoID:  repoID,
 	})
 	if err != nil {
 		ctx.ServerError("FindVariables", err)
-		return
+		return nil
 	}
 	ctx.Data["Variables"] = variables
+	return variables
+}
+
+func SetInheritedVariablesContext(ctx *context.Context, ownerID int64, repoVariables []*actions_model.ActionVariable) {
+	ownerVariables, err := db.Find[actions_model.ActionVariable](ctx, actions_model.FindVariablesOpts{OwnerID: ownerID})
+	if err != nil {
+		ctx.ServerError("FindVariables", err)
+		return
+	}
+	globalVariables, err := db.Find[actions_model.ActionVariable](ctx, actions_model.FindVariablesOpts{})
+	if err != nil {
+		ctx.ServerError("FindVariables", err)
+		return
+	}
+
+	overridden := make(map[int64]bool)
+	seen := make(map[string]bool)
+	// priority odrer: repo > owner/group > global
+	for _, v := range slices.Concat(repoVariables, ownerVariables, globalVariables) {
+		overridden[v.ID] = seen[v.Name]
+		seen[v.Name] = true
+	}
+
+	ctx.Data["InheritedOwnerVariables"] = ownerVariables
+	ctx.Data["InheritedGlobalVariables"] = globalVariables
+	ctx.Data["OverriddenVariables"] = overridden
 }
 
 func CreateVariable(ctx *context.Context, ownerID, repoID int64, redirectURL string) {
