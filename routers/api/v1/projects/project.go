@@ -223,6 +223,27 @@ func CreateProjectIssue(ctx *context.APIContext) {
 	createProjectColumnIssue(ctx, true)
 }
 
+// ListProjectColumns lists columns of the project
+func ListProjectColumns(ctx *context.APIContext) {
+	project := getValidProject(ctx)
+	if ctx.Written() {
+		return
+	}
+
+	listOptions := utils.GetListOptions(ctx)
+	cols, total, err := db.FindAndCount[project_model.Column](ctx, project_model.FindColumnOptions{
+		ListOptions: listOptions, ProjectID: project.ID,
+	})
+	if err != nil {
+		ctx.ServerError("ListColumns", err)
+		return
+	}
+
+	ctx.SetLinkHeader(int(total), listOptions.PageSize)
+	ctx.SetTotalCountHeader(total)
+	ctx.JSON(http.StatusOK, convert.ToProjectColumnList(cols))
+}
+
 // CreateProjectColumn creates a column in the project
 func CreateProjectColumn(ctx *context.APIContext) {
 	form := web.GetForm(ctx).(*api.CreateOrUpdateProjectColumnOptions)
@@ -245,6 +266,21 @@ func CreateProjectColumn(ctx *context.APIContext) {
 		return
 	}
 	ctx.JSON(http.StatusCreated, convert.ToProjectColumn(col))
+}
+
+// GetProjectColumn gets a column from the project
+func GetProjectColumn(ctx *context.APIContext) {
+	_ = getValidProject(ctx)
+	if ctx.Written() {
+		return
+	}
+
+	projectColumn := getValidColumn(ctx)
+	if ctx.Written() {
+		return
+	}
+
+	ctx.JSON(http.StatusOK, convert.ToProjectColumn(projectColumn))
 }
 
 // UpdateProjectColumn updates a column in the project

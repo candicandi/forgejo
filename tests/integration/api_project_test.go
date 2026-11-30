@@ -195,6 +195,71 @@ func TestProjectAPIListProjectsPagination(t *testing.T) {
 	assert.Equal(t, numProjects/limit, numCalls)
 }
 
+// TestProjectAPIListProjectColumnsPagination tests ListProjectColumns in the
+// Project API with pagination.
+func TestProjectAPIListProjectColumnsPagination(t *testing.T) {
+	defer tests.PrepareTestEnv(t)()
+	err := unittest.PrepareTestDatabase()
+	require.NoError(t, err)
+
+	// user and token, repo
+	user := forgery.CreateUser(t, nil)
+	session := loginUser(t, user.Name)
+	token := getTokenForLoggedInUser(t, session, auth_model.AccessTokenScopeWriteProject)
+	repo := forgery.CreateRepository(t, user, nil)
+
+	// create project
+	project := forgery.CreateProject(t, repo, nil)
+
+	// create columns
+	numColumns := 20
+	columns := []api.ProjectColumn{}
+	for i := range numColumns {
+		n := fmt.Sprintf("column-%d", i)
+		columns = append(columns,
+			createProjectColumn(t, &runOpts{
+				token:     token,
+				owner:     user,
+				repo:      repo,
+				ownerType: project_module.APIOwnerTypeRepository,
+				projectID: project.ID,
+			}, n))
+	}
+
+	// list columns
+	limit := 2    // maximum number of entries in api call response
+	numCalls := 0 // number of performed api calls
+	gotColumns := []api.ProjectColumn{}
+	for i := range numColumns {
+		var colResp []api.ProjectColumn
+		resp := requestWithAuth(
+			t, token, "GET",
+			fmt.Sprintf(
+				"/api/v1/repos/%v/%v/projects/%d/columns?page=%d&limit=%d",
+				user.Name,
+				repo.Name,
+				project.ID,
+				i+1,
+				limit,
+			),
+			http.StatusOK,
+		)
+		DecodeJSON(t, resp, &colResp)
+		numCalls++
+
+		assert.Equal(t, strconv.Itoa(numColumns), resp.Result().Header.Get("X-Total-Count"))
+		assert.NotEmpty(t, resp.Result().Header.Get("Link"))
+		gotColumns = append(gotColumns, colResp...)
+
+		if len(gotColumns) == numColumns {
+			break
+		}
+	}
+	assert.Len(t, gotColumns, numColumns)
+	assert.Equal(t, columns, gotColumns)
+	assert.Equal(t, numColumns/limit, numCalls)
+}
+
 func TestProjectAPIGetProject(t *testing.T) {
 	defer tests.PrepareTestEnv(t)()
 	err := unittest.PrepareTestDatabase()
@@ -1309,8 +1374,8 @@ func TestProjectAPICreateProjectIssue(t *testing.T) {
 	}
 }
 
-// TestProjectAPIUpdateDeleteProjectColumnErrors tests UpdateProjectColumn,
-// DeleteProjectColumn, with errors.
+// TestProjectAPIGetUpdateDeleteProjectColumnErrors tests GetProjectColumn,
+// UpdateProjectColumn, DeleteProjectColumn, with errors.
 func TestProjectAPIGetUpdateDeleteProjectColumnErrors(t *testing.T) {
 	defer tests.PrepareTestEnv(t)()
 	require.NoError(t, unittest.PrepareTestDatabase())
@@ -1357,11 +1422,15 @@ func TestProjectAPIGetUpdateDeleteProjectColumnErrors(t *testing.T) {
 			endpoint := fmt.Sprintf("/api/v1/users/%s/projects/%d/columns/%d",
 				user.Name, tt.projectID, tt.columnID)
 
+			// get
+			resp := requestWithAuth(t, token, "GET", endpoint, tt.statusGet)
+			assert.Contains(t, resp.Body.String(), tt.message)
+
 			// update
 			colOpts := api.CreateOrUpdateProjectColumnOptions{
 				Title: "New Column Title",
 			}
-			resp := jsonRequestWithAuth(t, token, "PATCH", endpoint, tt.statusUD, colOpts)
+			resp = jsonRequestWithAuth(t, token, "PATCH", endpoint, tt.statusUD, colOpts)
 			if tt.statusUD != http.StatusNoContent {
 				assert.Contains(t, resp.Body.String(), tt.message)
 			}
@@ -1724,6 +1793,32 @@ func TestProjectAPICRUD(t *testing.T) {
 				}) {
 					t.Error("project not in project list")
 				}
+			})
+
+			t.Run("Get project column", func(t *testing.T) {
+				defer tests.PrintCurrentTest(t)()
+
+				var colResp *api.ProjectColumn
+				endpoint := fmt.Sprintf("%s/projects/%d/columns/%d",
+					tt.baseURL, project.ID, projectColumn1.ID)
+				resp := requestWithAuth(t, readToken, "GET", endpoint, http.StatusOK)
+				DecodeJSON(t, resp, &colResp)
+				assert.Equal(t, projectColumn1.ID, colResp.ID)
+			})
+
+			// List columns of a project
+			t.Run("List columns of a project", func(t *testing.T) {
+				defer tests.PrintCurrentTest(t)()
+
+				var colResp []api.ProjectColumn
+				endpoint := fmt.Sprintf("%s/projects/%d/columns",
+					tt.baseURL, project.ID)
+				resp := requestWithAuth(t, readToken, "GET", endpoint, http.StatusOK)
+				DecodeJSON(t, resp, &colResp)
+
+				// We make sure the order is fixed
+				assert.Equal(t, projectColumn1.ID, colResp[0].ID)
+				assert.Equal(t, projectColumn2.ID, colResp[1].ID)
 			})
 
 			// List issues in a project

@@ -650,6 +650,15 @@ func ToProjectColumn(c *project_model.Column) *api.ProjectColumn {
 	}
 }
 
+// ToProjectColumnList converts project_model.ProjectColumn list to api.ProjectColumn list.
+func ToProjectColumnList(c []*project_model.Column) []*api.ProjectColumn {
+	var cols []*api.ProjectColumn
+	for _, column := range c {
+		cols = append(cols, ToProjectColumn(column))
+	}
+	return cols
+}
+
 // ToProjectIssue converts project_model.ProjectIssue to api.ProjectIssue.
 func ToProjectIssue(issue *project_model.ProjectIssue) *api.ProjectIssue {
 	return &api.ProjectIssue{

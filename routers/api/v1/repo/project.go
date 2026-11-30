@@ -249,6 +249,40 @@ func (Project) CreateProjectIssue(ctx *context.APIContext) {
 	projects.CreateProjectIssue(ctx)
 }
 
+// ListProjectColumns lists columns of the project
+func (Project) ListProjectColumns(ctx *context.APIContext) {
+	// swagger:operation GET /repos/{username}/{reponame}/projects/{project_id}/columns repository repoListProjectColumns
+	// ---
+	// summary: List ProjectColumns
+	// produces:
+	// - application/json
+	// parameters:
+	// - name: username
+	//   in: path
+	//   description: name of the user
+	//   type: string
+	//   required: true
+	// - name: reponame
+	//   in: path
+	//   description: name of the repository
+	//   type: string
+	//   required: true
+	// - name: project_id
+	//   in: path
+	//   description: the project id
+	//   type: string
+	//   required: true
+	// responses:
+	//   "200":
+	//     "$ref": "#/responses/ProjectColumnList"
+	//   "404":
+	//     "$ref": "#/responses/notFound"
+	//   "422":
+	//     "$ref": "#/responses/validationError"
+
+	projects.ListProjectColumns(ctx)
+}
+
 // CreateProjectColumn creates a column in the project
 func (Project) CreateProjectColumn(ctx *context.APIContext) {
 	// swagger:operation POST /repos/{username}/{reponame}/projects/{project_id}/columns repository repoCreateProjectColumn
@@ -290,6 +324,45 @@ func (Project) CreateProjectColumn(ctx *context.APIContext) {
 	//     "$ref": "#/responses/validationError"
 
 	projects.CreateProjectColumn(ctx)
+}
+
+// GetProjectColumn gets a column from the project
+func (Project) GetProjectColumn(ctx *context.APIContext) {
+	// swagger:operation GET /repos/{username}/{reponame}/projects/{project_id}/column/{column_id} repository repoGetProjectColumn
+	// ---
+	// summary: Get a ProjectColumn
+	// produces:
+	// - application/json
+	// parameters:
+	// - name: username
+	//   in: path
+	//   description: name of the user
+	//   type: string
+	//   required: true
+	// - name: reponame
+	//   in: path
+	//   description: name of the repository
+	//   type: string
+	//   required: true
+	// - name: project_id
+	//   in: path
+	//   description: the project id
+	//   type: string
+	//   required: true
+	// - name: column_id
+	//   in: path
+	//   description: the column id
+	//   type: string
+	//   required: true
+	// responses:
+	//   "200":
+	//     "$ref": "#/responses/ProjectColumn"
+	//   "404":
+	//     "$ref": "#/responses/notFound"
+	//   "422":
+	//     "$ref": "#/responses/validationError"
+
+	projects.GetProjectColumn(ctx)
 }
 
 // UpdateProjectColumn updates a column in the project

@@ -41,3 +41,10 @@ type swaggerProjectIssueList struct {
 	// in:body
 	Body []api.ProjectIssue `json:"body"`
 }
+
+// ProjectColumnList - List of columns in the project
+// swagger:response ProjectColumnList
+type swaggerProjectColumnList struct {
+	// in:body
+	Body []api.ProjectColumn `json:"body"`
+}
