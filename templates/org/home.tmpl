@@ -77,7 +77,7 @@
 					</div>
 					<div class="ui attached table segment teams">
 						{{range .Teams}}
-							{{if or $.IsOrganizationOwner (index $.IsTeamMember .ID)}}
+							{{if or $.IsOrganizationOwner (index $.DoerIsMember .ID)}}
 								<div class="item">
 									<a href="{{$.OrgLink}}/teams/{{.LowerName | PathEscape}}"><strong class="team-name">{{.Name}}</strong></a>
 									<p class="text grey">

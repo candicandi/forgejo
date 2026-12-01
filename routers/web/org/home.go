@@ -161,7 +161,7 @@ func Home(ctx *context.Context) {
 		for _, team := range ctx.Org.Teams {
 			isTeamMember[team.ID] = slices.ContainsFunc(teamList, func(t *organization.Team) bool { return t.ID == team.ID })
 		}
-		ctx.Data["IsTeamMember"] = isTeamMember
+		ctx.Data["DoerIsMember"] = isTeamMember
 	}
 
 	ctx.Data["Repos"] = repos
