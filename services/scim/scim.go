@@ -7,6 +7,8 @@ import (
 	"context"
 
 	scim_model "forgejo.org/models/scim"
+	"forgejo.org/models/user"
+	"forgejo.org/modules/util"
 )
 
 type ClientOpts struct {
@@ -14,23 +16,28 @@ type ClientOpts struct {
 	IsActive bool
 }
 
-// TODO Token Creation
-// 1. Check if user with name SCIMClientAccessTokenCreator exists
-// 2. if not, create it so that
-// 	- the user type is ... bot?: UserTypeBot
-// 	- login is not possible: ProhibitLogin true
-//	- the user is hidden: Visibility: structs.VisibleTypePrivate
-//	- the user is restricted? Maybe not
-// 3. with existing user, create a token, so
-//  - scope is limited to write:user, write:org
-
-func NewSCIMClient(opts *ClientOpts) *scim_model.Client {
-	// TODO Validation here: is name url save?
-	return &scim_model.Client{Name: opts.Name, IsActive: opts.IsActive}
+// NewSCIMClient returns a valid client for insertion into the DB
+func NewSCIMClient(opts *ClientOpts) (*scim_model.ClientServiceConsumer, error) {
+	name, err := user.NormalizeUserName(opts.Name)
+	if err != nil {
+		return nil, err
+	}
+	sc := &scim_model.ClientServiceConsumer{Name: name, IsActive: opts.IsActive}
+	sc.TokenUserName = opts.Name + util.CryptoRandomString(util.RandomStringLow)
+	return sc, nil
 }
 
-func CreateSCIMClient(ctx context.Context, sc *scim_model.Client) error {
-	return scim_model.CreateSCIMClient(ctx, sc)
+// CreateSCIMClient takes care of creating TokenUser and Token
+func CreateSCIMClient(ctx context.Context, sc *scim_model.ClientServiceConsumer, generateToken bool) error {
+	var err error
+	if generateToken {
+		err = scim_model.CreateSCIMClientWithToken(ctx, sc)
+	} else {
+		err = scim_model.CreateSCIMClient(ctx, sc)
+	}
+
+	// in the end try creating scim client
+	return err
 }
 
 func GetSCIMClientByID(ctx context.Context, id int64) (*scim_model.ClientServiceConsumer, error) {
