@@ -442,18 +442,37 @@ func getProjectTestData(t *testing.T) *projectTestData {
 	}, "Repo Project")
 
 	// columns for user projects
+	_ = createProjectColumn(t, &runOpts{
+		token:     userWriteToken,
+		owner:     user,
+		ownerType: project_module.APIOwnerTypeIndividual,
+		projectID: userProject.ID,
+	}, "User Project Default Column")
 	userColumn := createProjectColumn(t, &runOpts{
 		token:     userWriteToken,
 		owner:     user,
 		ownerType: project_module.APIOwnerTypeIndividual,
 		projectID: userProject.ID,
 	}, "User Project Column")
+	_ = createProjectColumn(t, &runOpts{
+		token:     userWriteToken,
+		owner:     userOrg.AsUser(),
+		ownerType: project_module.APIOwnerTypeOrganization,
+		projectID: orgProject.ID,
+	}, "Org Project Default Column")
 	orgColumn := createProjectColumn(t, &runOpts{
 		token:     userWriteToken,
 		owner:     userOrg.AsUser(),
 		ownerType: project_module.APIOwnerTypeOrganization,
 		projectID: orgProject.ID,
 	}, "Org Project Column")
+	_ = createProjectColumn(t, &runOpts{
+		token:     userWriteToken,
+		owner:     user,
+		repo:      userRepo,
+		ownerType: project_module.APIOwnerTypeRepository,
+		projectID: repoProject.ID,
+	}, "Repo Project Default Column")
 	repoColumn := createProjectColumn(t, &runOpts{
 		token:     userWriteToken,
 		owner:     user,
@@ -2832,89 +2851,8 @@ func TestProjectAPIDeleteProjectColumn(t *testing.T) {
 	err := unittest.PrepareTestDatabase()
 	require.NoError(t, err)
 
-	// user
-	user := forgery.CreateUser(t, nil)
-	userSession := loginUser(t, user.Name)
-	userWriteToken := getTokenForLoggedInUser(t, userSession,
-		auth_model.AccessTokenScopeWriteProject,
-	)
-	userReadToken := getTokenForLoggedInUser(t, userSession,
-		auth_model.AccessTokenScopeReadProject,
-	)
-	userRepo := forgery.CreateRepository(t, user, nil)
-	userRepo2 := forgery.CreateRepository(t, user, nil)
-	userOrg := forgery.CreateOrganisation(t, user, nil)
-	userOrgRepo := forgery.CreateRepository(t, userOrg.AsUser(), nil)
-
-	// other user
-	other := forgery.CreateUser(t, nil)
-	otherSession := loginUser(t, other.Name)
-	otherWriteToken := getTokenForLoggedInUser(t, otherSession,
-		auth_model.AccessTokenScopeWriteProject,
-	)
-	otherRepo := forgery.CreateRepository(t, other, nil)
-	otherOrg := forgery.CreateOrganisation(t, other, nil)
-	otherOrgRepo := forgery.CreateRepository(t, otherOrg.AsUser(), nil)
-
-	// projects for user
-	userProject := createProject(t, &runOpts{
-		token:     userWriteToken,
-		owner:     user,
-		ownerType: project_module.APIOwnerTypeIndividual,
-	}, "User Project")
-	orgProject := createProject(t, &runOpts{
-		token:     userWriteToken,
-		owner:     userOrg.AsUser(),
-		ownerType: project_module.APIOwnerTypeOrganization,
-	}, "Org Project")
-	repoProject := createProject(t, &runOpts{
-		token:     userWriteToken,
-		owner:     user,
-		repo:      userRepo,
-		ownerType: project_module.APIOwnerTypeRepository,
-	}, "Repo Project")
-
-	// columns for user projects
-	_ = createProjectColumn(t, &runOpts{
-		token:     userWriteToken,
-		owner:     user,
-		ownerType: project_module.APIOwnerTypeIndividual,
-		projectID: userProject.ID,
-	}, "User Project Default Column")
-	userColumn := createProjectColumn(t, &runOpts{
-		token:     userWriteToken,
-		owner:     user,
-		ownerType: project_module.APIOwnerTypeIndividual,
-		projectID: userProject.ID,
-	}, "User Project Column")
-	_ = createProjectColumn(t, &runOpts{
-		token:     userWriteToken,
-		owner:     userOrg.AsUser(),
-		ownerType: project_module.APIOwnerTypeOrganization,
-		projectID: orgProject.ID,
-	}, "Org Project Default Column")
-	orgColumn := createProjectColumn(t, &runOpts{
-		token:     userWriteToken,
-		owner:     userOrg.AsUser(),
-		ownerType: project_module.APIOwnerTypeOrganization,
-		projectID: orgProject.ID,
-	}, "Org Project Column")
-	_ = createProjectColumn(t, &runOpts{
-		token:     userWriteToken,
-		owner:     user,
-		repo:      userRepo,
-		ownerType: project_module.APIOwnerTypeRepository,
-		projectID: repoProject.ID,
-	}, "Repo Project Default Column")
-	repoColumn := createProjectColumn(t, &runOpts{
-		token:     userWriteToken,
-		owner:     user,
-		repo:      userRepo,
-		ownerType: project_module.APIOwnerTypeRepository,
-		projectID: repoProject.ID,
-	}, "Repo Project Column")
-
 	// test deletes
+	data := getProjectTestData(t)
 	for _, tt := range []struct {
 		name    string
 		baseURL string
@@ -2926,230 +2864,230 @@ func TestProjectAPIDeleteProjectColumn(t *testing.T) {
 		// user project, user
 		{
 			"user project, delete by user, read token",
-			fmt.Sprintf("/api/v1/users/%s", user.Name),
-			userReadToken,
-			userProject,
-			userColumn,
+			fmt.Sprintf("/api/v1/users/%s", data.user.Name),
+			data.userReadToken,
+			data.userProject,
+			data.userColumn,
 			http.StatusForbidden,
 		},
 		{
 			"user project, delete by user, via org endpoint",
-			fmt.Sprintf("/api/v1/orgs/%s", userOrg.Name),
-			userWriteToken,
-			userProject,
-			userColumn,
+			fmt.Sprintf("/api/v1/orgs/%s", data.userOrg.Name),
+			data.userWriteToken,
+			data.userProject,
+			data.userColumn,
 			http.StatusNotFound,
 		},
 		{
 			"user project, delete by user, via repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", user.Name, userRepo.Name),
-			userWriteToken,
-			userProject,
-			userColumn,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.user.Name, data.userRepo.Name),
+			data.userWriteToken,
+			data.userProject,
+			data.userColumn,
 			http.StatusNotFound,
 		},
 
 		// user project, other
 		{
 			"user project, delete by other",
-			fmt.Sprintf("/api/v1/users/%s", user.Name),
-			otherWriteToken,
-			userProject,
-			userColumn,
+			fmt.Sprintf("/api/v1/users/%s", data.user.Name),
+			data.otherWriteToken,
+			data.userProject,
+			data.userColumn,
 			http.StatusForbidden,
 		},
 		{
 			"user project, delete by other, via other's user endpoint",
-			fmt.Sprintf("/api/v1/users/%s", other.Name),
-			otherWriteToken,
-			userProject,
-			userColumn,
+			fmt.Sprintf("/api/v1/users/%s", data.other.Name),
+			data.otherWriteToken,
+			data.userProject,
+			data.userColumn,
 			http.StatusNotFound,
 		},
 		{
 			"user project, delete by other, via other's org endpoint",
-			fmt.Sprintf("/api/v1/orgs/%s", otherOrg.Name),
-			otherWriteToken,
-			userProject,
-			userColumn,
+			fmt.Sprintf("/api/v1/orgs/%s", data.otherOrg.Name),
+			data.otherWriteToken,
+			data.userProject,
+			data.userColumn,
 			http.StatusNotFound,
 		},
 		{
 			"user project, delete by other, via other's org repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", otherOrg.Name, otherOrgRepo.Name),
-			otherWriteToken,
-			userProject,
-			userColumn,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.otherOrg.Name, data.otherOrgRepo.Name),
+			data.otherWriteToken,
+			data.userProject,
+			data.userColumn,
 			http.StatusNotFound,
 		},
 
 		// org project, user
 		{
 			"org project, delete by user, read token",
-			fmt.Sprintf("/api/v1/orgs/%s", userOrg.Name),
-			userReadToken,
-			orgProject,
-			orgColumn,
+			fmt.Sprintf("/api/v1/orgs/%s", data.userOrg.Name),
+			data.userReadToken,
+			data.orgProject,
+			data.orgColumn,
 			http.StatusForbidden,
 		},
 		{
 			"org project, delete by user, via user endpoint",
-			fmt.Sprintf("/api/v1/users/%s", user.Name),
-			userWriteToken,
-			orgProject,
-			orgColumn,
+			fmt.Sprintf("/api/v1/users/%s", data.user.Name),
+			data.userWriteToken,
+			data.orgProject,
+			data.orgColumn,
 			http.StatusNotFound,
 		},
 		{
 			"org project, delete by user, via repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", user.Name, userRepo.Name),
-			userWriteToken,
-			orgProject,
-			orgColumn,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.user.Name, data.userRepo.Name),
+			data.userWriteToken,
+			data.orgProject,
+			data.orgColumn,
 			http.StatusNotFound,
 		},
 
 		// org project, other
 		{
 			"org project, delete by other",
-			fmt.Sprintf("/api/v1/orgs/%s", userOrg.Name),
-			otherWriteToken,
-			orgProject,
-			orgColumn,
+			fmt.Sprintf("/api/v1/orgs/%s", data.userOrg.Name),
+			data.otherWriteToken,
+			data.orgProject,
+			data.orgColumn,
 			http.StatusForbidden,
 		},
 		{
 			"org project, delete by other, via other's user endpoint",
-			fmt.Sprintf("/api/v1/users/%s", other.Name),
-			otherWriteToken,
-			orgProject,
-			orgColumn,
+			fmt.Sprintf("/api/v1/users/%s", data.other.Name),
+			data.otherWriteToken,
+			data.orgProject,
+			data.orgColumn,
 			http.StatusNotFound,
 		},
 		{
 			"org project, delete by other, via other's org endpoint",
-			fmt.Sprintf("/api/v1/orgs/%s", otherOrg.Name),
-			otherWriteToken,
-			orgProject,
-			orgColumn,
+			fmt.Sprintf("/api/v1/orgs/%s", data.otherOrg.Name),
+			data.otherWriteToken,
+			data.orgProject,
+			data.orgColumn,
 			http.StatusNotFound,
 		},
 		{
 			"org project, delete by other, via other's org repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", otherOrg.Name, otherOrgRepo.Name),
-			otherWriteToken,
-			orgProject,
-			orgColumn,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.otherOrg.Name, data.otherOrgRepo.Name),
+			data.otherWriteToken,
+			data.orgProject,
+			data.orgColumn,
 			http.StatusNotFound,
 		},
 
 		// repo project, user
 		{
 			"repo project, delete by user, read token",
-			fmt.Sprintf("/api/v1/repos/%s/%s", user.Name, userRepo.Name),
-			userReadToken,
-			repoProject,
-			repoColumn,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.user.Name, data.userRepo.Name),
+			data.userReadToken,
+			data.repoProject,
+			data.repoColumn,
 			http.StatusForbidden,
 		},
 		{
 			"repo project, delete by user, via wrong repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", user.Name, userRepo2.Name),
-			userWriteToken,
-			repoProject,
-			repoColumn,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.user.Name, data.userRepo2.Name),
+			data.userWriteToken,
+			data.repoProject,
+			data.repoColumn,
 			http.StatusNotFound,
 		},
 		{
 			"repo project, delete by user, via user endpoint",
-			fmt.Sprintf("/api/v1/users/%s", user.Name),
-			userWriteToken,
-			repoProject,
-			repoColumn,
+			fmt.Sprintf("/api/v1/users/%s", data.user.Name),
+			data.userWriteToken,
+			data.repoProject,
+			data.repoColumn,
 			http.StatusNotFound,
 		},
 		{
 			"repo project, delete by user, via org endpoint",
-			fmt.Sprintf("/api/v1/orgs/%s", userOrg.Name),
-			userWriteToken,
-			repoProject,
-			repoColumn,
+			fmt.Sprintf("/api/v1/orgs/%s", data.userOrg.Name),
+			data.userWriteToken,
+			data.repoProject,
+			data.repoColumn,
 			http.StatusNotFound,
 		},
 		{
 			"repo project, delete by user, via org repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", userOrg.Name, userOrgRepo.Name),
-			userWriteToken,
-			repoProject,
-			repoColumn,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.userOrg.Name, data.userOrgRepo.Name),
+			data.userWriteToken,
+			data.repoProject,
+			data.repoColumn,
 			http.StatusNotFound,
 		},
 
 		// repo project, other
 		{
 			"repo project, delete by other",
-			fmt.Sprintf("/api/v1/repos/%s/%s", user.Name, userRepo.Name),
-			otherWriteToken,
-			repoProject,
-			repoColumn,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.user.Name, data.userRepo.Name),
+			data.otherWriteToken,
+			data.repoProject,
+			data.repoColumn,
 			http.StatusForbidden,
 		},
 		{
 			"repo project, delete by other, via other's repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", other.Name, otherRepo.Name),
-			otherWriteToken,
-			repoProject,
-			repoColumn,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.other.Name, data.otherRepo.Name),
+			data.otherWriteToken,
+			data.repoProject,
+			data.repoColumn,
 			http.StatusNotFound,
 		},
 		{
 			"repo project, delete by other, via other's user endpoint",
-			fmt.Sprintf("/api/v1/users/%s", other.Name),
-			otherWriteToken,
-			repoProject,
-			repoColumn,
+			fmt.Sprintf("/api/v1/users/%s", data.other.Name),
+			data.otherWriteToken,
+			data.repoProject,
+			data.repoColumn,
 			http.StatusNotFound,
 		},
 		{
 			"repo project, delete by other, via other's org endpoint",
-			fmt.Sprintf("/api/v1/orgs/%s", otherOrg.Name),
-			otherWriteToken,
-			repoProject,
-			repoColumn,
+			fmt.Sprintf("/api/v1/orgs/%s", data.otherOrg.Name),
+			data.otherWriteToken,
+			data.repoProject,
+			data.repoColumn,
 			http.StatusNotFound,
 		},
 		{
 			"repo project, delete by other, via other's org repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", otherOrg.Name, otherOrgRepo.Name),
-			otherWriteToken,
-			repoProject,
-			repoColumn,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.otherOrg.Name, data.otherOrgRepo.Name),
+			data.otherWriteToken,
+			data.repoProject,
+			data.repoColumn,
 			http.StatusNotFound,
 		},
 
 		// successful deletes
 		{
 			"user project, delete by user, write token",
-			fmt.Sprintf("/api/v1/users/%s", user.Name),
-			userWriteToken,
-			userProject,
-			userColumn,
+			fmt.Sprintf("/api/v1/users/%s", data.user.Name),
+			data.userWriteToken,
+			data.userProject,
+			data.userColumn,
 			http.StatusNoContent,
 		},
 		{
 			"org project, delete by user, write token",
-			fmt.Sprintf("/api/v1/orgs/%s", userOrg.Name),
-			userWriteToken,
-			orgProject,
-			orgColumn,
+			fmt.Sprintf("/api/v1/orgs/%s", data.userOrg.Name),
+			data.userWriteToken,
+			data.orgProject,
+			data.orgColumn,
 			http.StatusNoContent,
 		},
 		{
 			"repo project, delete by user, write token",
-			fmt.Sprintf("/api/v1/repos/%s/%s", user.Name, userRepo.Name),
-			userWriteToken,
-			repoProject,
-			repoColumn,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.user.Name, data.userRepo.Name),
+			data.userWriteToken,
+			data.repoProject,
+			data.repoColumn,
 			http.StatusNoContent,
 		},
 	} {
@@ -3169,70 +3107,8 @@ func TestProjectAPIListProjectColumnIssues(t *testing.T) {
 	err := unittest.PrepareTestDatabase()
 	require.NoError(t, err)
 
-	// user
-	user := forgery.CreateUser(t, nil)
-	userSession := loginUser(t, user.Name)
-	userWriteToken := getTokenForLoggedInUser(t, userSession,
-		auth_model.AccessTokenScopeWriteProject,
-	)
-	userReadToken := getTokenForLoggedInUser(t, userSession,
-		auth_model.AccessTokenScopeReadProject,
-	)
-	userRepo := forgery.CreateRepository(t, user, nil)
-	userRepo2 := forgery.CreateRepository(t, user, nil)
-	userOrg := forgery.CreateOrganisation(t, user, nil)
-	userOrgRepo := forgery.CreateRepository(t, userOrg.AsUser(), nil)
-
-	// other user
-	other := forgery.CreateUser(t, nil)
-	otherSession := loginUser(t, other.Name)
-	otherReadToken := getTokenForLoggedInUser(t, otherSession,
-		auth_model.AccessTokenScopeWriteProject,
-	)
-	otherRepo := forgery.CreateRepository(t, other, nil)
-	otherOrg := forgery.CreateOrganisation(t, other, nil)
-	otherOrgRepo := forgery.CreateRepository(t, otherOrg.AsUser(), nil)
-
-	// projects for user
-	userProject := createProject(t, &runOpts{
-		token:     userWriteToken,
-		owner:     user,
-		ownerType: project_module.APIOwnerTypeIndividual,
-	}, "User Project")
-	orgProject := createProject(t, &runOpts{
-		token:     userWriteToken,
-		owner:     userOrg.AsUser(),
-		ownerType: project_module.APIOwnerTypeOrganization,
-	}, "Org Project")
-	repoProject := createProject(t, &runOpts{
-		token:     userWriteToken,
-		owner:     user,
-		repo:      userRepo,
-		ownerType: project_module.APIOwnerTypeRepository,
-	}, "Repo Project")
-
-	// columns for user projects
-	userColumn := createProjectColumn(t, &runOpts{
-		token:     userWriteToken,
-		owner:     user,
-		ownerType: project_module.APIOwnerTypeIndividual,
-		projectID: userProject.ID,
-	}, "User Project Column")
-	orgColumn := createProjectColumn(t, &runOpts{
-		token:     userWriteToken,
-		owner:     userOrg.AsUser(),
-		ownerType: project_module.APIOwnerTypeOrganization,
-		projectID: orgProject.ID,
-	}, "Org Project Column")
-	repoColumn := createProjectColumn(t, &runOpts{
-		token:     userWriteToken,
-		owner:     user,
-		repo:      userRepo,
-		ownerType: project_module.APIOwnerTypeRepository,
-		projectID: repoProject.ID,
-	}, "Repo Project Column")
-
 	// test lists
+	data := getProjectTestData(t)
 	for _, tt := range []struct {
 		name    string
 		baseURL string
@@ -3244,212 +3120,212 @@ func TestProjectAPIListProjectColumnIssues(t *testing.T) {
 		// user project, user
 		{
 			"user project, list by user",
-			fmt.Sprintf("/api/v1/users/%s", user.Name),
-			userReadToken,
-			userProject,
-			userColumn,
+			fmt.Sprintf("/api/v1/users/%s", data.user.Name),
+			data.userReadToken,
+			data.userProject,
+			data.userColumn,
 			http.StatusOK,
 		},
 		{
 			"user project, list by user, write token",
-			fmt.Sprintf("/api/v1/users/%s", user.Name),
-			userWriteToken,
-			userProject,
-			userColumn,
+			fmt.Sprintf("/api/v1/users/%s", data.user.Name),
+			data.userWriteToken,
+			data.userProject,
+			data.userColumn,
 			http.StatusOK,
 		},
 		{
 			"user project, list by user, via org endpoint",
-			fmt.Sprintf("/api/v1/orgs/%s", userOrg.Name),
-			userReadToken,
-			userProject,
-			userColumn,
+			fmt.Sprintf("/api/v1/orgs/%s", data.userOrg.Name),
+			data.userReadToken,
+			data.userProject,
+			data.userColumn,
 			http.StatusNotFound,
 		},
 		{
 			"user project, list by user, via repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", user.Name, userRepo.Name),
-			userReadToken,
-			userProject,
-			userColumn,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.user.Name, data.userRepo.Name),
+			data.userReadToken,
+			data.userProject,
+			data.userColumn,
 			http.StatusNotFound,
 		},
 
 		// user project, other
 		{
 			"user project, list by other",
-			fmt.Sprintf("/api/v1/users/%s", user.Name),
-			otherReadToken,
-			userProject,
-			userColumn,
+			fmt.Sprintf("/api/v1/users/%s", data.user.Name),
+			data.otherReadToken,
+			data.userProject,
+			data.userColumn,
 			http.StatusNotFound,
 		},
 		{
 			"user project, list by other, via other's user endpoint",
-			fmt.Sprintf("/api/v1/users/%s", other.Name),
-			otherReadToken,
-			userProject,
-			userColumn,
+			fmt.Sprintf("/api/v1/users/%s", data.other.Name),
+			data.otherReadToken,
+			data.userProject,
+			data.userColumn,
 			http.StatusNotFound,
 		},
 		{
 			"user project, list by other, via other's org endpoint",
-			fmt.Sprintf("/api/v1/orgs/%s", otherOrg.Name),
-			otherReadToken,
-			userProject,
-			userColumn,
+			fmt.Sprintf("/api/v1/orgs/%s", data.otherOrg.Name),
+			data.otherReadToken,
+			data.userProject,
+			data.userColumn,
 			http.StatusNotFound,
 		},
 		{
 			"user project, list by other, via other's org repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", otherOrg.Name, otherOrgRepo.Name),
-			otherReadToken,
-			userProject,
-			userColumn,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.otherOrg.Name, data.otherOrgRepo.Name),
+			data.otherReadToken,
+			data.userProject,
+			data.userColumn,
 			http.StatusNotFound,
 		},
 
 		// org project, user
 		{
 			"org project, list by user",
-			fmt.Sprintf("/api/v1/orgs/%s", userOrg.Name),
-			userReadToken,
-			orgProject,
-			orgColumn,
+			fmt.Sprintf("/api/v1/orgs/%s", data.userOrg.Name),
+			data.userReadToken,
+			data.orgProject,
+			data.orgColumn,
 			http.StatusOK,
 		},
 		{
 			"org project, list by user, via user endpoint",
-			fmt.Sprintf("/api/v1/users/%s", user.Name),
-			userReadToken,
-			orgProject,
-			orgColumn,
+			fmt.Sprintf("/api/v1/users/%s", data.user.Name),
+			data.userReadToken,
+			data.orgProject,
+			data.orgColumn,
 			http.StatusNotFound,
 		},
 		{
 			"org project, list by user, via repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", user.Name, userRepo.Name),
-			userReadToken,
-			orgProject,
-			orgColumn,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.user.Name, data.userRepo.Name),
+			data.userReadToken,
+			data.orgProject,
+			data.orgColumn,
 			http.StatusNotFound,
 		},
 
 		// org project, other
 		{
 			"org project, list by other",
-			fmt.Sprintf("/api/v1/orgs/%s", userOrg.Name),
-			otherReadToken,
-			orgProject,
-			orgColumn,
+			fmt.Sprintf("/api/v1/orgs/%s", data.userOrg.Name),
+			data.otherReadToken,
+			data.orgProject,
+			data.orgColumn,
 			http.StatusOK,
 		},
 		{
 			"org project, list by other, via other's user endpoint",
-			fmt.Sprintf("/api/v1/users/%s", other.Name),
-			otherReadToken,
-			orgProject,
-			orgColumn,
+			fmt.Sprintf("/api/v1/users/%s", data.other.Name),
+			data.otherReadToken,
+			data.orgProject,
+			data.orgColumn,
 			http.StatusNotFound,
 		},
 		{
 			"org project, list by other, via other's org endpoint",
-			fmt.Sprintf("/api/v1/orgs/%s", otherOrg.Name),
-			otherReadToken,
-			orgProject,
-			orgColumn,
+			fmt.Sprintf("/api/v1/orgs/%s", data.otherOrg.Name),
+			data.otherReadToken,
+			data.orgProject,
+			data.orgColumn,
 			http.StatusNotFound,
 		},
 		{
 			"org project, list by other, via other's org repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", otherOrg.Name, otherOrgRepo.Name),
-			otherReadToken,
-			orgProject,
-			orgColumn,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.otherOrg.Name, data.otherOrgRepo.Name),
+			data.otherReadToken,
+			data.orgProject,
+			data.orgColumn,
 			http.StatusNotFound,
 		},
 
 		// repo project, user
 		{
 			"repo project, list by user",
-			fmt.Sprintf("/api/v1/repos/%s/%s", user.Name, userRepo.Name),
-			userReadToken,
-			repoProject,
-			repoColumn,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.user.Name, data.userRepo.Name),
+			data.userReadToken,
+			data.repoProject,
+			data.repoColumn,
 			http.StatusOK,
 		},
 		{
 			"repo project, list by user, via wrong repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", user.Name, userRepo2.Name),
-			userReadToken,
-			repoProject,
-			repoColumn,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.user.Name, data.userRepo2.Name),
+			data.userReadToken,
+			data.repoProject,
+			data.repoColumn,
 			http.StatusNotFound,
 		},
 		{
 			"repo project, list by user, via user endpoint",
-			fmt.Sprintf("/api/v1/users/%s", user.Name),
-			userReadToken,
-			repoProject,
-			repoColumn,
+			fmt.Sprintf("/api/v1/users/%s", data.user.Name),
+			data.userReadToken,
+			data.repoProject,
+			data.repoColumn,
 			http.StatusNotFound,
 		},
 		{
 			"repo project, list by user, via org endpoint",
-			fmt.Sprintf("/api/v1/orgs/%s", userOrg.Name),
-			userReadToken,
-			repoProject,
-			repoColumn,
+			fmt.Sprintf("/api/v1/orgs/%s", data.userOrg.Name),
+			data.userReadToken,
+			data.repoProject,
+			data.repoColumn,
 			http.StatusNotFound,
 		},
 		{
 			"repo project, list by user, via org repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", userOrg.Name, userOrgRepo.Name),
-			userReadToken,
-			repoProject,
-			repoColumn,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.userOrg.Name, data.userOrgRepo.Name),
+			data.userReadToken,
+			data.repoProject,
+			data.repoColumn,
 			http.StatusNotFound,
 		},
 
 		// repo project, other
 		{
 			"repo project, list by other",
-			fmt.Sprintf("/api/v1/repos/%s/%s", user.Name, userRepo.Name),
-			otherReadToken,
-			repoProject,
-			repoColumn,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.user.Name, data.userRepo.Name),
+			data.otherReadToken,
+			data.repoProject,
+			data.repoColumn,
 			http.StatusOK,
 		},
 		{
 			"repo project, list by other, via other's repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", other.Name, otherRepo.Name),
-			otherReadToken,
-			repoProject,
-			repoColumn,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.other.Name, data.otherRepo.Name),
+			data.otherReadToken,
+			data.repoProject,
+			data.repoColumn,
 			http.StatusNotFound,
 		},
 		{
 			"repo project, list by other, via other's user endpoint",
-			fmt.Sprintf("/api/v1/users/%s", other.Name),
-			otherReadToken,
-			repoProject,
-			repoColumn,
+			fmt.Sprintf("/api/v1/users/%s", data.other.Name),
+			data.otherReadToken,
+			data.repoProject,
+			data.repoColumn,
 			http.StatusNotFound,
 		},
 		{
 			"repo project, list by other, via other's org endpoint",
-			fmt.Sprintf("/api/v1/orgs/%s", otherOrg.Name),
-			otherReadToken,
-			repoProject,
-			repoColumn,
+			fmt.Sprintf("/api/v1/orgs/%s", data.otherOrg.Name),
+			data.otherReadToken,
+			data.repoProject,
+			data.repoColumn,
 			http.StatusNotFound,
 		},
 		{
 			"repo project, list by other, via other's org repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", otherOrg.Name, otherOrgRepo.Name),
-			otherReadToken,
-			repoProject,
-			repoColumn,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.otherOrg.Name, data.otherOrgRepo.Name),
+			data.otherReadToken,
+			data.repoProject,
+			data.repoColumn,
 			http.StatusNotFound,
 		},
 	} {
@@ -3469,72 +3345,11 @@ func TestProjectAPICreateProjectColumnIssue(t *testing.T) {
 	err := unittest.PrepareTestDatabase()
 	require.NoError(t, err)
 
-	// user
-	user := forgery.CreateUser(t, nil)
-	userSession := loginUser(t, user.Name)
-	userWriteToken := getTokenForLoggedInUser(t, userSession,
-		auth_model.AccessTokenScopeWriteProject,
-	)
-	userReadToken := getTokenForLoggedInUser(t, userSession,
-		auth_model.AccessTokenScopeReadProject,
-	)
-	userRepo := forgery.CreateRepository(t, user, nil)
-	userRepo2 := forgery.CreateRepository(t, user, nil)
-	userOrg := forgery.CreateOrganisation(t, user, nil)
-	userOrgRepo := forgery.CreateRepository(t, userOrg.AsUser(), nil)
-
-	// other user
-	other := forgery.CreateUser(t, nil)
-	otherSession := loginUser(t, other.Name)
-	otherWriteToken := getTokenForLoggedInUser(t, otherSession,
-		auth_model.AccessTokenScopeWriteProject,
-	)
-	otherRepo := forgery.CreateRepository(t, other, nil)
-	otherOrg := forgery.CreateOrganisation(t, other, nil)
-	otherOrgRepo := forgery.CreateRepository(t, otherOrg.AsUser(), nil)
-
-	// projects for user
-	userProject := createProject(t, &runOpts{
-		token:     userWriteToken,
-		owner:     user,
-		ownerType: project_module.APIOwnerTypeIndividual,
-	}, "User Project")
-	orgProject := createProject(t, &runOpts{
-		token:     userWriteToken,
-		owner:     userOrg.AsUser(),
-		ownerType: project_module.APIOwnerTypeOrganization,
-	}, "Org Project")
-	repoProject := createProject(t, &runOpts{
-		token:     userWriteToken,
-		owner:     user,
-		repo:      userRepo,
-		ownerType: project_module.APIOwnerTypeRepository,
-	}, "Repo Project")
-
-	// columns for user projects
-	userColumn := createProjectColumn(t, &runOpts{
-		token:     userWriteToken,
-		owner:     user,
-		ownerType: project_module.APIOwnerTypeIndividual,
-		projectID: userProject.ID,
-	}, "User Project Column")
-	orgColumn := createProjectColumn(t, &runOpts{
-		token:     userWriteToken,
-		owner:     userOrg.AsUser(),
-		ownerType: project_module.APIOwnerTypeOrganization,
-		projectID: orgProject.ID,
-	}, "Org Project Column")
-	repoColumn := createProjectColumn(t, &runOpts{
-		token:     userWriteToken,
-		owner:     user,
-		repo:      userRepo,
-		ownerType: project_module.APIOwnerTypeRepository,
-		projectID: repoProject.ID,
-	}, "Repo Project Column")
-
 	// issues for user
-	repoIssue := forgery.CreateIssue(t, user, userRepo, "repo issue", "repo issue")
-	orgRepoIssue := forgery.CreateIssue(t, userOrg.AsUser(), userOrgRepo, "org repo issue", "org repo issue")
+	data := getProjectTestData(t)
+	// TODO: add issues to test data?
+	repoIssue := forgery.CreateIssue(t, data.user, data.userRepo, "repo issue", "repo issue")
+	orgRepoIssue := forgery.CreateIssue(t, data.userOrg.AsUser(), data.userOrgRepo, "org repo issue", "org repo issue")
 
 	// test creates
 	for _, tt := range []struct {
@@ -3549,28 +3364,28 @@ func TestProjectAPICreateProjectColumnIssue(t *testing.T) {
 		// user project, user
 		{
 			"user project, create by user, read token",
-			fmt.Sprintf("/api/v1/users/%s", user.Name),
-			userReadToken,
-			userProject,
-			userColumn,
+			fmt.Sprintf("/api/v1/users/%s", data.user.Name),
+			data.userReadToken,
+			data.userProject,
+			data.userColumn,
 			repoIssue,
 			http.StatusForbidden,
 		},
 		{
 			"user project, create by user, via org endpoint",
-			fmt.Sprintf("/api/v1/orgs/%s", userOrg.Name),
-			userWriteToken,
-			userProject,
-			userColumn,
+			fmt.Sprintf("/api/v1/orgs/%s", data.userOrg.Name),
+			data.userWriteToken,
+			data.userProject,
+			data.userColumn,
 			repoIssue,
 			http.StatusNotFound,
 		},
 		{
 			"user project, create by user, via repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", user.Name, userRepo.Name),
-			userWriteToken,
-			userProject,
-			userColumn,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.user.Name, data.userRepo.Name),
+			data.userWriteToken,
+			data.userProject,
+			data.userColumn,
 			repoIssue,
 			http.StatusNotFound,
 		},
@@ -3578,37 +3393,37 @@ func TestProjectAPICreateProjectColumnIssue(t *testing.T) {
 		// user project, other
 		{
 			"user project, create by other",
-			fmt.Sprintf("/api/v1/users/%s", user.Name),
-			otherWriteToken,
-			userProject,
-			userColumn,
+			fmt.Sprintf("/api/v1/users/%s", data.user.Name),
+			data.otherWriteToken,
+			data.userProject,
+			data.userColumn,
 			repoIssue,
 			http.StatusForbidden,
 		},
 		{
 			"user project, create by other, via other's user endpoint",
-			fmt.Sprintf("/api/v1/users/%s", other.Name),
-			otherWriteToken,
-			userProject,
-			userColumn,
+			fmt.Sprintf("/api/v1/users/%s", data.other.Name),
+			data.otherWriteToken,
+			data.userProject,
+			data.userColumn,
 			repoIssue,
 			http.StatusNotFound,
 		},
 		{
 			"user project, create by other, via other's org endpoint",
-			fmt.Sprintf("/api/v1/orgs/%s", otherOrg.Name),
-			otherWriteToken,
-			userProject,
-			userColumn,
+			fmt.Sprintf("/api/v1/orgs/%s", data.otherOrg.Name),
+			data.otherWriteToken,
+			data.userProject,
+			data.userColumn,
 			repoIssue,
 			http.StatusNotFound,
 		},
 		{
 			"user project, create by other, via other's org repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", otherOrg.Name, otherOrgRepo.Name),
-			otherWriteToken,
-			userProject,
-			userColumn,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.otherOrg.Name, data.otherOrgRepo.Name),
+			data.otherWriteToken,
+			data.userProject,
+			data.userColumn,
 			repoIssue,
 			http.StatusNotFound,
 		},
@@ -3616,28 +3431,28 @@ func TestProjectAPICreateProjectColumnIssue(t *testing.T) {
 		// org project, user
 		{
 			"org project, create by user, read token",
-			fmt.Sprintf("/api/v1/orgs/%s", userOrg.Name),
-			userReadToken,
-			orgProject,
-			orgColumn,
+			fmt.Sprintf("/api/v1/orgs/%s", data.userOrg.Name),
+			data.userReadToken,
+			data.orgProject,
+			data.orgColumn,
 			orgRepoIssue,
 			http.StatusForbidden,
 		},
 		{
 			"org project, create by user, via user endpoint",
-			fmt.Sprintf("/api/v1/users/%s", user.Name),
-			userWriteToken,
-			orgProject,
-			orgColumn,
+			fmt.Sprintf("/api/v1/users/%s", data.user.Name),
+			data.userWriteToken,
+			data.orgProject,
+			data.orgColumn,
 			orgRepoIssue,
 			http.StatusNotFound,
 		},
 		{
 			"org project, create by user, via repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", user.Name, userRepo.Name),
-			userWriteToken,
-			orgProject,
-			orgColumn,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.user.Name, data.userRepo.Name),
+			data.userWriteToken,
+			data.orgProject,
+			data.orgColumn,
 			orgRepoIssue,
 			http.StatusNotFound,
 		},
@@ -3645,37 +3460,37 @@ func TestProjectAPICreateProjectColumnIssue(t *testing.T) {
 		// org project, other
 		{
 			"org project, create by other",
-			fmt.Sprintf("/api/v1/orgs/%s", userOrg.Name),
-			otherWriteToken,
-			orgProject,
-			orgColumn,
+			fmt.Sprintf("/api/v1/orgs/%s", data.userOrg.Name),
+			data.otherWriteToken,
+			data.orgProject,
+			data.orgColumn,
 			orgRepoIssue,
 			http.StatusForbidden,
 		},
 		{
 			"org project, create by other, via other's user endpoint",
-			fmt.Sprintf("/api/v1/users/%s", other.Name),
-			otherWriteToken,
-			orgProject,
-			orgColumn,
+			fmt.Sprintf("/api/v1/users/%s", data.other.Name),
+			data.otherWriteToken,
+			data.orgProject,
+			data.orgColumn,
 			orgRepoIssue,
 			http.StatusNotFound,
 		},
 		{
 			"org project, create by other, via other's org endpoint",
-			fmt.Sprintf("/api/v1/orgs/%s", otherOrg.Name),
-			otherWriteToken,
-			orgProject,
-			orgColumn,
+			fmt.Sprintf("/api/v1/orgs/%s", data.otherOrg.Name),
+			data.otherWriteToken,
+			data.orgProject,
+			data.orgColumn,
 			orgRepoIssue,
 			http.StatusNotFound,
 		},
 		{
 			"org project, create by other, via other's org repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", otherOrg.Name, otherOrgRepo.Name),
-			otherWriteToken,
-			orgProject,
-			orgColumn,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.otherOrg.Name, data.otherOrgRepo.Name),
+			data.otherWriteToken,
+			data.orgProject,
+			data.orgColumn,
 			orgRepoIssue,
 			http.StatusNotFound,
 		},
@@ -3683,46 +3498,46 @@ func TestProjectAPICreateProjectColumnIssue(t *testing.T) {
 		// repo project, user
 		{
 			"repo project, create by user, read token",
-			fmt.Sprintf("/api/v1/repos/%s/%s", user.Name, userRepo.Name),
-			userReadToken,
-			repoProject,
-			repoColumn,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.user.Name, data.userRepo.Name),
+			data.userReadToken,
+			data.repoProject,
+			data.repoColumn,
 			repoIssue,
 			http.StatusForbidden,
 		},
 		{
 			"repo project, create by user, via wrong repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", user.Name, userRepo2.Name),
-			userWriteToken,
-			repoProject,
-			repoColumn,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.user.Name, data.userRepo2.Name),
+			data.userWriteToken,
+			data.repoProject,
+			data.repoColumn,
 			repoIssue,
 			http.StatusNotFound,
 		},
 		{
 			"repo project, create by user, via user endpoint",
-			fmt.Sprintf("/api/v1/users/%s", user.Name),
-			userWriteToken,
-			repoProject,
-			repoColumn,
+			fmt.Sprintf("/api/v1/users/%s", data.user.Name),
+			data.userWriteToken,
+			data.repoProject,
+			data.repoColumn,
 			repoIssue,
 			http.StatusNotFound,
 		},
 		{
 			"repo project, create by user, via org endpoint",
-			fmt.Sprintf("/api/v1/orgs/%s", userOrg.Name),
-			userWriteToken,
-			repoProject,
-			repoColumn,
+			fmt.Sprintf("/api/v1/orgs/%s", data.userOrg.Name),
+			data.userWriteToken,
+			data.repoProject,
+			data.repoColumn,
 			repoIssue,
 			http.StatusNotFound,
 		},
 		{
 			"repo project, create by user, via org repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", userOrg.Name, userOrgRepo.Name),
-			userWriteToken,
-			repoProject,
-			repoColumn,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.userOrg.Name, data.userOrgRepo.Name),
+			data.userWriteToken,
+			data.repoProject,
+			data.repoColumn,
 			repoIssue,
 			http.StatusNotFound,
 		},
@@ -3730,46 +3545,46 @@ func TestProjectAPICreateProjectColumnIssue(t *testing.T) {
 		// repo project, other
 		{
 			"repo project, create by other",
-			fmt.Sprintf("/api/v1/repos/%s/%s", user.Name, userRepo.Name),
-			otherWriteToken,
-			repoProject,
-			repoColumn,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.user.Name, data.userRepo.Name),
+			data.otherWriteToken,
+			data.repoProject,
+			data.repoColumn,
 			repoIssue,
 			http.StatusForbidden,
 		},
 		{
 			"repo project, create by other, via other's repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", other.Name, otherRepo.Name),
-			otherWriteToken,
-			repoProject,
-			repoColumn,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.other.Name, data.otherRepo.Name),
+			data.otherWriteToken,
+			data.repoProject,
+			data.repoColumn,
 			repoIssue,
 			http.StatusNotFound,
 		},
 		{
 			"repo project, create by other, via other's user endpoint",
-			fmt.Sprintf("/api/v1/users/%s", other.Name),
-			otherWriteToken,
-			repoProject,
-			repoColumn,
+			fmt.Sprintf("/api/v1/users/%s", data.other.Name),
+			data.otherWriteToken,
+			data.repoProject,
+			data.repoColumn,
 			repoIssue,
 			http.StatusNotFound,
 		},
 		{
 			"repo project, create by other, via other's org endpoint",
-			fmt.Sprintf("/api/v1/orgs/%s", otherOrg.Name),
-			otherWriteToken,
-			repoProject,
-			repoColumn,
+			fmt.Sprintf("/api/v1/orgs/%s", data.otherOrg.Name),
+			data.otherWriteToken,
+			data.repoProject,
+			data.repoColumn,
 			repoIssue,
 			http.StatusNotFound,
 		},
 		{
 			"repo project, create by other, via other's org repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", otherOrg.Name, otherOrgRepo.Name),
-			otherWriteToken,
-			repoProject,
-			repoColumn,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.otherOrg.Name, data.otherOrgRepo.Name),
+			data.otherWriteToken,
+			data.repoProject,
+			data.repoColumn,
 			repoIssue,
 			http.StatusNotFound,
 		},
@@ -3777,28 +3592,28 @@ func TestProjectAPICreateProjectColumnIssue(t *testing.T) {
 		// successful creates
 		{
 			"user project, create by user, write token",
-			fmt.Sprintf("/api/v1/users/%s", user.Name),
-			userWriteToken,
-			userProject,
-			userColumn,
+			fmt.Sprintf("/api/v1/users/%s", data.user.Name),
+			data.userWriteToken,
+			data.userProject,
+			data.userColumn,
 			repoIssue,
 			http.StatusCreated,
 		},
 		{
 			"org project, create by user, write token",
-			fmt.Sprintf("/api/v1/orgs/%s", userOrg.Name),
-			userWriteToken,
-			orgProject,
-			orgColumn,
+			fmt.Sprintf("/api/v1/orgs/%s", data.userOrg.Name),
+			data.userWriteToken,
+			data.orgProject,
+			data.orgColumn,
 			orgRepoIssue,
 			http.StatusCreated,
 		},
 		{
 			"repo project, create by user, write token",
-			fmt.Sprintf("/api/v1/repos/%s/%s", user.Name, userRepo.Name),
-			userWriteToken,
-			repoProject,
-			repoColumn,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.user.Name, data.userRepo.Name),
+			data.userWriteToken,
+			data.repoProject,
+			data.repoColumn,
 			repoIssue,
 			http.StatusCreated,
 		},
@@ -3823,93 +3638,8 @@ func TestProjectAPIGetProjectColumnIssue(t *testing.T) {
 	err := unittest.PrepareTestDatabase()
 	require.NoError(t, err)
 
-	// user
-	user := forgery.CreateUser(t, nil)
-	userSession := loginUser(t, user.Name)
-	userWriteToken := getTokenForLoggedInUser(t, userSession,
-		auth_model.AccessTokenScopeWriteProject,
-	)
-	userReadToken := getTokenForLoggedInUser(t, userSession,
-		auth_model.AccessTokenScopeReadProject,
-	)
-	userRepo := forgery.CreateRepository(t, user, nil)
-	userRepo2 := forgery.CreateRepository(t, user, nil)
-	userOrg := forgery.CreateOrganisation(t, user, nil)
-	userOrgRepo := forgery.CreateRepository(t, userOrg.AsUser(), nil)
-
-	// other user
-	other := forgery.CreateUser(t, nil)
-	otherSession := loginUser(t, other.Name)
-	otherReadToken := getTokenForLoggedInUser(t, otherSession,
-		auth_model.AccessTokenScopeWriteProject,
-	)
-	otherRepo := forgery.CreateRepository(t, other, nil)
-	otherOrg := forgery.CreateOrganisation(t, other, nil)
-	otherOrgRepo := forgery.CreateRepository(t, otherOrg.AsUser(), nil)
-
-	// projects for user
-	userProject := createProject(t, &runOpts{
-		token:     userWriteToken,
-		owner:     user,
-		ownerType: project_module.APIOwnerTypeIndividual,
-	}, "User Project")
-	orgProject := createProject(t, &runOpts{
-		token:     userWriteToken,
-		owner:     userOrg.AsUser(),
-		ownerType: project_module.APIOwnerTypeOrganization,
-	}, "Org Project")
-	repoProject := createProject(t, &runOpts{
-		token:     userWriteToken,
-		owner:     user,
-		repo:      userRepo,
-		ownerType: project_module.APIOwnerTypeRepository,
-	}, "Repo Project")
-
-	// columns for user projects
-	userColumn := createProjectColumn(t, &runOpts{
-		token:     userWriteToken,
-		owner:     user,
-		ownerType: project_module.APIOwnerTypeIndividual,
-		projectID: userProject.ID,
-	}, "User Project Column")
-	orgColumn := createProjectColumn(t, &runOpts{
-		token:     userWriteToken,
-		owner:     userOrg.AsUser(),
-		ownerType: project_module.APIOwnerTypeOrganization,
-		projectID: orgProject.ID,
-	}, "Org Project Column")
-	repoColumn := createProjectColumn(t, &runOpts{
-		token:     userWriteToken,
-		owner:     user,
-		repo:      userRepo,
-		ownerType: project_module.APIOwnerTypeRepository,
-		projectID: repoProject.ID,
-	}, "Repo Project Column")
-
-	// project issues for user projects
-	userIssue := createProjectIssue(t, &runOpts{
-		token:     userWriteToken,
-		owner:     user,
-		repo:      userRepo,
-		projectID: userProject.ID,
-		ownerType: project_module.APIOwnerTypeIndividual,
-	}, userColumn.ID, "User Project Issue", false)
-	orgIssue := createProjectIssue(t, &runOpts{
-		token:     userWriteToken,
-		owner:     userOrg.AsUser(),
-		repo:      userOrgRepo,
-		projectID: orgProject.ID,
-		ownerType: project_module.APIOwnerTypeOrganization,
-	}, orgColumn.ID, "Org Project Issue", false)
-	repoIssue := createProjectIssue(t, &runOpts{
-		token:     userWriteToken,
-		owner:     user,
-		repo:      userRepo,
-		projectID: repoProject.ID,
-		ownerType: project_module.APIOwnerTypeRepository,
-	}, repoColumn.ID, "Repo Project Issue", false)
-
 	// test gets
+	data := getProjectTestData(t)
 	for _, tt := range []struct {
 		name      string
 		baseURL   string
@@ -3922,237 +3652,237 @@ func TestProjectAPIGetProjectColumnIssue(t *testing.T) {
 		// user project, user
 		{
 			"user project, get by user",
-			fmt.Sprintf("/api/v1/users/%s", user.Name),
-			userReadToken,
-			userProject,
-			userColumn,
-			userIssue,
+			fmt.Sprintf("/api/v1/users/%s", data.user.Name),
+			data.userReadToken,
+			data.userProject,
+			data.userColumn,
+			data.userIssue,
 			http.StatusOK,
 		},
 		{
 			"user project, get by user, write token",
-			fmt.Sprintf("/api/v1/users/%s", user.Name),
-			userWriteToken,
-			userProject,
-			userColumn,
-			userIssue,
+			fmt.Sprintf("/api/v1/users/%s", data.user.Name),
+			data.userWriteToken,
+			data.userProject,
+			data.userColumn,
+			data.userIssue,
 			http.StatusOK,
 		},
 		{
 			"user project, get by user, via org endpoint",
-			fmt.Sprintf("/api/v1/orgs/%s", userOrg.Name),
-			userReadToken,
-			userProject,
-			userColumn,
-			userIssue,
+			fmt.Sprintf("/api/v1/orgs/%s", data.userOrg.Name),
+			data.userReadToken,
+			data.userProject,
+			data.userColumn,
+			data.userIssue,
 			http.StatusNotFound,
 		},
 		{
 			"user project, get by user, via repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", user.Name, userRepo.Name),
-			userReadToken,
-			userProject,
-			userColumn,
-			userIssue,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.user.Name, data.userRepo.Name),
+			data.userReadToken,
+			data.userProject,
+			data.userColumn,
+			data.userIssue,
 			http.StatusNotFound,
 		},
 
 		// user project, other
 		{
 			"user project, get by other",
-			fmt.Sprintf("/api/v1/users/%s", user.Name),
-			otherReadToken,
-			userProject,
-			userColumn,
-			userIssue,
+			fmt.Sprintf("/api/v1/users/%s", data.user.Name),
+			data.otherReadToken,
+			data.userProject,
+			data.userColumn,
+			data.userIssue,
 			http.StatusNotFound,
 		},
 		{
 			"user project, get by other, via other's user endpoint",
-			fmt.Sprintf("/api/v1/users/%s", other.Name),
-			otherReadToken,
-			userProject,
-			userColumn,
-			userIssue,
+			fmt.Sprintf("/api/v1/users/%s", data.other.Name),
+			data.otherReadToken,
+			data.userProject,
+			data.userColumn,
+			data.userIssue,
 			http.StatusNotFound,
 		},
 		{
 			"user project, get by other, via other's org endpoint",
-			fmt.Sprintf("/api/v1/orgs/%s", otherOrg.Name),
-			otherReadToken,
-			userProject,
-			userColumn,
-			userIssue,
+			fmt.Sprintf("/api/v1/orgs/%s", data.otherOrg.Name),
+			data.otherReadToken,
+			data.userProject,
+			data.userColumn,
+			data.userIssue,
 			http.StatusNotFound,
 		},
 		{
 			"user project, get by other, via other's org repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", otherOrg.Name, otherOrgRepo.Name),
-			otherReadToken,
-			userProject,
-			userColumn,
-			userIssue,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.otherOrg.Name, data.otherOrgRepo.Name),
+			data.otherReadToken,
+			data.userProject,
+			data.userColumn,
+			data.userIssue,
 			http.StatusNotFound,
 		},
 
 		// org project, user
 		{
 			"org project, get by user",
-			fmt.Sprintf("/api/v1/orgs/%s", userOrg.Name),
-			userReadToken,
-			orgProject,
-			orgColumn,
-			orgIssue,
+			fmt.Sprintf("/api/v1/orgs/%s", data.userOrg.Name),
+			data.userReadToken,
+			data.orgProject,
+			data.orgColumn,
+			data.orgIssue,
 			http.StatusOK,
 		},
 		{
 			"org project, get by user, via user endpoint",
-			fmt.Sprintf("/api/v1/users/%s", user.Name),
-			userReadToken,
-			orgProject,
-			orgColumn,
-			orgIssue,
+			fmt.Sprintf("/api/v1/users/%s", data.user.Name),
+			data.userReadToken,
+			data.orgProject,
+			data.orgColumn,
+			data.orgIssue,
 			http.StatusNotFound,
 		},
 		{
 			"org project, get by user, via repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", user.Name, userRepo.Name),
-			userReadToken,
-			orgProject,
-			orgColumn,
-			orgIssue,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.user.Name, data.userRepo.Name),
+			data.userReadToken,
+			data.orgProject,
+			data.orgColumn,
+			data.orgIssue,
 			http.StatusNotFound,
 		},
 
 		// org project, other
 		{
 			"org project, get by other",
-			fmt.Sprintf("/api/v1/orgs/%s", userOrg.Name),
-			otherReadToken,
-			orgProject,
-			orgColumn,
-			orgIssue,
+			fmt.Sprintf("/api/v1/orgs/%s", data.userOrg.Name),
+			data.otherReadToken,
+			data.orgProject,
+			data.orgColumn,
+			data.orgIssue,
 			http.StatusOK,
 		},
 		{
 			"org project, get by other, via other's user endpoint",
-			fmt.Sprintf("/api/v1/users/%s", other.Name),
-			otherReadToken,
-			orgProject,
-			orgColumn,
-			orgIssue,
+			fmt.Sprintf("/api/v1/users/%s", data.other.Name),
+			data.otherReadToken,
+			data.orgProject,
+			data.orgColumn,
+			data.orgIssue,
 			http.StatusNotFound,
 		},
 		{
 			"org project, get by other, via other's org endpoint",
-			fmt.Sprintf("/api/v1/orgs/%s", otherOrg.Name),
-			otherReadToken,
-			orgProject,
-			orgColumn,
-			orgIssue,
+			fmt.Sprintf("/api/v1/orgs/%s", data.otherOrg.Name),
+			data.otherReadToken,
+			data.orgProject,
+			data.orgColumn,
+			data.orgIssue,
 			http.StatusNotFound,
 		},
 		{
 			"org project, get by other, via other's org repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", otherOrg.Name, otherOrgRepo.Name),
-			otherReadToken,
-			orgProject,
-			orgColumn,
-			orgIssue,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.otherOrg.Name, data.otherOrgRepo.Name),
+			data.otherReadToken,
+			data.orgProject,
+			data.orgColumn,
+			data.orgIssue,
 			http.StatusNotFound,
 		},
 
 		// repo project, user
 		{
 			"repo project, get by user",
-			fmt.Sprintf("/api/v1/repos/%s/%s", user.Name, userRepo.Name),
-			userReadToken,
-			repoProject,
-			repoColumn,
-			repoIssue,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.user.Name, data.userRepo.Name),
+			data.userReadToken,
+			data.repoProject,
+			data.repoColumn,
+			data.repoIssue,
 			http.StatusOK,
 		},
 		{
 			"repo project, get by user, via wrong repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", user.Name, userRepo2.Name),
-			userReadToken,
-			repoProject,
-			repoColumn,
-			repoIssue,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.user.Name, data.userRepo2.Name),
+			data.userReadToken,
+			data.repoProject,
+			data.repoColumn,
+			data.repoIssue,
 			http.StatusNotFound,
 		},
 		{
 			"repo project, get by user, via user endpoint",
-			fmt.Sprintf("/api/v1/users/%s", user.Name),
-			userReadToken,
-			repoProject,
-			repoColumn,
-			repoIssue,
+			fmt.Sprintf("/api/v1/users/%s", data.user.Name),
+			data.userReadToken,
+			data.repoProject,
+			data.repoColumn,
+			data.repoIssue,
 			http.StatusNotFound,
 		},
 		{
 			"repo project, get by user, via org endpoint",
-			fmt.Sprintf("/api/v1/orgs/%s", userOrg.Name),
-			userReadToken,
-			repoProject,
-			repoColumn,
-			repoIssue,
+			fmt.Sprintf("/api/v1/orgs/%s", data.userOrg.Name),
+			data.userReadToken,
+			data.repoProject,
+			data.repoColumn,
+			data.repoIssue,
 			http.StatusNotFound,
 		},
 		{
 			"repo project, get by user, via org repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", userOrg.Name, userOrgRepo.Name),
-			userReadToken,
-			repoProject,
-			repoColumn,
-			repoIssue,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.userOrg.Name, data.userOrgRepo.Name),
+			data.userReadToken,
+			data.repoProject,
+			data.repoColumn,
+			data.repoIssue,
 			http.StatusNotFound,
 		},
 
 		// repo project, other
 		{
 			"repo project, get by other",
-			fmt.Sprintf("/api/v1/repos/%s/%s", user.Name, userRepo.Name),
-			otherReadToken,
-			repoProject,
-			repoColumn,
-			repoIssue,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.user.Name, data.userRepo.Name),
+			data.otherReadToken,
+			data.repoProject,
+			data.repoColumn,
+			data.repoIssue,
 			http.StatusOK,
 		},
 		{
 			"repo project, get by other, via other's repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", other.Name, otherRepo.Name),
-			otherReadToken,
-			repoProject,
-			repoColumn,
-			repoIssue,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.other.Name, data.otherRepo.Name),
+			data.otherReadToken,
+			data.repoProject,
+			data.repoColumn,
+			data.repoIssue,
 			http.StatusNotFound,
 		},
 		{
 			"repo project, get by other, via other's user endpoint",
-			fmt.Sprintf("/api/v1/users/%s", other.Name),
-			otherReadToken,
-			repoProject,
-			repoColumn,
-			repoIssue,
+			fmt.Sprintf("/api/v1/users/%s", data.other.Name),
+			data.otherReadToken,
+			data.repoProject,
+			data.repoColumn,
+			data.repoIssue,
 			http.StatusNotFound,
 		},
 		{
 			"repo project, get by other, via other's org endpoint",
-			fmt.Sprintf("/api/v1/orgs/%s", otherOrg.Name),
-			otherReadToken,
-			repoProject,
-			repoColumn,
-			repoIssue,
+			fmt.Sprintf("/api/v1/orgs/%s", data.otherOrg.Name),
+			data.otherReadToken,
+			data.repoProject,
+			data.repoColumn,
+			data.repoIssue,
 			http.StatusNotFound,
 		},
 		{
 			"repo project, get by other, via other's org repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", otherOrg.Name, otherOrgRepo.Name),
-			otherReadToken,
-			repoProject,
-			repoColumn,
-			repoIssue,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.otherOrg.Name, data.otherOrgRepo.Name),
+			data.otherReadToken,
+			data.repoProject,
+			data.repoColumn,
+			data.repoIssue,
 			http.StatusNotFound,
 		},
 	} {
@@ -4172,93 +3902,8 @@ func TestProjectAPIUpdateProjectColumnIssue(t *testing.T) {
 	err := unittest.PrepareTestDatabase()
 	require.NoError(t, err)
 
-	// user
-	user := forgery.CreateUser(t, nil)
-	userSession := loginUser(t, user.Name)
-	userWriteToken := getTokenForLoggedInUser(t, userSession,
-		auth_model.AccessTokenScopeWriteProject,
-	)
-	userReadToken := getTokenForLoggedInUser(t, userSession,
-		auth_model.AccessTokenScopeReadProject,
-	)
-	userRepo := forgery.CreateRepository(t, user, nil)
-	userRepo2 := forgery.CreateRepository(t, user, nil)
-	userOrg := forgery.CreateOrganisation(t, user, nil)
-	userOrgRepo := forgery.CreateRepository(t, userOrg.AsUser(), nil)
-
-	// other user
-	other := forgery.CreateUser(t, nil)
-	otherSession := loginUser(t, other.Name)
-	otherWriteToken := getTokenForLoggedInUser(t, otherSession,
-		auth_model.AccessTokenScopeWriteProject,
-	)
-	otherRepo := forgery.CreateRepository(t, other, nil)
-	otherOrg := forgery.CreateOrganisation(t, other, nil)
-	otherOrgRepo := forgery.CreateRepository(t, otherOrg.AsUser(), nil)
-
-	// projects for user
-	userProject := createProject(t, &runOpts{
-		token:     userWriteToken,
-		owner:     user,
-		ownerType: project_module.APIOwnerTypeIndividual,
-	}, "User Project")
-	orgProject := createProject(t, &runOpts{
-		token:     userWriteToken,
-		owner:     userOrg.AsUser(),
-		ownerType: project_module.APIOwnerTypeOrganization,
-	}, "Org Project")
-	repoProject := createProject(t, &runOpts{
-		token:     userWriteToken,
-		owner:     user,
-		repo:      userRepo,
-		ownerType: project_module.APIOwnerTypeRepository,
-	}, "Repo Project")
-
-	// columns for user projects
-	userColumn := createProjectColumn(t, &runOpts{
-		token:     userWriteToken,
-		owner:     user,
-		ownerType: project_module.APIOwnerTypeIndividual,
-		projectID: userProject.ID,
-	}, "User Project Column")
-	orgColumn := createProjectColumn(t, &runOpts{
-		token:     userWriteToken,
-		owner:     userOrg.AsUser(),
-		ownerType: project_module.APIOwnerTypeOrganization,
-		projectID: orgProject.ID,
-	}, "Org Project Column")
-	repoColumn := createProjectColumn(t, &runOpts{
-		token:     userWriteToken,
-		owner:     user,
-		repo:      userRepo,
-		ownerType: project_module.APIOwnerTypeRepository,
-		projectID: repoProject.ID,
-	}, "Repo Project Column")
-
-	// project issues for user projects
-	userIssue := createProjectIssue(t, &runOpts{
-		token:     userWriteToken,
-		owner:     user,
-		repo:      userRepo,
-		projectID: userProject.ID,
-		ownerType: project_module.APIOwnerTypeIndividual,
-	}, userColumn.ID, "User Project Issue", false)
-	orgIssue := createProjectIssue(t, &runOpts{
-		token:     userWriteToken,
-		owner:     userOrg.AsUser(),
-		repo:      userOrgRepo,
-		projectID: orgProject.ID,
-		ownerType: project_module.APIOwnerTypeOrganization,
-	}, orgColumn.ID, "Org Project Issue", false)
-	repoIssue := createProjectIssue(t, &runOpts{
-		token:     userWriteToken,
-		owner:     user,
-		repo:      userRepo,
-		projectID: repoProject.ID,
-		ownerType: project_module.APIOwnerTypeRepository,
-	}, repoColumn.ID, "Repo Project Issue", false)
-
 	// test updates
+	data := getProjectTestData(t)
 	for _, tt := range []struct {
 		name      string
 		baseURL   string
@@ -4271,257 +3916,257 @@ func TestProjectAPIUpdateProjectColumnIssue(t *testing.T) {
 		// user project, user
 		{
 			"user project, update by user, read token",
-			fmt.Sprintf("/api/v1/users/%s", user.Name),
-			userReadToken,
-			userProject,
-			userColumn,
-			userIssue,
+			fmt.Sprintf("/api/v1/users/%s", data.user.Name),
+			data.userReadToken,
+			data.userProject,
+			data.userColumn,
+			data.userIssue,
 			http.StatusForbidden,
 		},
 		{
 			"user project, update by user, via org endpoint",
-			fmt.Sprintf("/api/v1/orgs/%s", userOrg.Name),
-			userWriteToken,
-			userProject,
-			userColumn,
-			userIssue,
+			fmt.Sprintf("/api/v1/orgs/%s", data.userOrg.Name),
+			data.userWriteToken,
+			data.userProject,
+			data.userColumn,
+			data.userIssue,
 			http.StatusNotFound,
 		},
 		{
 			"user project, update by user, via repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", user.Name, userRepo.Name),
-			userWriteToken,
-			userProject,
-			userColumn,
-			userIssue,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.user.Name, data.userRepo.Name),
+			data.userWriteToken,
+			data.userProject,
+			data.userColumn,
+			data.userIssue,
 			http.StatusNotFound,
 		},
 
 		// user project, other
 		{
 			"user project, update by other",
-			fmt.Sprintf("/api/v1/users/%s", user.Name),
-			otherWriteToken,
-			userProject,
-			userColumn,
-			userIssue,
+			fmt.Sprintf("/api/v1/users/%s", data.user.Name),
+			data.otherWriteToken,
+			data.userProject,
+			data.userColumn,
+			data.userIssue,
 			http.StatusForbidden,
 		},
 		{
 			"user project, update by other, via other's user endpoint",
-			fmt.Sprintf("/api/v1/users/%s", other.Name),
-			otherWriteToken,
-			userProject,
-			userColumn,
-			userIssue,
+			fmt.Sprintf("/api/v1/users/%s", data.other.Name),
+			data.otherWriteToken,
+			data.userProject,
+			data.userColumn,
+			data.userIssue,
 			http.StatusNotFound,
 		},
 		{
 			"user project, update by other, via other's org endpoint",
-			fmt.Sprintf("/api/v1/orgs/%s", otherOrg.Name),
-			otherWriteToken,
-			userProject,
-			userColumn,
-			userIssue,
+			fmt.Sprintf("/api/v1/orgs/%s", data.otherOrg.Name),
+			data.otherWriteToken,
+			data.userProject,
+			data.userColumn,
+			data.userIssue,
 			http.StatusNotFound,
 		},
 		{
 			"user project, update by other, via other's org repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", otherOrg.Name, otherOrgRepo.Name),
-			otherWriteToken,
-			userProject,
-			userColumn,
-			userIssue,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.otherOrg.Name, data.otherOrgRepo.Name),
+			data.otherWriteToken,
+			data.userProject,
+			data.userColumn,
+			data.userIssue,
 			http.StatusNotFound,
 		},
 
 		// org project, user
 		{
 			"org project, update by user, read token",
-			fmt.Sprintf("/api/v1/orgs/%s", userOrg.Name),
-			userReadToken,
-			orgProject,
-			orgColumn,
-			orgIssue,
+			fmt.Sprintf("/api/v1/orgs/%s", data.userOrg.Name),
+			data.userReadToken,
+			data.orgProject,
+			data.orgColumn,
+			data.orgIssue,
 			http.StatusForbidden,
 		},
 		{
 			"org project, update by user, via user endpoint",
-			fmt.Sprintf("/api/v1/users/%s", user.Name),
-			userWriteToken,
-			orgProject,
-			orgColumn,
-			orgIssue,
+			fmt.Sprintf("/api/v1/users/%s", data.user.Name),
+			data.userWriteToken,
+			data.orgProject,
+			data.orgColumn,
+			data.orgIssue,
 			http.StatusNotFound,
 		},
 		{
 			"org project, update by user, via repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", user.Name, userRepo.Name),
-			userWriteToken,
-			orgProject,
-			orgColumn,
-			orgIssue,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.user.Name, data.userRepo.Name),
+			data.userWriteToken,
+			data.orgProject,
+			data.orgColumn,
+			data.orgIssue,
 			http.StatusNotFound,
 		},
 
 		// org project, other
 		{
 			"org project, update by other",
-			fmt.Sprintf("/api/v1/orgs/%s", userOrg.Name),
-			otherWriteToken,
-			orgProject,
-			orgColumn,
-			orgIssue,
+			fmt.Sprintf("/api/v1/orgs/%s", data.userOrg.Name),
+			data.otherWriteToken,
+			data.orgProject,
+			data.orgColumn,
+			data.orgIssue,
 			http.StatusForbidden,
 		},
 		{
 			"org project, update by other, via other's user endpoint",
-			fmt.Sprintf("/api/v1/users/%s", other.Name),
-			otherWriteToken,
-			orgProject,
-			orgColumn,
-			orgIssue,
+			fmt.Sprintf("/api/v1/users/%s", data.other.Name),
+			data.otherWriteToken,
+			data.orgProject,
+			data.orgColumn,
+			data.orgIssue,
 			http.StatusNotFound,
 		},
 		{
 			"org project, update by other, via other's org endpoint",
-			fmt.Sprintf("/api/v1/orgs/%s", otherOrg.Name),
-			otherWriteToken,
-			orgProject,
-			orgColumn,
-			orgIssue,
+			fmt.Sprintf("/api/v1/orgs/%s", data.otherOrg.Name),
+			data.otherWriteToken,
+			data.orgProject,
+			data.orgColumn,
+			data.orgIssue,
 			http.StatusNotFound,
 		},
 		{
 			"org project, update by other, via other's org repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", otherOrg.Name, otherOrgRepo.Name),
-			otherWriteToken,
-			orgProject,
-			orgColumn,
-			orgIssue,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.otherOrg.Name, data.otherOrgRepo.Name),
+			data.otherWriteToken,
+			data.orgProject,
+			data.orgColumn,
+			data.orgIssue,
 			http.StatusNotFound,
 		},
 
 		// repo project, user
 		{
 			"repo project, update by user, read token",
-			fmt.Sprintf("/api/v1/repos/%s/%s", user.Name, userRepo.Name),
-			userReadToken,
-			repoProject,
-			repoColumn,
-			repoIssue,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.user.Name, data.userRepo.Name),
+			data.userReadToken,
+			data.repoProject,
+			data.repoColumn,
+			data.repoIssue,
 			http.StatusForbidden,
 		},
 		{
 			"repo project, update by user, via wrong repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", user.Name, userRepo2.Name),
-			userWriteToken,
-			repoProject,
-			repoColumn,
-			repoIssue,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.user.Name, data.userRepo2.Name),
+			data.userWriteToken,
+			data.repoProject,
+			data.repoColumn,
+			data.repoIssue,
 			http.StatusNotFound,
 		},
 		{
 			"repo project, update by user, via user endpoint",
-			fmt.Sprintf("/api/v1/users/%s", user.Name),
-			userWriteToken,
-			repoProject,
-			repoColumn,
-			repoIssue,
+			fmt.Sprintf("/api/v1/users/%s", data.user.Name),
+			data.userWriteToken,
+			data.repoProject,
+			data.repoColumn,
+			data.repoIssue,
 			http.StatusNotFound,
 		},
 		{
 			"repo project, update by user, via org endpoint",
-			fmt.Sprintf("/api/v1/orgs/%s", userOrg.Name),
-			userWriteToken,
-			repoProject,
-			repoColumn,
-			repoIssue,
+			fmt.Sprintf("/api/v1/orgs/%s", data.userOrg.Name),
+			data.userWriteToken,
+			data.repoProject,
+			data.repoColumn,
+			data.repoIssue,
 			http.StatusNotFound,
 		},
 		{
 			"repo project, update by user, via org repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", userOrg.Name, userOrgRepo.Name),
-			userWriteToken,
-			repoProject,
-			repoColumn,
-			repoIssue,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.userOrg.Name, data.userOrgRepo.Name),
+			data.userWriteToken,
+			data.repoProject,
+			data.repoColumn,
+			data.repoIssue,
 			http.StatusNotFound,
 		},
 
 		// repo project, other
 		{
 			"repo project, update by other",
-			fmt.Sprintf("/api/v1/repos/%s/%s", user.Name, userRepo.Name),
-			otherWriteToken,
-			repoProject,
-			repoColumn,
-			repoIssue,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.user.Name, data.userRepo.Name),
+			data.otherWriteToken,
+			data.repoProject,
+			data.repoColumn,
+			data.repoIssue,
 			http.StatusForbidden,
 		},
 		{
 			"repo project, update by other, via other's repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", other.Name, otherRepo.Name),
-			otherWriteToken,
-			repoProject,
-			repoColumn,
-			repoIssue,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.other.Name, data.otherRepo.Name),
+			data.otherWriteToken,
+			data.repoProject,
+			data.repoColumn,
+			data.repoIssue,
 			http.StatusNotFound,
 		},
 		{
 			"repo project, update by other, via other's user endpoint",
-			fmt.Sprintf("/api/v1/users/%s", other.Name),
-			otherWriteToken,
-			repoProject,
-			repoColumn,
-			repoIssue,
+			fmt.Sprintf("/api/v1/users/%s", data.other.Name),
+			data.otherWriteToken,
+			data.repoProject,
+			data.repoColumn,
+			data.repoIssue,
 			http.StatusNotFound,
 		},
 		{
 			"repo project, update by other, via other's org endpoint",
-			fmt.Sprintf("/api/v1/orgs/%s", otherOrg.Name),
-			otherWriteToken,
-			repoProject,
-			repoColumn,
-			repoIssue,
+			fmt.Sprintf("/api/v1/orgs/%s", data.otherOrg.Name),
+			data.otherWriteToken,
+			data.repoProject,
+			data.repoColumn,
+			data.repoIssue,
 			http.StatusNotFound,
 		},
 		{
 			"repo project, update by other, via other's org repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", otherOrg.Name, otherOrgRepo.Name),
-			otherWriteToken,
-			repoProject,
-			repoColumn,
-			repoIssue,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.otherOrg.Name, data.otherOrgRepo.Name),
+			data.otherWriteToken,
+			data.repoProject,
+			data.repoColumn,
+			data.repoIssue,
 			http.StatusNotFound,
 		},
 
 		// successful updates
 		{
 			"user project, update by user, write token",
-			fmt.Sprintf("/api/v1/users/%s", user.Name),
-			userWriteToken,
-			userProject,
-			userColumn,
-			userIssue,
+			fmt.Sprintf("/api/v1/users/%s", data.user.Name),
+			data.userWriteToken,
+			data.userProject,
+			data.userColumn,
+			data.userIssue,
 			http.StatusNoContent,
 		},
 		{
 			"org project, update by user, write token",
-			fmt.Sprintf("/api/v1/orgs/%s", userOrg.Name),
-			userWriteToken,
-			orgProject,
-			orgColumn,
-			orgIssue,
+			fmt.Sprintf("/api/v1/orgs/%s", data.userOrg.Name),
+			data.userWriteToken,
+			data.orgProject,
+			data.orgColumn,
+			data.orgIssue,
 			http.StatusNoContent,
 		},
 		{
 			"repo project, update by user, write token",
-			fmt.Sprintf("/api/v1/repos/%s/%s", user.Name, userRepo.Name),
-			userWriteToken,
-			repoProject,
-			repoColumn,
-			repoIssue,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.user.Name, data.userRepo.Name),
+			data.userWriteToken,
+			data.repoProject,
+			data.repoColumn,
+			data.repoIssue,
 			http.StatusNoContent,
 		},
 	} {
@@ -4546,112 +4191,8 @@ func TestProjectAPIDeleteProjectColumnIssue(t *testing.T) {
 	err := unittest.PrepareTestDatabase()
 	require.NoError(t, err)
 
-	// user
-	user := forgery.CreateUser(t, nil)
-	userSession := loginUser(t, user.Name)
-	userWriteToken := getTokenForLoggedInUser(t, userSession,
-		auth_model.AccessTokenScopeWriteProject,
-	)
-	userReadToken := getTokenForLoggedInUser(t, userSession,
-		auth_model.AccessTokenScopeReadProject,
-	)
-	userRepo := forgery.CreateRepository(t, user, nil)
-	userRepo2 := forgery.CreateRepository(t, user, nil)
-	userOrg := forgery.CreateOrganisation(t, user, nil)
-	userOrgRepo := forgery.CreateRepository(t, userOrg.AsUser(), nil)
-
-	// other user
-	other := forgery.CreateUser(t, nil)
-	otherSession := loginUser(t, other.Name)
-	otherWriteToken := getTokenForLoggedInUser(t, otherSession,
-		auth_model.AccessTokenScopeWriteProject,
-	)
-	otherRepo := forgery.CreateRepository(t, other, nil)
-	otherOrg := forgery.CreateOrganisation(t, other, nil)
-	otherOrgRepo := forgery.CreateRepository(t, otherOrg.AsUser(), nil)
-
-	// projects for user
-	userProject := createProject(t, &runOpts{
-		token:     userWriteToken,
-		owner:     user,
-		ownerType: project_module.APIOwnerTypeIndividual,
-	}, "User Project")
-	orgProject := createProject(t, &runOpts{
-		token:     userWriteToken,
-		owner:     userOrg.AsUser(),
-		ownerType: project_module.APIOwnerTypeOrganization,
-	}, "Org Project")
-	repoProject := createProject(t, &runOpts{
-		token:     userWriteToken,
-		owner:     user,
-		repo:      userRepo,
-		ownerType: project_module.APIOwnerTypeRepository,
-	}, "Repo Project")
-
-	// columns for user projects
-	_ = createProjectColumn(t, &runOpts{
-		token:     userWriteToken,
-		owner:     user,
-		ownerType: project_module.APIOwnerTypeIndividual,
-		projectID: userProject.ID,
-	}, "User Project Default Column")
-	userColumn := createProjectColumn(t, &runOpts{
-		token:     userWriteToken,
-		owner:     user,
-		ownerType: project_module.APIOwnerTypeIndividual,
-		projectID: userProject.ID,
-	}, "User Project Column")
-	_ = createProjectColumn(t, &runOpts{
-		token:     userWriteToken,
-		owner:     userOrg.AsUser(),
-		ownerType: project_module.APIOwnerTypeOrganization,
-		projectID: orgProject.ID,
-	}, "Org Project Default Column")
-	orgColumn := createProjectColumn(t, &runOpts{
-		token:     userWriteToken,
-		owner:     userOrg.AsUser(),
-		ownerType: project_module.APIOwnerTypeOrganization,
-		projectID: orgProject.ID,
-	}, "Org Project Column")
-	_ = createProjectColumn(t, &runOpts{
-		token:     userWriteToken,
-		owner:     user,
-		repo:      userRepo,
-		ownerType: project_module.APIOwnerTypeRepository,
-		projectID: repoProject.ID,
-	}, "Repo Project Default Column")
-	repoColumn := createProjectColumn(t, &runOpts{
-		token:     userWriteToken,
-		owner:     user,
-		repo:      userRepo,
-		ownerType: project_module.APIOwnerTypeRepository,
-		projectID: repoProject.ID,
-	}, "Repo Project Column")
-
-	// project issues for user projects
-	userIssue := createProjectIssue(t, &runOpts{
-		token:     userWriteToken,
-		owner:     user,
-		repo:      userRepo,
-		projectID: userProject.ID,
-		ownerType: project_module.APIOwnerTypeIndividual,
-	}, userColumn.ID, "User Project Issue", false)
-	orgIssue := createProjectIssue(t, &runOpts{
-		token:     userWriteToken,
-		owner:     userOrg.AsUser(),
-		repo:      userOrgRepo,
-		projectID: orgProject.ID,
-		ownerType: project_module.APIOwnerTypeOrganization,
-	}, orgColumn.ID, "Org Project Issue", false)
-	repoIssue := createProjectIssue(t, &runOpts{
-		token:     userWriteToken,
-		owner:     user,
-		repo:      userRepo,
-		projectID: repoProject.ID,
-		ownerType: project_module.APIOwnerTypeRepository,
-	}, repoColumn.ID, "Repo Project Issue", false)
-
 	// test deletes
+	data := getProjectTestData(t)
 	for _, tt := range []struct {
 		name      string
 		baseURL   string
@@ -4664,257 +4205,257 @@ func TestProjectAPIDeleteProjectColumnIssue(t *testing.T) {
 		// user project, user
 		{
 			"user project, delete by user, read token",
-			fmt.Sprintf("/api/v1/users/%s", user.Name),
-			userReadToken,
-			userProject,
-			userColumn,
-			userIssue,
+			fmt.Sprintf("/api/v1/users/%s", data.user.Name),
+			data.userReadToken,
+			data.userProject,
+			data.userColumn,
+			data.userIssue,
 			http.StatusForbidden,
 		},
 		{
 			"user project, delete by user, via org endpoint",
-			fmt.Sprintf("/api/v1/orgs/%s", userOrg.Name),
-			userWriteToken,
-			userProject,
-			userColumn,
-			userIssue,
+			fmt.Sprintf("/api/v1/orgs/%s", data.userOrg.Name),
+			data.userWriteToken,
+			data.userProject,
+			data.userColumn,
+			data.userIssue,
 			http.StatusNotFound,
 		},
 		{
 			"user project, delete by user, via repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", user.Name, userRepo.Name),
-			userWriteToken,
-			userProject,
-			userColumn,
-			userIssue,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.user.Name, data.userRepo.Name),
+			data.userWriteToken,
+			data.userProject,
+			data.userColumn,
+			data.userIssue,
 			http.StatusNotFound,
 		},
 
 		// user project, other
 		{
 			"user project, delete by other",
-			fmt.Sprintf("/api/v1/users/%s", user.Name),
-			otherWriteToken,
-			userProject,
-			userColumn,
-			userIssue,
+			fmt.Sprintf("/api/v1/users/%s", data.user.Name),
+			data.otherWriteToken,
+			data.userProject,
+			data.userColumn,
+			data.userIssue,
 			http.StatusForbidden,
 		},
 		{
 			"user project, delete by other, via other's user endpoint",
-			fmt.Sprintf("/api/v1/users/%s", other.Name),
-			otherWriteToken,
-			userProject,
-			userColumn,
-			userIssue,
+			fmt.Sprintf("/api/v1/users/%s", data.other.Name),
+			data.otherWriteToken,
+			data.userProject,
+			data.userColumn,
+			data.userIssue,
 			http.StatusNotFound,
 		},
 		{
 			"user project, delete by other, via other's org endpoint",
-			fmt.Sprintf("/api/v1/orgs/%s", otherOrg.Name),
-			otherWriteToken,
-			userProject,
-			userColumn,
-			userIssue,
+			fmt.Sprintf("/api/v1/orgs/%s", data.otherOrg.Name),
+			data.otherWriteToken,
+			data.userProject,
+			data.userColumn,
+			data.userIssue,
 			http.StatusNotFound,
 		},
 		{
 			"user project, delete by other, via other's org repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", otherOrg.Name, otherOrgRepo.Name),
-			otherWriteToken,
-			userProject,
-			userColumn,
-			userIssue,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.otherOrg.Name, data.otherOrgRepo.Name),
+			data.otherWriteToken,
+			data.userProject,
+			data.userColumn,
+			data.userIssue,
 			http.StatusNotFound,
 		},
 
 		// org project, user
 		{
 			"org project, delete by user, read token",
-			fmt.Sprintf("/api/v1/orgs/%s", userOrg.Name),
-			userReadToken,
-			orgProject,
-			orgColumn,
-			orgIssue,
+			fmt.Sprintf("/api/v1/orgs/%s", data.userOrg.Name),
+			data.userReadToken,
+			data.orgProject,
+			data.orgColumn,
+			data.orgIssue,
 			http.StatusForbidden,
 		},
 		{
 			"org project, delete by user, via user endpoint",
-			fmt.Sprintf("/api/v1/users/%s", user.Name),
-			userWriteToken,
-			orgProject,
-			orgColumn,
-			orgIssue,
+			fmt.Sprintf("/api/v1/users/%s", data.user.Name),
+			data.userWriteToken,
+			data.orgProject,
+			data.orgColumn,
+			data.orgIssue,
 			http.StatusNotFound,
 		},
 		{
 			"org project, delete by user, via repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", user.Name, userRepo.Name),
-			userWriteToken,
-			orgProject,
-			orgColumn,
-			orgIssue,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.user.Name, data.userRepo.Name),
+			data.userWriteToken,
+			data.orgProject,
+			data.orgColumn,
+			data.orgIssue,
 			http.StatusNotFound,
 		},
 
 		// org project, other
 		{
 			"org project, delete by other",
-			fmt.Sprintf("/api/v1/orgs/%s", userOrg.Name),
-			otherWriteToken,
-			orgProject,
-			orgColumn,
-			orgIssue,
+			fmt.Sprintf("/api/v1/orgs/%s", data.userOrg.Name),
+			data.otherWriteToken,
+			data.orgProject,
+			data.orgColumn,
+			data.orgIssue,
 			http.StatusForbidden,
 		},
 		{
 			"org project, delete by other, via other's user endpoint",
-			fmt.Sprintf("/api/v1/users/%s", other.Name),
-			otherWriteToken,
-			orgProject,
-			orgColumn,
-			orgIssue,
+			fmt.Sprintf("/api/v1/users/%s", data.other.Name),
+			data.otherWriteToken,
+			data.orgProject,
+			data.orgColumn,
+			data.orgIssue,
 			http.StatusNotFound,
 		},
 		{
 			"org project, delete by other, via other's org endpoint",
-			fmt.Sprintf("/api/v1/orgs/%s", otherOrg.Name),
-			otherWriteToken,
-			orgProject,
-			orgColumn,
-			orgIssue,
+			fmt.Sprintf("/api/v1/orgs/%s", data.otherOrg.Name),
+			data.otherWriteToken,
+			data.orgProject,
+			data.orgColumn,
+			data.orgIssue,
 			http.StatusNotFound,
 		},
 		{
 			"org project, delete by other, via other's org repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", otherOrg.Name, otherOrgRepo.Name),
-			otherWriteToken,
-			orgProject,
-			orgColumn,
-			orgIssue,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.otherOrg.Name, data.otherOrgRepo.Name),
+			data.otherWriteToken,
+			data.orgProject,
+			data.orgColumn,
+			data.orgIssue,
 			http.StatusNotFound,
 		},
 
 		// repo project, user
 		{
 			"repo project, delete by user, read token",
-			fmt.Sprintf("/api/v1/repos/%s/%s", user.Name, userRepo.Name),
-			userReadToken,
-			repoProject,
-			repoColumn,
-			repoIssue,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.user.Name, data.userRepo.Name),
+			data.userReadToken,
+			data.repoProject,
+			data.repoColumn,
+			data.repoIssue,
 			http.StatusForbidden,
 		},
 		{
 			"repo project, delete by user, via wrong repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", user.Name, userRepo2.Name),
-			userWriteToken,
-			repoProject,
-			repoColumn,
-			repoIssue,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.user.Name, data.userRepo2.Name),
+			data.userWriteToken,
+			data.repoProject,
+			data.repoColumn,
+			data.repoIssue,
 			http.StatusNotFound,
 		},
 		{
 			"repo project, delete by user, via user endpoint",
-			fmt.Sprintf("/api/v1/users/%s", user.Name),
-			userWriteToken,
-			repoProject,
-			repoColumn,
-			repoIssue,
+			fmt.Sprintf("/api/v1/users/%s", data.user.Name),
+			data.userWriteToken,
+			data.repoProject,
+			data.repoColumn,
+			data.repoIssue,
 			http.StatusNotFound,
 		},
 		{
 			"repo project, delete by user, via org endpoint",
-			fmt.Sprintf("/api/v1/orgs/%s", userOrg.Name),
-			userWriteToken,
-			repoProject,
-			repoColumn,
-			repoIssue,
+			fmt.Sprintf("/api/v1/orgs/%s", data.userOrg.Name),
+			data.userWriteToken,
+			data.repoProject,
+			data.repoColumn,
+			data.repoIssue,
 			http.StatusNotFound,
 		},
 		{
 			"repo project, delete by user, via org repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", userOrg.Name, userOrgRepo.Name),
-			userWriteToken,
-			repoProject,
-			repoColumn,
-			repoIssue,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.userOrg.Name, data.userOrgRepo.Name),
+			data.userWriteToken,
+			data.repoProject,
+			data.repoColumn,
+			data.repoIssue,
 			http.StatusNotFound,
 		},
 
 		// repo project, other
 		{
 			"repo project, delete by other",
-			fmt.Sprintf("/api/v1/repos/%s/%s", user.Name, userRepo.Name),
-			otherWriteToken,
-			repoProject,
-			repoColumn,
-			repoIssue,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.user.Name, data.userRepo.Name),
+			data.otherWriteToken,
+			data.repoProject,
+			data.repoColumn,
+			data.repoIssue,
 			http.StatusForbidden,
 		},
 		{
 			"repo project, delete by other, via other's repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", other.Name, otherRepo.Name),
-			otherWriteToken,
-			repoProject,
-			repoColumn,
-			repoIssue,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.other.Name, data.otherRepo.Name),
+			data.otherWriteToken,
+			data.repoProject,
+			data.repoColumn,
+			data.repoIssue,
 			http.StatusNotFound,
 		},
 		{
 			"repo project, delete by other, via other's user endpoint",
-			fmt.Sprintf("/api/v1/users/%s", other.Name),
-			otherWriteToken,
-			repoProject,
-			repoColumn,
-			repoIssue,
+			fmt.Sprintf("/api/v1/users/%s", data.other.Name),
+			data.otherWriteToken,
+			data.repoProject,
+			data.repoColumn,
+			data.repoIssue,
 			http.StatusNotFound,
 		},
 		{
 			"repo project, delete by other, via other's org endpoint",
-			fmt.Sprintf("/api/v1/orgs/%s", otherOrg.Name),
-			otherWriteToken,
-			repoProject,
-			repoColumn,
-			repoIssue,
+			fmt.Sprintf("/api/v1/orgs/%s", data.otherOrg.Name),
+			data.otherWriteToken,
+			data.repoProject,
+			data.repoColumn,
+			data.repoIssue,
 			http.StatusNotFound,
 		},
 		{
 			"repo project, delete by other, via other's org repo endpoint",
-			fmt.Sprintf("/api/v1/repos/%s/%s", otherOrg.Name, otherOrgRepo.Name),
-			otherWriteToken,
-			repoProject,
-			repoColumn,
-			repoIssue,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.otherOrg.Name, data.otherOrgRepo.Name),
+			data.otherWriteToken,
+			data.repoProject,
+			data.repoColumn,
+			data.repoIssue,
 			http.StatusNotFound,
 		},
 
 		// successful deletes
 		{
 			"user project, delete by user, write token",
-			fmt.Sprintf("/api/v1/users/%s", user.Name),
-			userWriteToken,
-			userProject,
-			userColumn,
-			userIssue,
+			fmt.Sprintf("/api/v1/users/%s", data.user.Name),
+			data.userWriteToken,
+			data.userProject,
+			data.userColumn,
+			data.userIssue,
 			http.StatusNoContent,
 		},
 		{
 			"org project, delete by user, write token",
-			fmt.Sprintf("/api/v1/orgs/%s", userOrg.Name),
-			userWriteToken,
-			orgProject,
-			orgColumn,
-			orgIssue,
+			fmt.Sprintf("/api/v1/orgs/%s", data.userOrg.Name),
+			data.userWriteToken,
+			data.orgProject,
+			data.orgColumn,
+			data.orgIssue,
 			http.StatusNoContent,
 		},
 		{
 			"repo project, delete by user, write token",
-			fmt.Sprintf("/api/v1/repos/%s/%s", user.Name, userRepo.Name),
-			userWriteToken,
-			repoProject,
-			repoColumn,
-			repoIssue,
+			fmt.Sprintf("/api/v1/repos/%s/%s", data.user.Name, data.userRepo.Name),
+			data.userWriteToken,
+			data.repoProject,
+			data.repoColumn,
+			data.repoIssue,
 			http.StatusNoContent,
 		},
 	} {
