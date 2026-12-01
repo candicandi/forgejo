@@ -18,12 +18,14 @@ func init() {
 
 func addSCIMClientTable(x *xorm.Engine) error {
 	type Client struct {
-		ID          int64              `xorm:"pk autoincr"`
-		Name        string             `xorm:"varchar(255) unique"` // key should be lowercase
-		Token       []byte             `xorm:"BLOB"`
-		IsActive    bool               `xorm:"NOT NULL DEFAULT false"`
-		CreatedUnix timeutil.TimeStamp `xorm:"created"`
-		UpdatedUnix timeutil.TimeStamp `xorm:"updated"`
+		ID             int64              `xorm:"pk autoincr"`
+		Name           string             `xorm:"varchar(255) unique"`
+		TokenUserName  string             `xorm:"UNIQUE NOT NULL"`
+		TokenUserID    int64              `xorm:"NOT NULL"`
+		TokenLastEight string             `xorm:"NOT NULL"`
+		IsActive       bool               `xorm:"NOT NULL DEFAULT false"`
+		CreatedUnix    timeutil.TimeStamp `xorm:"created"`
+		UpdatedUnix    timeutil.TimeStamp `xorm:"updated"`
 	}
 
 	_, err := x.SyncWithOptions(xorm.SyncOptions{IgnoreDropIndices: true}, &Client{})

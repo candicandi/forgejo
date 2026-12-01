@@ -25,7 +25,7 @@ func TestAdminCRUDSCIMClient(t *testing.T) {
 		"is_active":      "on",
 		"generate_token": "on",
 	})
-	assert.NotEmpty(t, client.Token)
+	assert.NotEmpty(t, client.TokenLastEight)
 
 	response := session.MakeRequest(t, NewRequestf(t, "GET", "/admin/scim/%d", client.ID), http.StatusOK)
 	htmlDoc := NewHTMLParser(t, response.Body)
