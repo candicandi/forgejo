@@ -393,6 +393,9 @@ type projectTestData struct {
 	userIssue api.ProjectIssue
 	orgIssue  api.ProjectIssue
 	repoIssue api.ProjectIssue
+
+	issueRepo    *issues_model.Issue
+	issueOrgRepo *issues_model.Issue
 }
 
 func getProjectTestData(t *testing.T) *projectTestData {
@@ -504,6 +507,10 @@ func getProjectTestData(t *testing.T) *projectTestData {
 		ownerType: project_module.APIOwnerTypeRepository,
 	}, repoColumn.ID, "Repo Project Issue", false)
 
+	// issues for user
+	issueRepo := forgery.CreateIssue(t, user, userRepo, "repo issue", "repo issue")
+	issueOrgRepo := forgery.CreateIssue(t, userOrg.AsUser(), userOrgRepo, "org repo issue", "org repo issue")
+
 	return &projectTestData{
 		user:           user,
 		userWriteToken: userWriteToken,
@@ -531,6 +538,9 @@ func getProjectTestData(t *testing.T) *projectTestData {
 		userIssue: userIssue,
 		orgIssue:  orgIssue,
 		repoIssue: repoIssue,
+
+		issueRepo:    issueRepo,
+		issueOrgRepo: issueOrgRepo,
 	}
 }
 
@@ -1649,13 +1659,8 @@ func TestProjectAPICreateProjectIssue(t *testing.T) {
 	err := unittest.PrepareTestDatabase()
 	require.NoError(t, err)
 
-	// issues for user
-	data := getProjectTestData(t)
-	// TODO: add issues to test data?
-	repoIssue := forgery.CreateIssue(t, data.user, data.userRepo, "repo issue", "repo issue")
-	orgRepoIssue := forgery.CreateIssue(t, data.userOrg.AsUser(), data.userOrgRepo, "org repo issue", "org repo issue")
-
 	// test creates
+	data := getProjectTestData(t)
 	for _, tt := range []struct {
 		name    string
 		baseURL string
@@ -1670,7 +1675,7 @@ func TestProjectAPICreateProjectIssue(t *testing.T) {
 			fmt.Sprintf("/api/v1/users/%s", data.user.Name),
 			data.userReadToken,
 			data.userProject,
-			repoIssue,
+			data.issueRepo,
 			http.StatusForbidden,
 		},
 		{
@@ -1678,7 +1683,7 @@ func TestProjectAPICreateProjectIssue(t *testing.T) {
 			fmt.Sprintf("/api/v1/orgs/%s", data.userOrg.Name),
 			data.userWriteToken,
 			data.userProject,
-			repoIssue,
+			data.issueRepo,
 			http.StatusNotFound,
 		},
 		{
@@ -1686,7 +1691,7 @@ func TestProjectAPICreateProjectIssue(t *testing.T) {
 			fmt.Sprintf("/api/v1/repos/%s/%s", data.user.Name, data.userRepo.Name),
 			data.userWriteToken,
 			data.userProject,
-			repoIssue,
+			data.issueRepo,
 			http.StatusNotFound,
 		},
 
@@ -1696,7 +1701,7 @@ func TestProjectAPICreateProjectIssue(t *testing.T) {
 			fmt.Sprintf("/api/v1/users/%s", data.user.Name),
 			data.otherWriteToken,
 			data.userProject,
-			repoIssue,
+			data.issueRepo,
 			http.StatusForbidden,
 		},
 		{
@@ -1704,7 +1709,7 @@ func TestProjectAPICreateProjectIssue(t *testing.T) {
 			fmt.Sprintf("/api/v1/users/%s", data.other.Name),
 			data.otherWriteToken,
 			data.userProject,
-			repoIssue,
+			data.issueRepo,
 			http.StatusNotFound,
 		},
 		{
@@ -1712,7 +1717,7 @@ func TestProjectAPICreateProjectIssue(t *testing.T) {
 			fmt.Sprintf("/api/v1/orgs/%s", data.otherOrg.Name),
 			data.otherWriteToken,
 			data.userProject,
-			repoIssue,
+			data.issueRepo,
 			http.StatusNotFound,
 		},
 		{
@@ -1720,7 +1725,7 @@ func TestProjectAPICreateProjectIssue(t *testing.T) {
 			fmt.Sprintf("/api/v1/repos/%s/%s", data.otherOrg.Name, data.otherOrgRepo.Name),
 			data.otherWriteToken,
 			data.userProject,
-			repoIssue,
+			data.issueRepo,
 			http.StatusNotFound,
 		},
 
@@ -1730,7 +1735,7 @@ func TestProjectAPICreateProjectIssue(t *testing.T) {
 			fmt.Sprintf("/api/v1/orgs/%s", data.userOrg.Name),
 			data.userReadToken,
 			data.orgProject,
-			orgRepoIssue,
+			data.issueOrgRepo,
 			http.StatusForbidden,
 		},
 		{
@@ -1738,7 +1743,7 @@ func TestProjectAPICreateProjectIssue(t *testing.T) {
 			fmt.Sprintf("/api/v1/users/%s", data.user.Name),
 			data.userWriteToken,
 			data.orgProject,
-			orgRepoIssue,
+			data.issueOrgRepo,
 			http.StatusNotFound,
 		},
 		{
@@ -1746,7 +1751,7 @@ func TestProjectAPICreateProjectIssue(t *testing.T) {
 			fmt.Sprintf("/api/v1/repos/%s/%s", data.user.Name, data.userRepo.Name),
 			data.userWriteToken,
 			data.orgProject,
-			orgRepoIssue,
+			data.issueOrgRepo,
 			http.StatusNotFound,
 		},
 
@@ -1756,7 +1761,7 @@ func TestProjectAPICreateProjectIssue(t *testing.T) {
 			fmt.Sprintf("/api/v1/orgs/%s", data.userOrg.Name),
 			data.otherWriteToken,
 			data.orgProject,
-			orgRepoIssue,
+			data.issueOrgRepo,
 			http.StatusForbidden,
 		},
 		{
@@ -1764,7 +1769,7 @@ func TestProjectAPICreateProjectIssue(t *testing.T) {
 			fmt.Sprintf("/api/v1/users/%s", data.other.Name),
 			data.otherWriteToken,
 			data.orgProject,
-			orgRepoIssue,
+			data.issueOrgRepo,
 			http.StatusNotFound,
 		},
 		{
@@ -1772,7 +1777,7 @@ func TestProjectAPICreateProjectIssue(t *testing.T) {
 			fmt.Sprintf("/api/v1/orgs/%s", data.otherOrg.Name),
 			data.otherWriteToken,
 			data.orgProject,
-			orgRepoIssue,
+			data.issueOrgRepo,
 			http.StatusNotFound,
 		},
 		{
@@ -1780,7 +1785,7 @@ func TestProjectAPICreateProjectIssue(t *testing.T) {
 			fmt.Sprintf("/api/v1/repos/%s/%s", data.otherOrg.Name, data.otherOrgRepo.Name),
 			data.otherWriteToken,
 			data.orgProject,
-			orgRepoIssue,
+			data.issueOrgRepo,
 			http.StatusNotFound,
 		},
 
@@ -1790,7 +1795,7 @@ func TestProjectAPICreateProjectIssue(t *testing.T) {
 			fmt.Sprintf("/api/v1/repos/%s/%s", data.user.Name, data.userRepo.Name),
 			data.userReadToken,
 			data.repoProject,
-			repoIssue,
+			data.issueRepo,
 			http.StatusForbidden,
 		},
 		{
@@ -1798,7 +1803,7 @@ func TestProjectAPICreateProjectIssue(t *testing.T) {
 			fmt.Sprintf("/api/v1/repos/%s/%s", data.user.Name, data.userRepo2.Name),
 			data.userWriteToken,
 			data.repoProject,
-			repoIssue,
+			data.issueRepo,
 			http.StatusNotFound,
 		},
 		{
@@ -1806,7 +1811,7 @@ func TestProjectAPICreateProjectIssue(t *testing.T) {
 			fmt.Sprintf("/api/v1/users/%s", data.user.Name),
 			data.userWriteToken,
 			data.repoProject,
-			repoIssue,
+			data.issueRepo,
 			http.StatusNotFound,
 		},
 		{
@@ -1814,7 +1819,7 @@ func TestProjectAPICreateProjectIssue(t *testing.T) {
 			fmt.Sprintf("/api/v1/orgs/%s", data.userOrg.Name),
 			data.userWriteToken,
 			data.repoProject,
-			repoIssue,
+			data.issueRepo,
 			http.StatusNotFound,
 		},
 		{
@@ -1822,7 +1827,7 @@ func TestProjectAPICreateProjectIssue(t *testing.T) {
 			fmt.Sprintf("/api/v1/repos/%s/%s", data.userOrg.Name, data.userOrgRepo.Name),
 			data.userWriteToken,
 			data.repoProject,
-			repoIssue,
+			data.issueRepo,
 			http.StatusNotFound,
 		},
 
@@ -1832,7 +1837,7 @@ func TestProjectAPICreateProjectIssue(t *testing.T) {
 			fmt.Sprintf("/api/v1/repos/%s/%s", data.user.Name, data.userRepo.Name),
 			data.otherWriteToken,
 			data.repoProject,
-			repoIssue,
+			data.issueRepo,
 			http.StatusForbidden,
 		},
 		{
@@ -1840,7 +1845,7 @@ func TestProjectAPICreateProjectIssue(t *testing.T) {
 			fmt.Sprintf("/api/v1/repos/%s/%s", data.other.Name, data.otherRepo.Name),
 			data.otherWriteToken,
 			data.repoProject,
-			repoIssue,
+			data.issueRepo,
 			http.StatusNotFound,
 		},
 		{
@@ -1848,7 +1853,7 @@ func TestProjectAPICreateProjectIssue(t *testing.T) {
 			fmt.Sprintf("/api/v1/users/%s", data.other.Name),
 			data.otherWriteToken,
 			data.repoProject,
-			repoIssue,
+			data.issueRepo,
 			http.StatusNotFound,
 		},
 		{
@@ -1856,7 +1861,7 @@ func TestProjectAPICreateProjectIssue(t *testing.T) {
 			fmt.Sprintf("/api/v1/orgs/%s", data.otherOrg.Name),
 			data.otherWriteToken,
 			data.repoProject,
-			repoIssue,
+			data.issueRepo,
 			http.StatusNotFound,
 		},
 		{
@@ -1864,7 +1869,7 @@ func TestProjectAPICreateProjectIssue(t *testing.T) {
 			fmt.Sprintf("/api/v1/repos/%s/%s", data.otherOrg.Name, data.otherOrgRepo.Name),
 			data.otherWriteToken,
 			data.repoProject,
-			repoIssue,
+			data.issueRepo,
 			http.StatusNotFound,
 		},
 
@@ -1874,7 +1879,7 @@ func TestProjectAPICreateProjectIssue(t *testing.T) {
 			fmt.Sprintf("/api/v1/users/%s", data.user.Name),
 			data.userWriteToken,
 			data.userProject,
-			repoIssue,
+			data.issueRepo,
 			http.StatusCreated,
 		},
 		{
@@ -1882,7 +1887,7 @@ func TestProjectAPICreateProjectIssue(t *testing.T) {
 			fmt.Sprintf("/api/v1/orgs/%s", data.userOrg.Name),
 			data.userWriteToken,
 			data.orgProject,
-			orgRepoIssue,
+			data.issueOrgRepo,
 			http.StatusCreated,
 		},
 		{
@@ -1890,7 +1895,7 @@ func TestProjectAPICreateProjectIssue(t *testing.T) {
 			fmt.Sprintf("/api/v1/repos/%s/%s", data.user.Name, data.userRepo.Name),
 			data.userWriteToken,
 			data.repoProject,
-			repoIssue,
+			data.issueRepo,
 			http.StatusCreated,
 		},
 	} {
@@ -3345,13 +3350,8 @@ func TestProjectAPICreateProjectColumnIssue(t *testing.T) {
 	err := unittest.PrepareTestDatabase()
 	require.NoError(t, err)
 
-	// issues for user
-	data := getProjectTestData(t)
-	// TODO: add issues to test data?
-	repoIssue := forgery.CreateIssue(t, data.user, data.userRepo, "repo issue", "repo issue")
-	orgRepoIssue := forgery.CreateIssue(t, data.userOrg.AsUser(), data.userOrgRepo, "org repo issue", "org repo issue")
-
 	// test creates
+	data := getProjectTestData(t)
 	for _, tt := range []struct {
 		name    string
 		baseURL string
@@ -3368,7 +3368,7 @@ func TestProjectAPICreateProjectColumnIssue(t *testing.T) {
 			data.userReadToken,
 			data.userProject,
 			data.userColumn,
-			repoIssue,
+			data.issueRepo,
 			http.StatusForbidden,
 		},
 		{
@@ -3377,7 +3377,7 @@ func TestProjectAPICreateProjectColumnIssue(t *testing.T) {
 			data.userWriteToken,
 			data.userProject,
 			data.userColumn,
-			repoIssue,
+			data.issueRepo,
 			http.StatusNotFound,
 		},
 		{
@@ -3386,7 +3386,7 @@ func TestProjectAPICreateProjectColumnIssue(t *testing.T) {
 			data.userWriteToken,
 			data.userProject,
 			data.userColumn,
-			repoIssue,
+			data.issueRepo,
 			http.StatusNotFound,
 		},
 
@@ -3397,7 +3397,7 @@ func TestProjectAPICreateProjectColumnIssue(t *testing.T) {
 			data.otherWriteToken,
 			data.userProject,
 			data.userColumn,
-			repoIssue,
+			data.issueRepo,
 			http.StatusForbidden,
 		},
 		{
@@ -3406,7 +3406,7 @@ func TestProjectAPICreateProjectColumnIssue(t *testing.T) {
 			data.otherWriteToken,
 			data.userProject,
 			data.userColumn,
-			repoIssue,
+			data.issueRepo,
 			http.StatusNotFound,
 		},
 		{
@@ -3415,7 +3415,7 @@ func TestProjectAPICreateProjectColumnIssue(t *testing.T) {
 			data.otherWriteToken,
 			data.userProject,
 			data.userColumn,
-			repoIssue,
+			data.issueRepo,
 			http.StatusNotFound,
 		},
 		{
@@ -3424,7 +3424,7 @@ func TestProjectAPICreateProjectColumnIssue(t *testing.T) {
 			data.otherWriteToken,
 			data.userProject,
 			data.userColumn,
-			repoIssue,
+			data.issueRepo,
 			http.StatusNotFound,
 		},
 
@@ -3435,7 +3435,7 @@ func TestProjectAPICreateProjectColumnIssue(t *testing.T) {
 			data.userReadToken,
 			data.orgProject,
 			data.orgColumn,
-			orgRepoIssue,
+			data.issueOrgRepo,
 			http.StatusForbidden,
 		},
 		{
@@ -3444,7 +3444,7 @@ func TestProjectAPICreateProjectColumnIssue(t *testing.T) {
 			data.userWriteToken,
 			data.orgProject,
 			data.orgColumn,
-			orgRepoIssue,
+			data.issueOrgRepo,
 			http.StatusNotFound,
 		},
 		{
@@ -3453,7 +3453,7 @@ func TestProjectAPICreateProjectColumnIssue(t *testing.T) {
 			data.userWriteToken,
 			data.orgProject,
 			data.orgColumn,
-			orgRepoIssue,
+			data.issueOrgRepo,
 			http.StatusNotFound,
 		},
 
@@ -3464,7 +3464,7 @@ func TestProjectAPICreateProjectColumnIssue(t *testing.T) {
 			data.otherWriteToken,
 			data.orgProject,
 			data.orgColumn,
-			orgRepoIssue,
+			data.issueOrgRepo,
 			http.StatusForbidden,
 		},
 		{
@@ -3473,7 +3473,7 @@ func TestProjectAPICreateProjectColumnIssue(t *testing.T) {
 			data.otherWriteToken,
 			data.orgProject,
 			data.orgColumn,
-			orgRepoIssue,
+			data.issueOrgRepo,
 			http.StatusNotFound,
 		},
 		{
@@ -3482,7 +3482,7 @@ func TestProjectAPICreateProjectColumnIssue(t *testing.T) {
 			data.otherWriteToken,
 			data.orgProject,
 			data.orgColumn,
-			orgRepoIssue,
+			data.issueOrgRepo,
 			http.StatusNotFound,
 		},
 		{
@@ -3491,7 +3491,7 @@ func TestProjectAPICreateProjectColumnIssue(t *testing.T) {
 			data.otherWriteToken,
 			data.orgProject,
 			data.orgColumn,
-			orgRepoIssue,
+			data.issueOrgRepo,
 			http.StatusNotFound,
 		},
 
@@ -3502,7 +3502,7 @@ func TestProjectAPICreateProjectColumnIssue(t *testing.T) {
 			data.userReadToken,
 			data.repoProject,
 			data.repoColumn,
-			repoIssue,
+			data.issueRepo,
 			http.StatusForbidden,
 		},
 		{
@@ -3511,7 +3511,7 @@ func TestProjectAPICreateProjectColumnIssue(t *testing.T) {
 			data.userWriteToken,
 			data.repoProject,
 			data.repoColumn,
-			repoIssue,
+			data.issueRepo,
 			http.StatusNotFound,
 		},
 		{
@@ -3520,7 +3520,7 @@ func TestProjectAPICreateProjectColumnIssue(t *testing.T) {
 			data.userWriteToken,
 			data.repoProject,
 			data.repoColumn,
-			repoIssue,
+			data.issueRepo,
 			http.StatusNotFound,
 		},
 		{
@@ -3529,7 +3529,7 @@ func TestProjectAPICreateProjectColumnIssue(t *testing.T) {
 			data.userWriteToken,
 			data.repoProject,
 			data.repoColumn,
-			repoIssue,
+			data.issueRepo,
 			http.StatusNotFound,
 		},
 		{
@@ -3538,7 +3538,7 @@ func TestProjectAPICreateProjectColumnIssue(t *testing.T) {
 			data.userWriteToken,
 			data.repoProject,
 			data.repoColumn,
-			repoIssue,
+			data.issueRepo,
 			http.StatusNotFound,
 		},
 
@@ -3549,7 +3549,7 @@ func TestProjectAPICreateProjectColumnIssue(t *testing.T) {
 			data.otherWriteToken,
 			data.repoProject,
 			data.repoColumn,
-			repoIssue,
+			data.issueRepo,
 			http.StatusForbidden,
 		},
 		{
@@ -3558,7 +3558,7 @@ func TestProjectAPICreateProjectColumnIssue(t *testing.T) {
 			data.otherWriteToken,
 			data.repoProject,
 			data.repoColumn,
-			repoIssue,
+			data.issueRepo,
 			http.StatusNotFound,
 		},
 		{
@@ -3567,7 +3567,7 @@ func TestProjectAPICreateProjectColumnIssue(t *testing.T) {
 			data.otherWriteToken,
 			data.repoProject,
 			data.repoColumn,
-			repoIssue,
+			data.issueRepo,
 			http.StatusNotFound,
 		},
 		{
@@ -3576,7 +3576,7 @@ func TestProjectAPICreateProjectColumnIssue(t *testing.T) {
 			data.otherWriteToken,
 			data.repoProject,
 			data.repoColumn,
-			repoIssue,
+			data.issueRepo,
 			http.StatusNotFound,
 		},
 		{
@@ -3585,7 +3585,7 @@ func TestProjectAPICreateProjectColumnIssue(t *testing.T) {
 			data.otherWriteToken,
 			data.repoProject,
 			data.repoColumn,
-			repoIssue,
+			data.issueRepo,
 			http.StatusNotFound,
 		},
 
@@ -3596,7 +3596,7 @@ func TestProjectAPICreateProjectColumnIssue(t *testing.T) {
 			data.userWriteToken,
 			data.userProject,
 			data.userColumn,
-			repoIssue,
+			data.issueRepo,
 			http.StatusCreated,
 		},
 		{
@@ -3605,7 +3605,7 @@ func TestProjectAPICreateProjectColumnIssue(t *testing.T) {
 			data.userWriteToken,
 			data.orgProject,
 			data.orgColumn,
-			orgRepoIssue,
+			data.issueOrgRepo,
 			http.StatusCreated,
 		},
 		{
@@ -3614,7 +3614,7 @@ func TestProjectAPICreateProjectColumnIssue(t *testing.T) {
 			data.userWriteToken,
 			data.repoProject,
 			data.repoColumn,
-			repoIssue,
+			data.issueRepo,
 			http.StatusCreated,
 		},
 	} {
@@ -4483,6 +4483,7 @@ func TestProjectAPIGetUpdateDeleteProjectColumnErrors(t *testing.T) {
 		auth_model.AccessTokenScopeWriteProject,
 	)
 	project := forgery.CreateProject(t, user, nil)
+	otherProject := forgery.CreateProject(t, user, nil)
 	_ = createProjectColumn(t, &runOpts{
 		token:     token,
 		owner:     user,
@@ -4507,8 +4508,7 @@ func TestProjectAPIGetUpdateDeleteProjectColumnErrors(t *testing.T) {
 	}{
 		{"Project ID 0", 0, column.ID, http.StatusUnprocessableEntity, http.StatusUnprocessableEntity, "Project ID must not be zero"},
 		{"Column ID 0", project.ID, 0, http.StatusUnprocessableEntity, http.StatusUnprocessableEntity, "column ID must not be empty"},
-		// TODO: update test case so we can test "did not belong to project" again?
-		{"Mismatching IDs", column.ProjectID + 1, column.ID, http.StatusNotFound, http.StatusNotFound, "project does not exist"},
+		{"Mismatching IDs", otherProject.ID, column.ID, http.StatusNotFound, http.StatusNotFound, "did not belong to project"},
 		{"Not existing Column", project.ID, column.ID + 1, http.StatusNotFound, http.StatusNotFound, "project column does not exist"},
 		{"OK", project.ID, column.ID, http.StatusOK, http.StatusNoContent, "Test Column"},
 	} {
@@ -4552,6 +4552,7 @@ func TestProjectAPIListProjectColumnIssuesErrors(t *testing.T) {
 		auth_model.AccessTokenScopeWriteProject,
 	)
 	project := forgery.CreateProject(t, user, nil)
+	otherProject := forgery.CreateProject(t, user, nil)
 	column := createProjectColumn(t, &runOpts{
 		token:     token,
 		owner:     user,
@@ -4569,8 +4570,7 @@ func TestProjectAPIListProjectColumnIssuesErrors(t *testing.T) {
 	}{
 		{"Project ID 0", 0, column.ID, http.StatusUnprocessableEntity, "Project ID must not be zero"},
 		{"Column ID 0", project.ID, 0, http.StatusUnprocessableEntity, "column ID must not be empty"},
-		// TODO: update test case so we can test "did not belong to project" again?
-		{"Mismatching IDs", column.ProjectID + 1, column.ID, http.StatusNotFound, "project does not exist"},
+		{"Mismatching IDs", otherProject.ID, column.ID, http.StatusNotFound, "did not belong to project"},
 		{"Not existing Column", project.ID, column.ID + 1, http.StatusNotFound, "project column does not exist"},
 		{"OK", project.ID, column.ID, http.StatusOK, "null"},
 	} {
@@ -4597,6 +4597,7 @@ func TestProjectAPICreateProjectColumnIssueErrors(t *testing.T) {
 		auth_model.AccessTokenScopeWriteProject,
 	)
 	project := forgery.CreateProject(t, user, nil)
+	otherProject := forgery.CreateProject(t, user, nil)
 	column := createProjectColumn(t, &runOpts{
 		token:     token,
 		owner:     user,
@@ -4625,8 +4626,7 @@ func TestProjectAPICreateProjectColumnIssueErrors(t *testing.T) {
 	}{
 		{"Project ID 0", 0, column.ID, issue.ID, http.StatusUnprocessableEntity, "Project ID must not be zero"},
 		{"Column ID 0", project.ID, 0, issue.ID, http.StatusUnprocessableEntity, "column ID must not be empty"},
-		// TODO: update test case so we can test "did not belong to project" again?
-		{"Mismatching IDs", column.ProjectID + 1, column.ID, issue.ID, http.StatusNotFound, "project does not exist"},
+		{"Mismatching IDs", otherProject.ID, column.ID, issue.ID, http.StatusNotFound, "did not belong to project"},
 		{"Not existing Column", project.ID, column.ID + 1, issue.ID, http.StatusNotFound, "project column does not exist"},
 		{"Pull Request", project.ID, column.ID, pull.ID, http.StatusCreated, fmt.Sprintf("%d", pull.ID)},
 		{"Issue ID 0", project.ID, column.ID, 0, http.StatusUnprocessableEntity, "Issue ID must not be zero"},
@@ -4729,8 +4729,7 @@ func TestProjectAPIGetUpdateDeleteProjectColumnIssueErrors(t *testing.T) {
 		{"Project ID 0", 0, column1.ID, projectIssue1.ID, http.StatusUnprocessableEntity, http.StatusUnprocessableEntity, "Project ID must not be zero"},
 		{"Column ID 0", project.ID, 0, projectIssue1.ID, http.StatusUnprocessableEntity, http.StatusUnprocessableEntity, "column ID must not be empty"},
 		{"Project Issue ID 0", project.ID, column1.ID, 0, http.StatusUnprocessableEntity, http.StatusUnprocessableEntity, "issueID must not be empty"},
-		// TODO: check/update test case so we can test "did not belong to project" again?
-		{"Mismatching IDs", column1.ProjectID + 1, column1.ID, projectIssue1.ID, http.StatusNotFound, http.StatusNotFound, "did not belong to"},
+		{"Mismatching IDs", otherProject.ID, column1.ID, projectIssue1.ID, http.StatusNotFound, http.StatusNotFound, "did not belong to"},
 		{"Project Issue ID in other Project", project.ID, column1.ID, otherProjectIssue.ID, http.StatusNotFound, http.StatusNotFound, "mismatched with"},
 		{"Project Issue ID in other Column", project.ID, column1.ID, projectIssue2.ID, http.StatusNotFound, http.StatusNotFound, "mismatched with"},
 		{"Not existing Column", project.ID, otherColumn.ID + 1, projectIssue1.ID, http.StatusNotFound, http.StatusNotFound, "project column does not exis"},
