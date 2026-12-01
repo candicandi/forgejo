@@ -7,8 +7,11 @@ import (
 	"context"
 	"fmt"
 
+	"forgejo.org/models/auth"
 	"forgejo.org/models/db"
+	"forgejo.org/models/user"
 	"forgejo.org/modules/optional"
+	"forgejo.org/modules/structs"
 	"forgejo.org/modules/timeutil"
 	"forgejo.org/modules/util"
 
@@ -83,6 +86,43 @@ func CreateSCIMClient(ctx context.Context, sc *ClientServiceConsumer) error {
 		return nil
 	}
 	return nil
+}
+
+func CreateSCIMClientWithToken(ctx context.Context, sc *ClientServiceConsumer) error {
+	return db.WithTx(ctx, func(ctx context.Context) error {
+
+		tokenUser := &user.User{
+			Name:          sc.TokenUserName,
+			Type:          user.UserTypeBot,
+			ProhibitLogin: true,
+			Visibility:    structs.VisibleTypePrivate,
+		}
+		if err := user.CreateUser(ctx, tokenUser); err != nil {
+			return err
+		}
+
+		scopesStr := auth.AccessTokenScopeWriteOrganization + ", " + auth.AccessTokenScopeWriteOrganization
+		scopes, err := auth.AccessTokenScope(scopesStr).Normalize()
+		if err != nil {
+			return err
+		}
+		token := &auth.AccessToken{
+			UID:   tokenUser.ID,
+			Name:  sc.Name,
+			Scope: scopes,
+		}
+		if err := auth.NewAccessToken(ctx, token); err != nil {
+			return err
+		}
+
+		sc.TokenLastEight = token.TokenLastEight
+		sc.TokenUserID = token.UID
+		if err := CreateSCIMClient(ctx, sc); err != nil {
+			return err
+		}
+
+		return nil
+	})
 }
 
 // GetSCIMClientByID gets a single SCIMClient by its ID
