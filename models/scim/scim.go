@@ -15,23 +15,23 @@ import (
 	"xorm.io/builder"
 )
 
-type Client struct {
-	ID             int64              `xorm:"pk autoincr"`
-	Name           string             `xorm:"varchar(255) unique"`
-	TokenUserName  string             `xorm:"UNIQUE NOT NULL"`
-	TokenUserID    int64              `xorm:"NOT NULL"`
-	TokenLastEight string             `xorm:"NOT NULL"`
+type ClientServiceConsumer struct {
+	ID             int64  `xorm:"pk autoincr"`
+	Name           string `xorm:"index varchar(255) unique"`
+	TokenUserName  string
+	TokenUserID    int64
+	TokenLastEight string
 	IsActive       bool               `xorm:"NOT NULL DEFAULT false"`
 	CreatedUnix    timeutil.TimeStamp `xorm:"created"`
 	UpdatedUnix    timeutil.TimeStamp `xorm:"updated"`
 }
 
-func (s *Client) TableName() string {
-	return "scim_client"
+func (s *ClientServiceConsumer) TableName() string {
+	return "client_service_consumer"
 }
 
 func init() {
-	db.RegisterModel(new(Client))
+	db.RegisterModel(new(ClientServiceConsumer))
 }
 
 // ErrSourceAlreadyExist represents a "SourceAlreadyExist" kind of error.
@@ -68,8 +68,8 @@ func (opts FindSCIMClientsOptions) ToConds() builder.Cond {
 }
 
 // CreateSCIMClient creates a new SCIMClient in DB, expects a valid SCIMClient which is generated in the respective service function
-func CreateSCIMClient(ctx context.Context, sc *Client) error {
-	has, err := db.GetEngine(ctx).Where("name=?", sc.Name).Exist(new(Client))
+func CreateSCIMClient(ctx context.Context, sc *ClientServiceConsumer) error {
+	has, err := db.GetEngine(ctx).Where("name=?", sc.Name).Exist(new(ClientServiceConsumer))
 	if err != nil {
 		return err
 	} else if has {
@@ -86,8 +86,8 @@ func CreateSCIMClient(ctx context.Context, sc *Client) error {
 }
 
 // GetSCIMClientByID gets a single SCIMClient by its ID
-func GetSCIMClientByID(ctx context.Context, id int64) (sc *Client, err error) {
-	sc, has, err := db.GetByID[Client](ctx, id)
+func GetSCIMClientByID(ctx context.Context, id int64) (sc *ClientServiceConsumer, err error) {
+	sc, has, err := db.GetByID[ClientServiceConsumer](ctx, id)
 	if err != nil {
 		return nil, err
 	} else if !has {
@@ -97,8 +97,8 @@ func GetSCIMClientByID(ctx context.Context, id int64) (sc *Client, err error) {
 }
 
 // ListSCIMClientsByOptions lists existing SCIMClients
-func ListSCIMClientsByOptions(ctx context.Context, opts *FindSCIMClientsOptions) (scs []*Client, total int64, err error) {
-	scs, total, err = db.FindAndCount[Client](ctx, opts)
+func ListSCIMClientsByOptions(ctx context.Context, opts *FindSCIMClientsOptions) (scs []*ClientServiceConsumer, total int64, err error) {
+	scs, total, err = db.FindAndCount[ClientServiceConsumer](ctx, opts)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -106,7 +106,7 @@ func ListSCIMClientsByOptions(ctx context.Context, opts *FindSCIMClientsOptions)
 }
 
 // UpdateSCIMClient updates the following properties: Name, IsActive and Token
-func UpdateSCIMClient(ctx context.Context, sc *Client) error {
+func UpdateSCIMClient(ctx context.Context, sc *ClientServiceConsumer) error {
 	_, err := db.GetEngine(ctx).ID(sc.ID).Cols(
 		"name",
 		"is_active",
@@ -117,7 +117,7 @@ func UpdateSCIMClient(ctx context.Context, sc *Client) error {
 
 // DeleteSCIMClientByID deletes a SCIMClient by ID.
 func DeleteSCIMClientByID(ctx context.Context, id int64) error {
-	if _, err := db.GetEngine(ctx).ID(id).Delete(new(Client)); err != nil {
+	if _, err := db.GetEngine(ctx).ID(id).Delete(new(ClientServiceConsumer)); err != nil {
 		return err
 	}
 	return nil

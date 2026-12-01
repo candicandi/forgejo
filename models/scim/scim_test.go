@@ -23,12 +23,12 @@ func TestCRUDSCIMClient(t *testing.T) {
 	// wanted project settings
 	wantName := "SCIM Client"
 	wantIsActive := true
-	wantToken := []byte("someAccessToken")
+	wantToken := "someAccessToken"
 
-	sc := &Client{
-		Name:     wantName,
-		IsActive: wantIsActive,
-		Token:    wantToken,
+	sc := &ClientServiceConsumer{
+		Name:           wantName,
+		IsActive:       wantIsActive,
+		TokenLastEight: wantToken,
 	}
 
 	t.Run("CRUD", func(t *testing.T) {
@@ -37,25 +37,25 @@ func TestCRUDSCIMClient(t *testing.T) {
 		require.NoError(t, err)
 
 		// check project in db
-		out := unittest.AssertExistsAndLoadBean(t, &Client{ID: sc.ID})
+		out := unittest.AssertExistsAndLoadBean(t, &ClientServiceConsumer{ID: sc.ID})
 		assert.Equal(t, wantName, out.Name)
 		assert.Equal(t, wantIsActive, out.IsActive)
-		assert.Equal(t, wantToken, out.Token)
+		assert.Equal(t, wantToken, out.TokenLastEight)
 
 		// try to create duplicate project
 		err = CreateSCIMClient(t.Context(), sc)
 		require.ErrorContains(t, err, "already exist")
 
 		// update
-		updateSC := &Client{
-			ID:       sc.ID,
-			Name:     wantName,
-			IsActive: false,
-			Token:    wantToken,
+		updateSC := &ClientServiceConsumer{
+			ID:             sc.ID,
+			Name:           wantName,
+			IsActive:       false,
+			TokenLastEight: wantToken,
 		}
 		err = UpdateSCIMClient(t.Context(), updateSC)
 		require.NoError(t, err)
-		out = unittest.AssertExistsAndLoadBean(t, &Client{ID: sc.ID})
+		out = unittest.AssertExistsAndLoadBean(t, &ClientServiceConsumer{ID: sc.ID})
 		assert.Equal(t, wantIsActive, !out.IsActive)
 
 		// delete project
@@ -68,10 +68,10 @@ func TestCRUDSCIMClient(t *testing.T) {
 		// Listing
 		numClients := 5
 		for i := range numClients {
-			client := &Client{
-				Name:     wantName + " " + strconv.Itoa(i),
-				IsActive: true,
-				Token:    wantToken,
+			client := &ClientServiceConsumer{
+				Name:           wantName + " " + strconv.Itoa(i),
+				IsActive:       true,
+				TokenLastEight: wantToken,
 			}
 			err := CreateSCIMClient(t.Context(), client)
 			require.NoError(t, err)
