@@ -20,21 +20,13 @@ import (
 
 type ClientServiceConsumer struct {
 	ID             int64  `xorm:"pk autoincr"`
-	Name           string `xorm:"index varchar(255) unique"`
+	Name           string `xorm:"varchar(255) unique"`
 	TokenUserName  string
 	TokenUserID    int64
 	TokenLastEight string
 	IsActive       bool               `xorm:"NOT NULL DEFAULT false"`
 	CreatedUnix    timeutil.TimeStamp `xorm:"created"`
 	UpdatedUnix    timeutil.TimeStamp `xorm:"updated"`
-}
-
-func (s *ClientServiceConsumer) TableName() string {
-	return "client_service_consumer"
-}
-
-func init() {
-	db.RegisterModel(new(ClientServiceConsumer))
 }
 
 // ErrSourceAlreadyExist represents a "SourceAlreadyExist" kind of error.
