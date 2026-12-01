@@ -48,7 +48,7 @@ func GetNewSCIMClient(ctx *context.Context) {
 	ctx.HTML(http.StatusOK, tplSCIMClientNew)
 }
 
-// Authentications show authentication config page
+// PostNewSCIMClient create a new SCIMClient and generate a token if necessary
 func PostNewSCIMClient(ctx *context.Context) {
 	form := *web.GetForm(ctx).(*forms.SCIMClientForm)
 	ctx.Data["Title"] = ctx.Tr("admin.scim")
@@ -58,13 +58,17 @@ func PostNewSCIMClient(ctx *context.Context) {
 	ctx.Data["SCIMClientName"] = form.Name
 	ctx.Data["IsActive"] = form.IsActive
 
-	scimClient := scim_service.NewSCIMClient(&scim_service.ClientOpts{
+	// TODO Errors for already existing name?
+	scimClient, err := scim_service.NewSCIMClient(&scim_service.ClientOpts{
 		Name:     form.Name,
 		IsActive: form.IsActive,
 	})
+	if err != nil {
+		ctx.ServerError("scim_service.scim_service.NewSCIMClient", err)
+		return
+	}
 
-	// TODO Check if token should be generated
-	if err := scim_service.CreateSCIMClient(ctx, scimClient); err != nil {
+	if err := scim_service.CreateSCIMClient(ctx, scimClient, form.GenerateToken); err != nil {
 		ctx.ServerError("scim_service.CreateSCIMClient", err)
 		return
 	}
