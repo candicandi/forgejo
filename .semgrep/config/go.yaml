@@ -55,10 +55,6 @@ rules:
         # FIXME: The below path exclusions should be removed, but they currently have findings that need to be fixed. In
         # order to allow this work to proceed incrementally without regression, the rule is enabled, but these paths
         # with problems are ignored and will be removed in chunks as issues are fixed.
-        - /modules/actions
-        - /modules/cache
-        - /modules/eventsource
-        - /modules/git
         - /modules/graceful
         - /modules/indexer
         - /modules/lfs
