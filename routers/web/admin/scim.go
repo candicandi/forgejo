@@ -73,11 +73,6 @@ func PostNewSCIMClient(ctx *context.Context) {
 		return
 	}
 
-	// var token []byte
-	// if form.GenerateToken {
-	// 	token := scim_service.GenerateSCIMAccessToken()
-	// }
-
 	log.Trace("SCIMClient created by admin(%s): %s", ctx.Doer.Name, form.Name)
 
 	ctx.Flash.Success(ctx.Tr("admin.scim.new_success", form.Name))
