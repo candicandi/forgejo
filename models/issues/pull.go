@@ -19,6 +19,7 @@ import (
 	org_model "forgejo.org/models/organization"
 	pull_model "forgejo.org/models/pull"
 	repo_model "forgejo.org/models/repo"
+	"forgejo.org/models/unit"
 	user_model "forgejo.org/models/user"
 	"forgejo.org/modules/git"
 	"forgejo.org/modules/log"
@@ -515,6 +516,22 @@ func (pr *PullRequest) IsAncestor() bool {
 // IsFromFork return true if this PR is from a fork.
 func (pr *PullRequest) IsFromFork() bool {
 	return pr.HeadRepoID != pr.BaseRepoID
+}
+
+// Returns true if scheduled automerging is allowed on the target repository.
+func (pr *PullRequest) IsScheduleToAutoMergeAllowed(ctx context.Context) bool {
+	if err := pr.LoadBaseRepo(ctx); err != nil {
+		log.Error("Unable to load base repo: %v", err)
+		return false
+	}
+
+	prUnit, err := pr.BaseRepo.GetUnit(ctx, unit.TypePullRequests)
+	if err != nil {
+		log.Error("pr.BaseRepo.GetUnit(unit.TypePullRequests): %v", err)
+		return false
+	}
+
+	return prUnit.PullRequestsConfig().AllowScheduleAutoMerge
 }
 
 // SetMerged sets a pull request to merged and closes the corresponding issue
