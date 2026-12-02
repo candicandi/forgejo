@@ -42,14 +42,14 @@ func addAllowScheduleAutoMerge(x *xorm.Engine) error {
 			}
 			var prConfig repo.PullRequestsConfig
 			if err := json.Unmarshal([]byte(config), &prConfig); err != nil {
-				return fmt.Errorf("failed to parse Actions config %q: %w", config, err)
+				return fmt.Errorf("failed to parse PullRequestsConfig %q: %w", config, err)
 			}
 
 			prConfig.AllowScheduleAutoMerge = true
 
 			configBytes, err := json.Marshal(prConfig)
 			if err != nil {
-				return fmt.Errorf("failed to convert Actions config to JSON: %w", err)
+				return fmt.Errorf("failed to convert PullRequestsConfig config to JSON: %w", err)
 			}
 			r, err := db.GetEngine(ctx).
 				ID(unit.ID).
