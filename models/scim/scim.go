@@ -82,7 +82,6 @@ func CreateSCIMClient(ctx context.Context, sc *ClientServiceConsumer) error {
 
 func CreateSCIMClientWithToken(ctx context.Context, sc *ClientServiceConsumer) error {
 	return db.WithTx(ctx, func(ctx context.Context) error {
-
 		tokenUser := &user.User{
 			Name:          sc.TokenUserName,
 			Type:          user.UserTypeBot,
@@ -93,15 +92,10 @@ func CreateSCIMClientWithToken(ctx context.Context, sc *ClientServiceConsumer) e
 			return err
 		}
 
-		scopesStr := auth.AccessTokenScopeWriteOrganization + ", " + auth.AccessTokenScopeWriteOrganization
-		scopes, err := auth.AccessTokenScope(scopesStr).Normalize()
-		if err != nil {
-			return err
-		}
 		token := &auth.AccessToken{
 			UID:   tokenUser.ID,
 			Name:  sc.Name,
-			Scope: scopes,
+			Scope: auth.AccessTokenScopeWriteOrganization + ", " + auth.AccessTokenScopeWriteOrganization,
 		}
 		if err := auth.NewAccessToken(ctx, token); err != nil {
 			return err
@@ -109,11 +103,7 @@ func CreateSCIMClientWithToken(ctx context.Context, sc *ClientServiceConsumer) e
 
 		sc.TokenLastEight = token.TokenLastEight
 		sc.TokenUserID = token.UID
-		if err := CreateSCIMClient(ctx, sc); err != nil {
-			return err
-		}
-
-		return nil
+		return CreateSCIMClient(ctx, sc)
 	})
 }
 

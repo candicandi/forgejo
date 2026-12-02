@@ -23,7 +23,6 @@ func NewSCIMClient(opts *ClientOpts) (*scim_model.ClientServiceConsumer, error) 
 		return nil, err
 	}
 	sc := &scim_model.ClientServiceConsumer{Name: name, IsActive: opts.IsActive}
-	sc.TokenUserName = opts.Name + util.CryptoRandomString(util.RandomStringLow)
 	return sc, nil
 }
 
@@ -31,12 +30,11 @@ func NewSCIMClient(opts *ClientOpts) (*scim_model.ClientServiceConsumer, error) 
 func CreateSCIMClient(ctx context.Context, sc *scim_model.ClientServiceConsumer, generateToken bool) error {
 	var err error
 	if generateToken {
+		sc.TokenUserName = sc.Name + util.CryptoRandomString(util.RandomStringLow)
 		err = scim_model.CreateSCIMClientWithToken(ctx, sc)
 	} else {
 		err = scim_model.CreateSCIMClient(ctx, sc)
 	}
-
-	// in the end try creating scim client
 	return err
 }
 
