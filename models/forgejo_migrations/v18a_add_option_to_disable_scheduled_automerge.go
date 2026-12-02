@@ -15,7 +15,6 @@ func init() {
 }
 
 func addAllowScheduleAutoMerge(x *xorm.Engine) error {
-
 	type PullRequestConfig struct {
 		AllowScheduleAutoMerge bool `xorm:"DEFAULT true"`
 	}

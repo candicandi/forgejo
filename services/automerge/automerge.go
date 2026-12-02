@@ -55,7 +55,6 @@ func handler(items ...string) []string {
 
 // ScheduleAutoMerge if schedule is false and no error, pull can be merged directly
 func ScheduleAutoMerge(ctx context.Context, doer *user_model.User, pull *issues_model.PullRequest, style repo_model.MergeStyle, message string, deleteBranch bool) (scheduled bool, err error) {
-
 	if !pull.IsScheduleToAutoMergeAllowed(ctx) {
 		return false, fmt.Errorf("scheduele to automerge is disabled")
 	}
