@@ -4,7 +4,15 @@
 package forgejo_migrations
 
 import (
+	"context"
+	"fmt"
+
 	"code.forgejo.org/xorm/xorm"
+	"forgejo.org/models/db"
+	"forgejo.org/models/repo"
+	"forgejo.org/modules/json"
+	"forgejo.org/modules/optional"
+	"xorm.io/builder"
 )
 
 func init() {
@@ -15,10 +23,44 @@ func init() {
 }
 
 func addAllowScheduleAutoMerge(x *xorm.Engine) error {
-	type PullRequestConfig struct {
-		AllowScheduleAutoMerge bool `xorm:"DEFAULT true"`
+	type Type int
+	const TypePullRequests Type = 3 // 10 PRs
+
+	type RepoUnit struct {
+		ID     int64                   `xorm:"pk"`
+		Type   Type                    `xorm:"INDEX(s)"`
+		Config optional.Option[string] `xorm:"TEXT"`
 	}
 
-	_, err := x.SyncWithOptions(xorm.SyncOptions{IgnoreDropIndices: true}, new(PullRequestConfig))
-	return err
+	return db.Iterate(
+		db.DefaultContext,
+		builder.Eq{"type": TypePullRequests},
+		func(ctx context.Context, unit *RepoUnit) error {
+			has, config := unit.Config.Get()
+			if !has {
+				config = "{}"
+			}
+			var prConfig repo.PullRequestsConfig
+			if err := json.Unmarshal([]byte(config), &prConfig); err != nil {
+				return fmt.Errorf("failed to parse Actions config %q: %w", config, err)
+			}
+
+			prConfig.AllowScheduleAutoMerge = true
+
+			configBytes, err := json.Marshal(prConfig)
+			if err != nil {
+				return fmt.Errorf("failed to convert Actions config to JSON: %w", err)
+			}
+			r, err := db.GetEngine(ctx).
+				ID(unit.ID).
+				Cols("config").
+				Update(&RepoUnit{Config: optional.Some(string(configBytes))})
+			if err != nil {
+				return err
+			} else if r != 1 {
+				return fmt.Errorf("UPDATE expected to affect 1 row, but was %d", r)
+			}
+			return nil
+		},
+	)
 }
