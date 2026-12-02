@@ -23,6 +23,7 @@ var defaultI18nLangNames = []string{
 	"ja-JP", "日本語",
 	"ko-KR", "한국어",
 	"lv-LV", "Latviešu",
+	"nb", "Norsk bokmål",
 	"nds", "Plattdüütsch",
 	"nl-NL", "Nederlands",
 	"pl-PL", "Polski",
