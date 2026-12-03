@@ -85,7 +85,7 @@ func CreateSCIMClient(ctx context.Context, sc *ClientServiceConsumer) error {
 	return nil
 }
 
-func CreateSCIMClientWithToken(ctx context.Context, sc *ClientServiceConsumer) error {
+func CreateSCIMClientWithToken(ctx context.Context, sc *ClientServiceConsumer, token *auth_model.AccessToken) error {
 	return db.WithTx(ctx, func(ctx context.Context) error {
 		tokenUser := &user.User{
 			Name:          sc.TokenUserName,
@@ -98,18 +98,14 @@ func CreateSCIMClientWithToken(ctx context.Context, sc *ClientServiceConsumer) e
 			return err
 		}
 
-		token := &auth_model.AccessToken{
-			UID:              tokenUser.ID,
-			Name:             sc.Name,
-			Scope:            auth_model.AccessTokenScopeWriteOrganization + "," + auth_model.AccessTokenScopeWriteUser,
-			ResourceAllRepos: true,
-		}
+		token.UID = tokenUser.ID
 		if err := auth_model.NewAccessToken(ctx, token); err != nil {
 			return err
 		}
 
 		sc.TokenLastEight = token.TokenLastEight
-		sc.TokenUserID = token.UID
+		sc.TokenUserID = tokenUser.ID
+		sc.TokenID = token.ID
 		return CreateSCIMClient(ctx, sc)
 	})
 }
@@ -134,20 +130,55 @@ func ListSCIMClientsByOptions(ctx context.Context, opts *FindSCIMClientsOptions)
 	return scs, total, nil
 }
 
-// UpdateSCIMClient updates the following properties: Name, IsActive and Token
+// UpdateSCIMClient updates the following properties: Name and IsActive
 func UpdateSCIMClient(ctx context.Context, sc *ClientServiceConsumer) error {
 	_, err := db.GetEngine(ctx).ID(sc.ID).Cols(
 		"name",
 		"is_active",
-		"token",
 	).Update(sc)
 	return err
 }
 
-// DeleteSCIMClientByID deletes a SCIMClient by ID.
-func DeleteSCIMClientByID(ctx context.Context, id int64) error {
-	if _, err := db.GetEngine(ctx).ID(id).Delete(new(ClientServiceConsumer)); err != nil {
+// UpdateSCIMClient updates the following properties: Name, IsActive and Token
+func UpdateSCIMClientAndToken(ctx context.Context, sc *ClientServiceConsumer, token *auth_model.AccessToken) error {
+	return db.WithTx(ctx, func(ctx context.Context) error {
+		t, err := auth_model.RegenerateAccessTokenByID(ctx, token.ID, token.UID)
+		if err != nil {
+			return err
+		}
+		sc.TokenLastEight = t.TokenLastEight
+		sc.TokenID = t.ID
+		_, err = db.GetEngine(ctx).ID(sc.ID).Cols(
+			"name",
+			"is_active",
+			"token_last_eight",
+			"token_id",
+		).Update(sc)
 		return err
-	}
-	return nil
+	})
+}
+
+// DeleteSCIMClient deletes a SCIMClient along with its user and access token
+func DeleteSCIMClient(ctx context.Context, sc *ClientServiceConsumer) error {
+	return db.WithTx(ctx, func(ctx context.Context) error {
+
+		if _, err := db.GetEngine(ctx).ID(sc.ID).Delete(new(ClientServiceConsumer)); err != nil {
+			return err
+		}
+
+		if _, err := db.GetEngine(ctx).ID(sc.TokenUserID).Delete(new(user.User)); err != nil {
+			return err
+		}
+
+		c, err := db.GetEngine(ctx).ID(sc.TokenID).Delete(&auth_model.AccessToken{
+			UID: sc.TokenUserID,
+		})
+		if err != nil {
+			return err
+		} else if c != 1 {
+			return auth_model.ErrAccessTokenNotExist{}
+		}
+
+		return nil
+	})
 }
