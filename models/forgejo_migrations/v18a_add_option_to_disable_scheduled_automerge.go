@@ -15,38 +15,6 @@ import (
 	"xorm.io/builder"
 )
 
-type Type int
-
-const TypePullRequests Type = 3 // 10 PRs
-
-type RepoUnit struct {
-	ID     int64                   `xorm:"pk"`
-	Type   Type                    `xorm:"INDEX(s)"`
-	Config optional.Option[string] `xorm:"TEXT"`
-}
-
-type (
-	MergeStyle  string
-	UpdateStyle string
-)
-
-type PullRequestsConfig struct {
-	IgnoreWhitespaceConflicts     bool
-	AllowMerge                    bool
-	AllowRebase                   bool
-	AllowRebaseMerge              bool
-	AllowSquash                   bool
-	AllowFastForwardOnly          bool
-	AllowManualMerge              bool
-	AutodetectManualMerge         bool
-	AllowRebaseUpdate             bool
-	DefaultDeleteBranchAfterMerge bool
-	DefaultMergeStyle             MergeStyle
-	DefaultUpdateStyle            UpdateStyle
-	DefaultAllowMaintainerEdit    bool
-	AllowScheduleAutoMerge        bool
-}
-
 func init() {
 	registerMigration(&Migration{
 		Description: "Add AllowScheduleAutoMerge=true field to the repository pull request unit ",
@@ -55,6 +23,38 @@ func init() {
 }
 
 func addAllowScheduleAutoMerge(x *xorm.Engine) error {
+	type Type int
+
+	const TypePullRequests Type = 3 // 10 PRs
+
+	type RepoUnit struct {
+		ID     int64                   `xorm:"pk"`
+		Type   Type                    `xorm:"INDEX(s)"`
+		Config optional.Option[string] `xorm:"TEXT"`
+	}
+
+	type (
+		MergeStyle  string
+		UpdateStyle string
+	)
+
+	type PullRequestsConfig struct {
+		IgnoreWhitespaceConflicts     bool
+		AllowMerge                    bool
+		AllowRebase                   bool
+		AllowRebaseMerge              bool
+		AllowSquash                   bool
+		AllowFastForwardOnly          bool
+		AllowManualMerge              bool
+		AutodetectManualMerge         bool
+		AllowRebaseUpdate             bool
+		DefaultDeleteBranchAfterMerge bool
+		DefaultMergeStyle             MergeStyle
+		DefaultUpdateStyle            UpdateStyle
+		DefaultAllowMaintainerEdit    bool
+		AllowScheduleAutoMerge        bool
+	}
+
 	return db.Iterate(
 		db.DefaultContext,
 		builder.Eq{"type": TypePullRequests},
@@ -67,12 +67,10 @@ func addAllowScheduleAutoMerge(x *xorm.Engine) error {
 			if err := json.Unmarshal([]byte(config), &prConfig); err != nil {
 				return err
 			}
-
 			prConfig.AllowScheduleAutoMerge = true
-
 			configBytes, err := json.Marshal(prConfig)
 			if err != nil {
-				return fmt.Errorf("failed to convert PullRequestsConfig config to JSON: %w", err)
+				return err
 			}
 			r, err := db.GetEngine(ctx).
 				ID(unit.ID).
