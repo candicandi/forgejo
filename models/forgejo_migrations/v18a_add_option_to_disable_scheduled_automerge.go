@@ -7,10 +7,11 @@ import (
 	"context"
 	"fmt"
 
-	"code.forgejo.org/xorm/xorm"
 	"forgejo.org/models/db"
 	"forgejo.org/modules/json"
 	"forgejo.org/modules/optional"
+
+	"code.forgejo.org/xorm/xorm"
 	"xorm.io/builder"
 )
 
