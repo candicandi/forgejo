@@ -302,19 +302,19 @@ func addAuthSource(t *testing.T, payload map[string]string) *auth.Source {
 	return unittest.AssertExistsAndLoadBean(t, &auth.Source{Name: payload["name"]})
 }
 
-func addSCIMClient(t *testing.T, username string, payload map[string]string) *scim_model.ClientServiceConsumer {
+func addSCIMClient(t *testing.T, username string, payload map[string]string) (*httptest.ResponseRecorder, *scim_model.ClientServiceConsumer) {
 	session := loginUser(t, username)
 	req := NewRequestWithValues(t, "POST", "/admin/scim/new", payload)
-	session.MakeRequest(t, req, http.StatusSeeOther)
-	return unittest.AssertExistsAndLoadBean(t, &scim_model.ClientServiceConsumer{Name: payload["name"]})
+	resp := session.MakeRequest(t, req, http.StatusSeeOther)
+	return resp, unittest.AssertExistsAndLoadBean(t, &scim_model.ClientServiceConsumer{Name: payload["name"]})
 }
 
-func updateSCIMClient(t *testing.T, id int64, username string, payload map[string]string) *scim_model.ClientServiceConsumer {
+func updateSCIMClient(t *testing.T, id int64, username string, payload map[string]string) (*httptest.ResponseRecorder, *scim_model.ClientServiceConsumer) {
 	session := loginUser(t, username)
 	url := fmt.Sprintf("/admin/scim/%d", id)
 	req := NewRequestWithValues(t, "POST", url, payload)
-	session.MakeRequest(t, req, http.StatusSeeOther)
-	return unittest.AssertExistsAndLoadBean(t, &scim_model.ClientServiceConsumer{Name: payload["name"]})
+	resp := session.MakeRequest(t, req, http.StatusSeeOther)
+	return resp, unittest.AssertExistsAndLoadBean(t, &scim_model.ClientServiceConsumer{Name: payload["name"]})
 }
 
 func authSourcePayloadOAuth2(name string) map[string]string {
