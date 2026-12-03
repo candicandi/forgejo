@@ -1,0 +1,7 @@
+- id: 1
+  repo_id: 1
+  type: 3
+  config: '{"IgnoreWhitespaceConflicts":false,"AllowMerge":true,"AllowRebase":true,"AllowRebaseMerge":true,"AllowSquash":true,"AllowFastForwardOnly":false,"AllowManualMerge":false,"AutodetectManualMerge":false,"AllowRebaseUpdate":false,"DefaultDeleteBranchAfterMerge":false,"DefaultMergeStyle":"","DefaultUpdateStyle":"","DefaultAllowMaintainerEdit":false}'
+- id: 2
+  repo_id: 2
+  type: 4
