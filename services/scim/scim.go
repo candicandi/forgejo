@@ -6,6 +6,7 @@ package scim
 import (
 	"context"
 
+	auth_model "forgejo.org/models/auth"
 	scim_model "forgejo.org/models/scim"
 	"forgejo.org/models/user"
 	"forgejo.org/modules/util"
@@ -27,11 +28,18 @@ func NewSCIMClient(opts *ClientOpts) (*scim_model.ClientServiceConsumer, error) 
 }
 
 // CreateSCIMClient takes care of creating TokenUser and Token
-func CreateSCIMClient(ctx context.Context, sc *scim_model.ClientServiceConsumer, generateToken bool) error {
+func CreateSCIMClient(ctx context.Context, sc *scim_model.ClientServiceConsumer, token *auth_model.AccessToken) error {
 	var err error
-	if generateToken {
-		sc.TokenUserName = sc.Name + util.CryptoRandomString(util.RandomStringLow)
-		err = scim_model.CreateSCIMClientWithToken(ctx, sc)
+	if token != nil {
+		rand, err := user.NormalizeUserName(util.CryptoRandomString(8))
+		if err != nil {
+			return err
+		}
+		sc.TokenUserName = sc.Name + rand
+		token.Name = sc.Name
+		token.ResourceAllRepos = true
+		token.Scope = auth_model.AccessTokenScopeWriteOrganization + "," + auth_model.AccessTokenScopeWriteUser
+		err = scim_model.CreateSCIMClientWithToken(ctx, sc, token)
 	} else {
 		err = scim_model.CreateSCIMClient(ctx, sc)
 	}
@@ -46,11 +54,19 @@ func ListSCIMClientsByOptions(ctx context.Context, opts *scim_model.FindSCIMClie
 	return scim_model.ListSCIMClientsByOptions(ctx, opts)
 }
 
-func UpdateSCIMClient(ctx context.Context, sc *scim_model.ClientServiceConsumer) error {
-	return scim_model.UpdateSCIMClient(ctx, sc)
+func UpdateSCIMClient(ctx context.Context, sc *scim_model.ClientServiceConsumer, token *auth_model.AccessToken) error {
+	var err error
+	if token != nil {
+		token.UID = sc.TokenUserID
+		token.TokenLastEight = sc.TokenLastEight
+		token.ID = sc.TokenID
+		err = scim_model.UpdateSCIMClientAndToken(ctx, sc, token)
+	} else {
+		err = scim_model.UpdateSCIMClient(ctx, sc)
+	}
+	return err
 }
 
-func DeleteSCIMClientByID(ctx context.Context, id int64) error {
-	// TODO delete user and token as well
-	return scim_model.DeleteSCIMClientByID(ctx, id)
+func DeleteSCIMClient(ctx context.Context, sc *scim_model.ClientServiceConsumer) error {
+	return scim_model.DeleteSCIMClient(ctx, sc)
 }
