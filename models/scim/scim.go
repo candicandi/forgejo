@@ -161,7 +161,6 @@ func UpdateSCIMClientAndToken(ctx context.Context, sc *ClientServiceConsumer, to
 // DeleteSCIMClient deletes a SCIMClient along with its user and access token
 func DeleteSCIMClient(ctx context.Context, sc *ClientServiceConsumer) error {
 	return db.WithTx(ctx, func(ctx context.Context) error {
-
 		if _, err := db.GetEngine(ctx).ID(sc.ID).Delete(new(ClientServiceConsumer)); err != nil {
 			return err
 		}
