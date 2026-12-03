@@ -9,11 +9,42 @@ import (
 
 	"code.forgejo.org/xorm/xorm"
 	"forgejo.org/models/db"
-	"forgejo.org/models/repo"
 	"forgejo.org/modules/json"
 	"forgejo.org/modules/optional"
 	"xorm.io/builder"
 )
+
+type Type int
+
+const TypePullRequests Type = 3 // 10 PRs
+
+type RepoUnit struct {
+	ID     int64                   `xorm:"pk"`
+	Type   Type                    `xorm:"INDEX(s)"`
+	Config optional.Option[string] `xorm:"TEXT"`
+}
+
+type (
+	MergeStyle  string
+	UpdateStyle string
+)
+
+type PullRequestsConfig struct {
+	IgnoreWhitespaceConflicts     bool
+	AllowMerge                    bool
+	AllowRebase                   bool
+	AllowRebaseMerge              bool
+	AllowSquash                   bool
+	AllowFastForwardOnly          bool
+	AllowManualMerge              bool
+	AutodetectManualMerge         bool
+	AllowRebaseUpdate             bool
+	DefaultDeleteBranchAfterMerge bool
+	DefaultMergeStyle             MergeStyle
+	DefaultUpdateStyle            UpdateStyle
+	DefaultAllowMaintainerEdit    bool
+	AllowScheduleAutoMerge        bool
+}
 
 func init() {
 	registerMigration(&Migration{
@@ -23,15 +54,6 @@ func init() {
 }
 
 func addAllowScheduleAutoMerge(x *xorm.Engine) error {
-	type Type int
-	const TypePullRequests Type = 3 // 10 PRs
-
-	type RepoUnit struct {
-		ID     int64                   `xorm:"pk"`
-		Type   Type                    `xorm:"INDEX(s)"`
-		Config optional.Option[string] `xorm:"TEXT"`
-	}
-
 	return db.Iterate(
 		db.DefaultContext,
 		builder.Eq{"type": TypePullRequests},
@@ -40,9 +62,9 @@ func addAllowScheduleAutoMerge(x *xorm.Engine) error {
 			if !has {
 				config = "{}"
 			}
-			var prConfig repo.PullRequestsConfig
+			var prConfig PullRequestsConfig
 			if err := json.Unmarshal([]byte(config), &prConfig); err != nil {
-				return fmt.Errorf("failed to parse PullRequestsConfig %q: %w", config, err)
+				return err
 			}
 
 			prConfig.AllowScheduleAutoMerge = true
