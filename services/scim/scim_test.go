@@ -41,7 +41,7 @@ func TestCreateSCIMClient(t *testing.T) {
 
 	client, err = NewSCIMClient(&opts)
 	require.NoError(t, err)
-	err = CreateSCIMClient(db.DefaultContext, client, true)
+	err = CreateSCIMClient(db.DefaultContext, client, &auth.AccessToken{})
 	require.NoError(t, err)
 
 	tokenUser := unittest.AssertExistsAndLoadBean(t, &user.User{Name: client.TokenUserName})

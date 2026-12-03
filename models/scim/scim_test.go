@@ -37,13 +37,13 @@ func TestCRUDSCIMClient(t *testing.T) {
 		err := CreateSCIMClient(t.Context(), sc)
 		require.NoError(t, err)
 
-		// check project in db
+		// check client in db
 		out := unittest.AssertExistsAndLoadBean(t, &ClientServiceConsumer{ID: sc.ID})
 		assert.Equal(t, wantName, out.Name)
 		assert.Equal(t, wantIsActive, out.IsActive)
 		assert.Equal(t, wantToken, out.TokenLastEight)
 
-		// try to create duplicate project
+		// try to create duplicate client
 		err = CreateSCIMClient(t.Context(), sc)
 		require.ErrorContains(t, err, "already exist")
 
@@ -59,8 +59,8 @@ func TestCRUDSCIMClient(t *testing.T) {
 		out = unittest.AssertExistsAndLoadBean(t, &ClientServiceConsumer{ID: sc.ID})
 		assert.Equal(t, wantIsActive, !out.IsActive)
 
-		// delete project
-		err = DeleteSCIMClientByID(t.Context(), sc.ID)
+		// delete client
+		err = DeleteSCIMClient(t.Context(), sc)
 		require.NoError(t, err)
 		unittest.AssertNotExistsBean(t, sc)
 	})
