@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 
+	"forgejo.org/models/auth"
 	"forgejo.org/models/scim"
 	"forgejo.org/modules/base"
 	"forgejo.org/modules/log"
@@ -68,12 +69,23 @@ func PostNewSCIMClient(ctx *context.Context) {
 		return
 	}
 
-	if err := scim_service.CreateSCIMClient(ctx, scimClient, form.GenerateToken); err != nil {
+	var token *auth.AccessToken
+	if form.GenerateToken {
+		token = &auth.AccessToken{}
+	}
+
+	if err := scim_service.CreateSCIMClient(ctx, scimClient, token); err != nil {
 		ctx.ServerError("scim_service.CreateSCIMClient", err)
 		return
 	}
 
-	// TODO on successful token creation, display the token
+	if form.GenerateToken {
+		// TODO Token validation? && checks if token already exists?
+		ctx.Flash.Success(ctx.Tr("settings.generate_token_success"))
+		ctx.Flash.Info(token.Token)
+		ctx.Redirect(setting.AppSubURL + "/admin/scim")
+		return
+	}
 
 	log.Trace("SCIMClient created by admin(%s): %s", ctx.Doer.Name, form.Name)
 
@@ -108,12 +120,25 @@ func PostEditSCIMClient(ctx *context.Context) {
 		return
 	}
 
+	var token *auth.AccessToken
+	if form.GenerateToken {
+		token = &auth.AccessToken{}
+	}
+
 	client.Name = form.Name
 	client.IsActive = form.IsActive
 
-	err = scim_service.UpdateSCIMClient(ctx, client)
+	err = scim_service.UpdateSCIMClient(ctx, client, token)
 	if err != nil {
 		ctx.ServerError("scim_service.UpdateSCIMClient", err)
+		return
+	}
+
+	if form.GenerateToken {
+		// TODO Token validation? && checks if token already exists?
+		ctx.Flash.Success(ctx.Tr("settings.generate_token_success"))
+		ctx.Flash.Info(token.Token)
+		ctx.Redirect(setting.AppSubURL + "/admin/scim")
 		return
 	}
 
@@ -131,7 +156,7 @@ func DeleteSCIMClient(ctx *context.Context) {
 		return
 	}
 
-	if err = scim_service.DeleteSCIMClientByID(ctx, client.ID); err != nil {
+	if err = scim_service.DeleteSCIMClient(ctx, client); err != nil {
 		ctx.Flash.Error(fmt.Sprintf("scim_service.DeleteSCIMClientByID: %v", err))
 		ctx.JSONRedirect(setting.AppSubURL + "/admin/scim/" + url.PathEscape(ctx.Params("clientId")))
 		return
