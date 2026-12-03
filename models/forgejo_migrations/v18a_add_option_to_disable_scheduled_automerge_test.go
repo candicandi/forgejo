@@ -9,7 +9,6 @@ import (
 	"code.forgejo.org/xorm/xorm/convert"
 	"forgejo.org/models/db"
 	migration_tests "forgejo.org/models/gitea_migrations/test"
-	"forgejo.org/models/unit"
 	"forgejo.org/modules/timeutil"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -21,7 +20,7 @@ func Test_addOptionToDisableScheduledAutomerge(t *testing.T) {
 	type RepoUnit struct { //revive:disable-line:exported
 		ID                 int64
 		RepoID             int64              `xorm:"INDEX(s)"`
-		Type               unit.Type          `xorm:"INDEX(s)"`
+		Type               Type               `xorm:"INDEX(s)"`
 		Config             convert.Conversion `xorm:"TEXT"`
 		CreatedUnix        timeutil.TimeStamp `xorm:"INDEX CREATED"`
 		DefaultPermissions UnitAccessMode     `xorm:"NOT NULL DEFAULT 0"`
