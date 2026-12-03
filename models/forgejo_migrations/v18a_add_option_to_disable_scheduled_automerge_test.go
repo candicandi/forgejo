@@ -54,5 +54,4 @@ func Test_addOptionToDisableScheduledAutomerge(t *testing.T) {
 			"config":  "",
 		},
 	}, result)
-
 }
