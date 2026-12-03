@@ -5197,7 +5197,7 @@ func TestProjectAPICRUD(t *testing.T) {
 				assert.Equal(t, projectColumn1.ID, colResp.ID)
 			})
 
-			// List colums of a project
+			// List columns of a project
 			t.Run("List columns of a project", func(t *testing.T) {
 				defer tests.PrintCurrentTest(t)()
 
