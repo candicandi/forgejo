@@ -7,7 +7,7 @@ import (
 	"context"
 	"fmt"
 
-	"forgejo.org/models/auth"
+	auth_model "forgejo.org/models/auth"
 	"forgejo.org/models/db"
 	"forgejo.org/models/user"
 	"forgejo.org/modules/optional"
@@ -27,6 +27,10 @@ type ClientServiceConsumer struct {
 	IsActive       bool               `xorm:"NOT NULL DEFAULT false"`
 	CreatedUnix    timeutil.TimeStamp `xorm:"created"`
 	UpdatedUnix    timeutil.TimeStamp `xorm:"updated"`
+}
+
+func init() {
+	db.RegisterModel(new(ClientServiceConsumer))
 }
 
 // ErrSourceAlreadyExist represents a "SourceAlreadyExist" kind of error.
@@ -84,20 +88,22 @@ func CreateSCIMClientWithToken(ctx context.Context, sc *ClientServiceConsumer) e
 	return db.WithTx(ctx, func(ctx context.Context) error {
 		tokenUser := &user.User{
 			Name:          sc.TokenUserName,
+			Email:         sc.TokenUserName + "@" + sc.Name + ".com",
 			Type:          user.UserTypeBot,
 			ProhibitLogin: true,
 			Visibility:    structs.VisibleTypePrivate,
 		}
-		if err := user.CreateUser(ctx, tokenUser); err != nil {
+		if err := user.AdminCreateUser(ctx, tokenUser); err != nil {
 			return err
 		}
 
-		token := &auth.AccessToken{
-			UID:   tokenUser.ID,
-			Name:  sc.Name,
-			Scope: auth.AccessTokenScopeWriteOrganization + ", " + auth.AccessTokenScopeWriteOrganization,
+		token := &auth_model.AccessToken{
+			UID:              tokenUser.ID,
+			Name:             sc.Name,
+			Scope:            auth_model.AccessTokenScopeWriteOrganization + "," + auth_model.AccessTokenScopeWriteUser,
+			ResourceAllRepos: true,
 		}
-		if err := auth.NewAccessToken(ctx, token); err != nil {
+		if err := auth_model.NewAccessToken(ctx, token); err != nil {
 			return err
 		}
 
