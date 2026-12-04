@@ -4,18 +4,18 @@
 package cgroup
 
 import (
-	"fmt"
 	"os"
+	"path"
 	"sync/atomic"
 
-	"forgejo.org/modules/cgroup"
-	"forgejo.org/modules/container"
 	"forgejo.org/modules/setting"
+	"github.com/containerd/cgroups/v3/cgroup2"
 )
 
 var (
-	RootManager    atomic.Pointer[cgroup.Manager]
-	GitProcManager atomic.Pointer[cgroup.Manager]
+	RootManager    atomic.Pointer[cgroup2.Manager]
+	GitProcManager atomic.Pointer[cgroup2.Manager]
+	GitProcPath    string
 )
 
 func Init() error {
@@ -23,45 +23,42 @@ func Init() error {
 		return nil
 	}
 
-	currentCgroup, err := cgroup.ReadCurrentCgroup()
+	currentCgroup, err := cgroup2.NestedGroupPath("")
 	if err != nil {
 		return err
 	}
 
-	rootManager, err := cgroup.LoadManager(currentCgroup)
+	rootManager, err := cgroup2.Load(currentCgroup)
 	if err != nil {
 		return err
 	}
 
 	RootManager.Store(rootManager)
 
-	mainProcManager, err := cgroup.NewManager("forgejo")
+	mainProcManager, err := rootManager.NewChild("forgejo", nil)
 	if err != nil {
 		return err
 	}
 
-	gitProcManager, err := cgroup.NewManager("git")
+	pid := os.Getpid()
+	err = mainProcManager.AddProc(uint64(pid))
+	if err != nil {
+		return err
+	}
+
+	gitResources := &cgroup2.Resources{
+		CPU:    &cgroup2.CPU{},
+		Memory: &cgroup2.Memory{},
+		Pids:   &cgroup2.Pids{Max: setting.Cgroup.PidLimit},
+	}
+
+	gitProcManager, err := rootManager.NewChild("git", gitResources)
 	if err != nil {
 		return err
 	}
 
 	GitProcManager.Store(gitProcManager)
-
-	pid := os.Getpid()
-	err = mainProcManager.AddProc(pid)
-	if err != nil {
-		return err
-	}
-
-	err = rootManager.SetSubtreeControllers(container.SetOf("pids", "cpu", "memory"))
-	if err != nil {
-		return err
-	}
-
-	err = gitProcManager.PidSetMax(fmt.Sprintf("%d", setting.Cgroup.PidLimit))
-	if err != nil {
-		return err
-	}
+	GitProcPath = path.Join("/sys/fs/cgroup", currentCgroup, "git")
 
 	return err
 }

@@ -348,12 +348,18 @@ func (c *Command) Run(opts *RunOpts) error {
 
 	var err error
 	if setting.Cgroup.Enabled {
-		m := cgroup_service.GitProcManager.Load()
-		err = m.StartAndMove(cmd)
-	} else {
-		err = cmd.Start()
+		cgroupFile, err := os.Open(cgroup_service.GitProcPath)
+		if err != nil {
+			return err
+		}
+
+		defer cgroupFile.Close()
+
+		cmd.SysProcAttr.UseCgroupFD = true
+		cmd.SysProcAttr.CgroupFD = int(cgroupFile.Fd())
 	}
 
+	err = cmd.Start()
 	if err != nil {
 		return err
 	}

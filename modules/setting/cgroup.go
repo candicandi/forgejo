@@ -5,7 +5,7 @@ import "forgejo.org/modules/log"
 var Cgroup = struct {
 	Enabled      bool
 	FsMountpoint string
-	PidLimit     uint64
+	PidLimit     int64
 }{
 	Enabled:      false,
 	FsMountpoint: "/sys/fs/cgroup",
