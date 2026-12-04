@@ -1,0 +1,14 @@
+{{template "base/head" .}}
+<div role="main" aria-label="{{.Title}}" class="page-content explore trending">
+	{{template "explore/navbar" .}}
+	<div class="ui container explore-trending">
+		{{if .IsTrendingFallback}}
+			<div class="ui info message trending-fallback">
+				{{ctx.Locale.Tr "explore.trending_fallback"}}
+			</div>
+		{{end}}
+		<h1>{{ctx.Locale.Tr "explore.trending_repositories"}}</h1>
+		{{template "explore/repo_cards" .Repos}}
+	</div>
+</div>
+{{template "base/footer" .}}

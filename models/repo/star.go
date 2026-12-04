@@ -99,3 +99,36 @@ func ClearRepoStars(ctx context.Context, repoID int64) error {
 
 	return db.DeleteBeans(ctx, Star{RepoID: repoID})
 }
+
+// StarCount represents the number of stars gained by a repository in a time window.
+type StarCount struct {
+	RepoID int64 `xorm:"repo_id"`
+	Count  int64 `xorm:"cnt"`
+}
+
+// CountRecentStarsPerRepo returns the number of stars gained by each repository
+// since the given timestamp, most starred first. At most limit repositories are
+// returned.
+func CountRecentStarsPerRepo(ctx context.Context, since timeutil.TimeStamp, limit int) (map[int64]int64, error) {
+	if limit <= 0 {
+		return nil, nil
+	}
+
+	counts := make([]StarCount, 0, limit)
+	if err := db.GetEngine(ctx).
+		Select("repo_id, COUNT(*) AS cnt").
+		Table("star").
+		Where("created_unix >= ?", since).
+		GroupBy("repo_id").
+		OrderBy("cnt DESC").
+		Limit(limit).
+		Find(&counts); err != nil {
+		return nil, err
+	}
+
+	result := make(map[int64]int64, len(counts))
+	for _, count := range counts {
+		result[count.RepoID] = count.Count
+	}
+	return result, nil
+}

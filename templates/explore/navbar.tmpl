@@ -1,5 +1,10 @@
 <overflow-menu class="ui secondary pointing tabular top attached borderless menu secondary-nav">
 	<div class="overflow-menu-items tw-justify-center">
+		{{if not .TrendingPageIsDisabled}}
+			<a class="{{if .PageIsExploreTrending}}active {{end}}item" href="{{AppSubUrl}}/explore/trending">
+				{{svg "octicon-flame"}} {{ctx.Locale.Tr "explore.trending"}}
+			</a>
+		{{end}}
 		<a class="{{if .PageIsExploreRepositories}}active {{end}}item" href="{{AppSubUrl}}/explore/repos">
 			{{svg "octicon-repo"}} {{ctx.Locale.Tr "explore.repos"}}
 		</a>

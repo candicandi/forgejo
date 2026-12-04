@@ -1,0 +1,51 @@
+{{template "base/head" .}}
+<div role="main" aria-label="{{.Title}}" class="page-content explore overview">
+	{{template "explore/navbar" .}}
+	<div class="ui container explore-overview">
+		{{if .TrendingRepos}}
+			<section class="explore-overview-section explore-overview-trending">
+				<h2 class="flex-text-block">
+					{{ctx.Locale.Tr "explore.trending_repositories"}}
+					<a class="see-all" href="{{AppSubUrl}}/explore/trending">{{ctx.Locale.Tr "explore.see_all"}}</a>
+				</h2>
+				{{template "explore/repo_cards" .TrendingRepos}}
+			</section>
+		{{end}}
+
+		{{if .RecentlyUpdatedRepos}}
+			<section class="explore-overview-section explore-overview-recent">
+				<h2 class="flex-text-block">
+					{{ctx.Locale.Tr "explore.recently_updated"}}
+					<a class="see-all" href="{{AppSubUrl}}/explore/repos?sort=recentupdate">{{ctx.Locale.Tr "explore.see_all"}}</a>
+				</h2>
+				{{template "explore/repo_cards" .RecentlyUpdatedRepos}}
+			</section>
+		{{end}}
+
+		{{if .Topics}}
+			<section class="explore-overview-section explore-overview-topics">
+				<h2>{{ctx.Locale.Tr "explore.popular_topics"}}</h2>
+				<div class="flex-text-wrap">
+					{{range .Topics}}
+						<a class="ui label" href="{{AppSubUrl}}/explore/repos?q={{.Name}}&topic=1">{{.Name}}</a>
+					{{end}}
+				</div>
+			</section>
+		{{end}}
+
+		{{if .ActiveOrganizations}}
+			<section class="explore-overview-section explore-overview-organizations">
+				<h2 class="flex-text-block">
+					{{ctx.Locale.Tr "explore.active_organizations"}}
+					<a class="see-all" href="{{AppSubUrl}}/explore/organizations">{{ctx.Locale.Tr "explore.see_all"}}</a>
+				</h2>
+				<div class="flex-text-wrap">
+					{{range .ActiveOrganizations}}
+						<a class="flex-text-inline ui label" href="{{.HomeLink}}">{{ctx.AvatarUtils.Avatar . 20}}{{.Name}}</a>
+					{{end}}
+				</div>
+			</section>
+		{{end}}
+	</div>
+</div>
+{{template "base/footer" .}}

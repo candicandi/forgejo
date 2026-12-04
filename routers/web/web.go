@@ -668,9 +668,8 @@ func registerRoutes(m *web.Route) {
 	}, optionsCorsHandler())
 
 	m.Group("/explore", func() {
-		m.Get("", func(ctx *context.Context) {
-			ctx.Redirect(setting.AppSubURL + "/explore/repos")
-		})
+		m.Get("", explore.Overview)
+		m.Get("/trending", explore.Trending)
 		m.Get("/repos", explore.Repos)
 		m.Get("/repos/sitemap-{idx}.xml", sitemapEnabled, explore.Repos)
 		m.Get("/users", explore.Users)

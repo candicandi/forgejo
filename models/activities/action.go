@@ -946,3 +946,36 @@ func (a *Action) IsActionPrivate(ctx context.Context) (bool, error) {
 
 	return false, nil
 }
+
+// ActionCount represents the number of distinct active users for a repository in a time window.
+type ActionCount struct {
+	RepoID int64 `xorm:"repo_id"`
+	Count  int64 `xorm:"cnt"`
+}
+
+// CountActiveUsersPerRepo returns the number of distinct users who performed an
+// action in each repository since the given timestamp, most active first. At
+// most limit repositories are returned.
+func CountActiveUsersPerRepo(ctx context.Context, since timeutil.TimeStamp, limit int) (map[int64]int64, error) {
+	if limit <= 0 {
+		return nil, nil
+	}
+
+	counts := make([]ActionCount, 0, limit)
+	if err := db.GetEngine(ctx).
+		Select("repo_id, COUNT(DISTINCT act_user_id) AS cnt").
+		Table("action").
+		Where("created_unix >= ?", since).
+		GroupBy("repo_id").
+		OrderBy("cnt DESC").
+		Limit(limit).
+		Find(&counts); err != nil {
+		return nil, err
+	}
+
+	result := make(map[int64]int64, len(counts))
+	for _, count := range counts {
+		result[count.RepoID] = count.Count
+	}
+	return result, nil
+}

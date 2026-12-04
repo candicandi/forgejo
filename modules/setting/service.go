@@ -105,6 +105,9 @@ var Service = struct {
 		DisableUsersPage         bool `ini:"DISABLE_USERS_PAGE"`
 		DisableOrganizationsPage bool `ini:"DISABLE_ORGANIZATIONS_PAGE"`
 		DisableCodePage          bool `ini:"DISABLE_CODE_PAGE"`
+		DisableTrendingPage      bool `ini:"DISABLE_TRENDING_PAGE"`
+		TrendingWindowDays       int  `ini:"TRENDING_WINDOW_DAYS"`
+		TrendingLimit            int  `ini:"TRENDING_LIMIT"`
 	} `ini:"service.explore"`
 }{
 	AllowedUserVisibilityModesSlice: []bool{true, true, true},
@@ -312,6 +315,12 @@ func loadServiceFrom(rootCfg ConfigProvider) {
 	Service.MaxUserRedirects = sec.Key("MAX_USER_REDIRECTS").MustInt64(maxUserRedirectsDefault)
 
 	mustMapSetting(rootCfg, "service.explore", &Service.Explore)
+	if Service.Explore.TrendingWindowDays <= 0 {
+		Service.Explore.TrendingWindowDays = 7
+	}
+	if Service.Explore.TrendingLimit <= 0 {
+		Service.Explore.TrendingLimit = 30
+	}
 
 	loadOpenIDSetting(rootCfg)
 }

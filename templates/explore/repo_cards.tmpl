@@ -1,0 +1,26 @@
+<div class="repo-card-grid">
+	{{range .}}
+		<div class="repo-card">
+			<div class="flex-text-inline repo-card-title">
+				{{template "repo/icon" .}}
+				<a class="text primary name" href="{{.Owner.HomeLink}}">{{.Owner.Name}}</a>/<a class="text primary name" href="{{.Link}}">{{.Name}}</a>
+			</div>
+			{{if .Description}}
+				<div class="repo-card-description">{{.Description}}</div>
+			{{end}}
+			<div class="flex-text-inline repo-card-meta">
+				{{if .PrimaryLanguage}}
+					<span class="flex-text-inline">
+						<i class="color-icon" style="background-color: {{.PrimaryLanguage.Color}}"></i>
+						{{.PrimaryLanguage.Language}}
+					</span>
+				{{end}}
+				<a class="flex-text-inline" href="{{.Link}}/stars" aria-label="{{ctx.Locale.TrPluralString .NumStars "stars.n_stars" (printf "%d" .NumStars)}}">
+					{{svg "octicon-star" 16}}
+					{{CountFmt .NumStars}}
+				</a>
+				<span>{{ctx.Locale.Tr "org.repo_updated" (DateUtils.TimeSince .UpdatedUnix)}}</span>
+			</div>
+		</div>
+	{{end}}
+</div>
