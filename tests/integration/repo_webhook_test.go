@@ -11,7 +11,6 @@ import (
 	"net/url"
 	"testing"
 
-	"forgejo.org/models/unittest"
 	user_model "forgejo.org/models/user"
 	"forgejo.org/modules/structs"
 	"forgejo.org/modules/translation"
