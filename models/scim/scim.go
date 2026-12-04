@@ -164,20 +164,19 @@ func DeleteSCIMClient(ctx context.Context, sc *ClientServiceConsumer) error {
 		if _, err := db.GetEngine(ctx).ID(sc.ID).Delete(new(ClientServiceConsumer)); err != nil {
 			return err
 		}
-
-		if _, err := db.GetEngine(ctx).ID(sc.TokenUserID).Delete(new(user.User)); err != nil {
-			return err
+		if sc.TokenID != 0 {
+			if _, err := db.GetEngine(ctx).ID(sc.TokenUserID).Delete(new(user.User)); err != nil {
+				return err
+			}
+			c, err := db.GetEngine(ctx).ID(sc.TokenID).Delete(&auth_model.AccessToken{
+				UID: sc.TokenUserID,
+			})
+			if err != nil {
+				return err
+			} else if c != 1 {
+				return auth_model.ErrAccessTokenNotExist{}
+			}
 		}
-
-		c, err := db.GetEngine(ctx).ID(sc.TokenID).Delete(&auth_model.AccessToken{
-			UID: sc.TokenUserID,
-		})
-		if err != nil {
-			return err
-		} else if c != 1 {
-			return auth_model.ErrAccessTokenNotExist{}
-		}
-
 		return nil
 	})
 }
