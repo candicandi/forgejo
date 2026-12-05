@@ -351,7 +351,7 @@ func TestWebhookForms(t *testing.T) {
 	})
 	t.Run("git_pages/private-owner", func(t *testing.T) {
 		privOrg := forgery.CreateOrganisation(t, owner, &forgery.CreateOrganisationOptions{
-			Visibility: structs.VisibleTypeLimited,
+			Visibility: structs.VisibleTypePrivate,
 		})
 		privOwnRepo := forgery.CreateRepository(t, (*user_model.User)(privOrg), &forgery.CreateRepositoryOptions{
 			IsPrivate: false,
