@@ -274,7 +274,10 @@ func generateContributorStats(done func(), cache cache.Cache, cacheKey string, r
 			if len(userEmail) == 0 || userEmail == "total" {
 				continue
 			}
-			u, _ := user_model.GetUserByEmail(ctx, userEmail)
+			u, err := user_model.GetUserByEmail(ctx, userEmail)
+			if err != nil && !user_model.IsErrUserNotExist(err) {
+				log.Error("GetUserByEmail[repo=%q revision=%q]: %v", repo.FullName(), revision, err)
+			}
 			if u != nil {
 				// update userEmail with user's primary email address so
 				// that different mail addresses will linked to same account
