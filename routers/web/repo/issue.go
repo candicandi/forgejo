@@ -1210,7 +1210,11 @@ func updateIssueProject(ctx *context.Context, issue *issues_model.Issue, project
 	if ctx.Written() {
 		return
 	}
-	if err := issues_model.IssueAssignOrRemoveProject(ctx, issue, ctx.Doer, projectID, 0); err != nil {
+	projectIssue := &project_model.ProjectIssue{
+		ProjectID:       projectID,
+		ProjectColumnID: 0,
+	}
+	if err := issues_model.IssueAssignOrRemoveProject(ctx, issue, ctx.Doer, projectIssue); err != nil {
 		ctx.ServerError("IssueAssignOrRemoveProject", err)
 		return
 	}
@@ -1892,12 +1896,7 @@ func ViewIssue(ctx *context.Context) {
 			if err := pull.LoadBaseRepo(ctx); err != nil {
 				log.Error("LoadBaseRepo: %v", err)
 			}
-			perm, err := access_model.GetUserRepoPermission(ctx, pull.BaseRepo, ctx.Doer)
-			if err != nil {
-				ctx.ServerError("GetUserRepoPermission", err)
-				return
-			}
-			allowMerge, err = pull_service.IsUserAllowedToMerge(ctx, pull, perm, ctx.Doer)
+			allowMerge, err = pull_service.IsUserAllowedToMerge(ctx, pull, ctx.Repo.Permission, ctx.Doer)
 			if err != nil {
 				ctx.ServerError("IsUserAllowedToMerge", err)
 				return

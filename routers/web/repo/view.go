@@ -50,6 +50,7 @@ import (
 	"forgejo.org/modules/svg"
 	"forgejo.org/modules/translation"
 	"forgejo.org/modules/util"
+	"forgejo.org/modules/util/donotpanic"
 	"forgejo.org/routers/web/feed"
 	"forgejo.org/services/context"
 	funding_service "forgejo.org/services/funding"
@@ -715,13 +716,13 @@ func markupRender(ctx *context.Context, renderCtx *markup.RenderContext, input i
 	markupRd, markupWr := io.Pipe()
 	defer markupWr.Close()
 	done := make(chan struct{})
-	go func() {
+	go donotpanic.SafeFunc(func() {
 		sb := &strings.Builder{}
 		// We allow NBSP here this is rendered
 		escaped, _ = charset.EscapeControlReader(markupRd, sb, ctx.Locale, charset.FileviewContext, charset.RuneNBSP)
 		output = template.HTML(sb.String())
 		close(done)
-	}()
+	})
 	err = markup.Render(renderCtx, input, markupWr)
 	_ = markupWr.CloseWithError(err)
 	<-done
@@ -1293,9 +1294,13 @@ func Forks(ctx *context.Context) {
 	pager := context.NewPagination(int(total), setting.MaxForksPerPage, page, 5)
 	ctx.Data["Page"] = pager
 
+	if err := repo_model.RepositoryList(forks).LoadAttributes(ctx); err != nil {
+		ctx.ServerError("LoadAttributes", err)
+		return
+	}
 	for _, fork := range forks {
-		if err = fork.LoadOwner(ctx); err != nil {
-			ctx.ServerError("LoadOwner", err)
+		if fork.Owner == nil {
+			ctx.ServerError("LoadAttributes", user_model.ErrUserNotExist{UID: fork.OwnerID})
 			return
 		}
 	}
