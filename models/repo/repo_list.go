@@ -744,8 +744,15 @@ func GetUserRepositories(ctx context.Context, opts *SearchRepoOptions) (Reposito
 	}
 
 	sess = sess.Where(cond).OrderBy(opts.OrderBy.String())
-	repos := make(RepositoryList, 0, opts.PageSize)
-	return repos, count, db.SetSessionPagination(sess, opts).Find(&repos)
+	if !opts.IsListAll() {
+		sess = db.SetSessionPagination(sess, opts)
+	}
+	initialCap := opts.PageSize
+	if opts.IsListAll() {
+		initialCap = int(count)
+	}
+	repos := make(RepositoryList, 0, max(initialCap, 0))
+	return repos, count, sess.Find(&repos)
 }
 
 func makeTypeUnitConds(types []unit.Type) builder.Cond {

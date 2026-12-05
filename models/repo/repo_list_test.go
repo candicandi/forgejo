@@ -14,7 +14,9 @@ import (
 	"forgejo.org/models/unittest"
 	"forgejo.org/models/user"
 	"forgejo.org/modules/optional"
+	"forgejo.org/modules/setting"
 	"forgejo.org/modules/structs"
+	"forgejo.org/modules/test"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -465,4 +467,43 @@ func TestSearchRepositoryIDsByCondition(t *testing.T) {
 		slices.Sort(repoIDs)
 		assert.Equal(t, testCase.repoIDs, repoIDs)
 	}
+}
+
+func TestGetUserRepositories(t *testing.T) {
+	require.NoError(t, unittest.PrepareTestDatabase())
+
+	owner := unittest.AssertExistsAndLoadBean(t, &user.User{ID: 2})
+
+	defer test.MockVariableValue(&setting.API.DefaultPagingNum, 2)()
+	defer test.MockVariableValue(&setting.API.MaxResponseItems, 3)()
+
+	t.Run("DefaultPagination", func(t *testing.T) {
+		repos, count, err := repo_model.GetUserRepositories(db.DefaultContext, &repo_model.SearchRepoOptions{
+			Actor:   owner,
+			Private: true,
+		})
+		require.NoError(t, err)
+		assert.Greater(t, count, int64(setting.API.MaxResponseItems))
+		assert.Len(t, repos, setting.API.DefaultPagingNum)
+	})
+
+	t.Run("ListAll", func(t *testing.T) {
+		repos, count, err := repo_model.GetUserRepositories(db.DefaultContext, &repo_model.SearchRepoOptions{
+			ListOptions: db.ListOptionsAll,
+			Actor:       owner,
+			Private:     true,
+			OrderBy:     db.SearchOrderByAlphabetically,
+		})
+		require.NoError(t, err)
+		assert.Greater(t, count, int64(setting.API.MaxResponseItems))
+		assert.Len(t, repos, int(count))
+		for i := 1; i < len(repos); i++ {
+			assert.LessOrEqual(t, repos[i-1].LowerName, repos[i].LowerName)
+		}
+	})
+
+	t.Run("MissingActor", func(t *testing.T) {
+		_, _, err := repo_model.GetUserRepositories(db.DefaultContext, &repo_model.SearchRepoOptions{})
+		require.Error(t, err)
+	})
 }

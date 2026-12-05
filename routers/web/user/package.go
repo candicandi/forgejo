@@ -408,15 +408,20 @@ func PackageSettings(ctx *context.Context) {
 	ctx.Data["IsPackagesPage"] = true
 	ctx.Data["PackageDescriptor"] = pd
 
-	repos, _, _ := repo_model.GetUserRepositories(ctx, &repo_model.SearchRepoOptions{
-		Actor:   pd.Owner,
-		Private: true,
-		OrderBy: db.SearchOrderByAlphabetically,
+	repos, _, err := repo_model.GetUserRepositories(ctx, &repo_model.SearchRepoOptions{
+		ListOptions: db.ListOptionsAll,
+		Actor:       pd.Owner,
+		Private:     true,
+		OrderBy:     db.SearchOrderByAlphabetically,
 	})
+	if err != nil {
+		ctx.ServerError("GetUserRepositories", err)
+		return
+	}
 	ctx.Data["Repos"] = repos
 	ctx.Data["CanWritePackages"] = ctx.Package.AccessMode >= perm.AccessModeWrite || ctx.IsUserSiteAdmin()
 
-	err := shared_user.LoadHeaderCount(ctx)
+	err = shared_user.LoadHeaderCount(ctx)
 	if err != nil {
 		ctx.ServerError("LoadHeaderCount", err)
 		return
