@@ -1024,13 +1024,24 @@ EVENTSOURCE_SOURCES := web_src/js/features/eventsource.sharedworker.js
 
 COLOR_SOURCES := web_src/js/utils/color.ts
 DOM_SOURCES := web_src/js/utils/dom.ts
+QUICK_SUBMIT_SOURCES := web_src/js/features/comp/QuickSubmit.js
 STORES_SOURCES := web_src/js/modules/stores.js
 TAB_SOURCES := web_src/js/modules/tab.ts
 URL_SOURCES := web_src/js/utils/url.ts
 UTILS_SOURCES := web_src/js/utils.ts
 
+EMOJI_SOURCES := web_src/js/features/emoji.ts \
+                 assets/emoji.json
+
+TRIBUTE_SOURCES := web_src/js/features/tribute.js \
+                   $(EMOJI_SOURCES)
+
 FETCH_SOURCES := web_src/js/modules/fetch.ts \
                  $(UTILS_SOURCES)
+
+PASTE_SOURCES := $(FETCH_SOURCES) \
+                 $(DOM_SOURCES) \
+                 $(URL_SOURCES)
 
 TIME_SOURCES := web_src/js/utils/time.js \
                 $(UTILS_SOURCES)
@@ -1125,6 +1136,12 @@ DIFF_TREE_SOURCES := web_src/js/features/repo-diff-filetree.js \
 DROPZONE_SOURCES := web_src/js/features/dropzone.js \
                     $(shell find node_modules/dropzone -type f)
 
+EASYMDE_SOURCES := web_src/js/features/comp/ComboMarkdownEditor.js \
+                   $(TRIBUTE_SOURCES) \
+                   $(DOM_SOURCES) \
+                   $(PASTE_SOURCES) \
+                   $(QUICK_SUBMIT_SOURCES)
+
 LJS := @./librejs-pack.sh
 FJS := public/assets/archive
 FJS_SOURCES := $(WEBPACK_JS) \
@@ -1148,7 +1165,8 @@ FJS_SOURCES := $(WEBPACK_JS) \
                $(COLORPICKER_SOURCES) \
                $(DIFF_SELECTOR_SOURCES) \
                $(DIFF_TREE_SOURCES) \
-               $(DROPZONE_SOURCES)
+               $(DROPZONE_SOURCES) \
+               $(EASYMDE_SOURCES)
 
 weblabels: $(FJS_SOURCES)
 	@mkdir -p $(FJS)
@@ -1174,6 +1192,7 @@ weblabels: $(FJS_SOURCES)
 	$(LJS) $(FJS)/diff-commit-selector.tar.gz $(DIFF_SELECTOR_SOURCES)
 	$(LJS) $(FJS)/diff-file-tree.tar.gz $(DIFF_TREE_SOURCES)
 	$(LJS) $(FJS)/dropzone.tar.gz $(DROPZONE_SOURCES)
+	$(LJS) $(FJS)/easymde.tar.gz $(EASYMDE_SOURCES)
 
 .PHONY: webpack
 webpack: $(WEBPACK_DEST)
