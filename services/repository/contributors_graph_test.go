@@ -145,8 +145,13 @@ func TestGetExtendedCommitStats(t *testing.T) {
 	stats, err := getExtendedCommitStats(gitRepo, "HEAD")
 	require.NoError(t, err)
 	require.Len(t, stats, 4)
-	assert.NotEmpty(t, stats[0].CoAuthors)
-	assert.Len(t, stats[1].CoAuthors, 1)
+	jane := &git.Signature{Name: "Jane Doe", Email: "jane@example.com"}
+	// git.ParseCoAuthors reads at most 100 co-authors of a commit
+	require.Len(t, stats[0].CoAuthors, 100)
+	for _, coAuthor := range stats[0].CoAuthors {
+		assert.Equal(t, jane, coAuthor)
+	}
+	assert.Equal(t, []*git.Signature{jane}, stats[1].CoAuthors)
 	assert.Zero(t, stats[1].Stats.Total)
 	assert.Empty(t, stats[2].CoAuthors)
 	assert.Positive(t, stats[2].Stats.Total)
