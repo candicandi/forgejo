@@ -614,7 +614,7 @@ func TestUpdateProject(t *testing.T) {
 			err := UpdateProject(t.Context(), project, updated)
 			require.Error(t, err, "title %q", title)
 			assert.True(t, validation.IsErrNotValid(err))
-			assert.ErrorContains(t, err, "Title")
+			require.ErrorContains(t, err, "Title")
 		}
 
 		project = unittest.AssertExistsAndLoadBean(t, project)
