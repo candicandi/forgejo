@@ -125,6 +125,14 @@ func prepareGitPath(gitRepo *git.Repository, branch string, wikiPath WebPath) (b
 	return foundEscaped, gitPath, nil
 }
 
+// Normalize a file content submitted by HTTP request.
+func normalizeLineEndings(content string) string {
+	// HTTP requests use CRLF line endings, LF instead
+	content = strings.ReplaceAll(content, "\r\n", "\n")
+
+	return content
+}
+
 // updateWikiPage adds a new page or edits an existing page in repository wiki.
 func updateWikiPage(ctx context.Context, doer *user_model.User, repo *repo_model.Repository, oldWikiName, newWikiName WebPath, content, message string, isNew bool) (err error) {
 	err = repo.MustNotBeArchived()
@@ -214,6 +222,7 @@ func updateWikiPage(ctx context.Context, doer *user_model.User, repo *repo_model
 
 	// FIXME: The wiki doesn't have lfs support at present - if this changes need to check attributes here
 
+	content = normalizeLineEndings(content)
 	objectHash, err := gitRepo.HashObject(strings.NewReader(content))
 	if err != nil {
 		log.Error("HashObject failed: %v", err)
