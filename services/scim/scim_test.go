@@ -8,6 +8,7 @@ import (
 
 	"forgejo.org/models/auth"
 	"forgejo.org/models/db"
+	scim_model "forgejo.org/models/scim"
 	"forgejo.org/models/unittest"
 	"forgejo.org/models/user"
 
@@ -34,6 +35,12 @@ func TestCreateSCIMClient(t *testing.T) {
 	assert.Equal(t, opts.Name, client.Name)
 	assert.Equal(t, opts.IsActive, client.IsActive)
 
+	err = CreateSCIMClient(db.DefaultContext, client, &auth.AccessToken{})
+	require.NoError(t, err)
+	dbClient := unittest.AssertExistsAndLoadBean(t, &scim_model.ClientServiceConsumer{ID: client.ID})
+	assert.Equal(t, opts.Name, dbClient.Name)
+	assert.Equal(t, opts.IsActive, dbClient.IsActive)
+
 	// New Client with generate token
 	opts = ClientOpts{
 		Name:     "OtherClient",
@@ -44,12 +51,31 @@ func TestCreateSCIMClient(t *testing.T) {
 	require.NoError(t, err)
 	err = CreateSCIMClient(db.DefaultContext, client, &auth.AccessToken{})
 	require.NoError(t, err)
+	dbClient = unittest.AssertExistsAndLoadBean(t, &scim_model.ClientServiceConsumer{ID: client.ID})
+	assert.Equal(t, opts.Name, dbClient.Name)
+	assert.Equal(t, opts.IsActive, dbClient.IsActive)
 
 	tokenUser := unittest.AssertExistsAndLoadBean(t, &user.User{Name: client.TokenUserName})
 	assert.Contains(t, tokenUser.Name, client.Name)
+	assert.NotEmpty(t, client.TokenID)
+	assert.NotEmpty(t, client.TokenLastEight)
+	assert.NotEmpty(t, client.TokenUserID)
 
 	token := unittest.AssertExistsAndLoadBean(t, &auth.AccessToken{TokenLastEight: client.TokenLastEight, UID: tokenUser.ID})
 	hasScopes, err := token.Scope.HasScope(auth.AccessTokenScopeWriteUser, auth.AccessTokenScopeWriteOrganization)
 	require.NoError(t, err)
 	assert.True(t, hasScopes)
+
+	// Update
+	client.Name = "TokenUpdate"
+	token = &auth.AccessToken{}
+	err = UpdateSCIMClient(t.Context(), client, token)
+	require.NoError(t, err)
+	// dbClient still has pre-Update values
+	assert.Equal(t, client.Name, "TokenUpdate")
+	assert.Equal(t, client.IsActive, dbClient.IsActive)
+	assert.Equal(t, client.TokenID, dbClient.TokenID)
+	assert.Equal(t, client.TokenUserName, dbClient.TokenUserName)
+	assert.NotEqual(t, client.TokenLastEight, dbClient.TokenLastEight)
+	assert.NotEmpty(t, token.Token)
 }
