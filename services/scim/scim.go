@@ -19,6 +19,7 @@ type ClientOpts struct {
 
 // NewSCIMClient returns a valid client for insertion into the DB
 func NewSCIMClient(opts *ClientOpts) (*scim_model.ClientServiceConsumer, error) {
+	// TODO Validate name to not be empty
 	name, err := user.NormalizeUserName(opts.Name)
 	if err != nil {
 		return nil, err
