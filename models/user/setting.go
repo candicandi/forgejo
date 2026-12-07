@@ -149,10 +149,14 @@ func DeleteUserSetting(ctx context.Context, userID int64, key string) error {
 		return err
 	}
 
-	cache.Remove(genSettingCacheKey(userID, key))
-	_, err := db.GetEngine(ctx).Delete(&Setting{UserID: userID, SettingKey: key})
+	if _, err := db.GetEngine(ctx).Delete(&Setting{UserID: userID, SettingKey: key}); err != nil {
+		return err
+	}
 
-	return err
+	db.AfterTx(ctx, func() {
+		cache.Remove(genSettingCacheKey(userID, key))
+	})
+	return nil
 }
 
 // SetUserSetting updates a users' setting for a specific key
