@@ -17,6 +17,7 @@ import (
 	"forgejo.org/modules/web"
 	"forgejo.org/routers/api/packages/alpine"
 	"forgejo.org/routers/api/packages/alt"
+	"forgejo.org/routers/api/packages/altstore"
 	"forgejo.org/routers/api/packages/arch"
 	"forgejo.org/routers/api/packages/cargo"
 	"forgejo.org/routers/api/packages/chef"
@@ -223,6 +224,13 @@ func CommonRoutes() *web.Route {
 					})
 				})
 			})
+		}, reqPackageAccess(perm.AccessModeRead))
+		r.Group("/altstore", func() {
+			r.Get("/source.json", altstore.GetSource)
+			r.Put("/source.json", reqPackageAccess(perm.AccessModeWrite), altstore.UpdateSourceMetadata)
+			r.Delete("/source.json", reqPackageAccess(perm.AccessModeWrite), altstore.DeleteSourceMetadata)
+			r.Put("/upload", reqPackageAccess(perm.AccessModeWrite), enforcePackagesQuota(), altstore.UploadPackageFile)
+			r.Get("/{name}/{version}/{filename}", altstore.DownloadPackageFile)
 		}, reqPackageAccess(perm.AccessModeRead))
 		r.Group("/arch", func() {
 			r.Methods("HEAD,GET", "/repository.key", arch.GetRepositoryKey)

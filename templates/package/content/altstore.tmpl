@@ -1,0 +1,19 @@
+{{if eq .PackageDescriptor.Package.Type "altstore"}}
+	<h4 class="ui top attached header">{{ctx.Locale.Tr "packages.installation"}}</h4>
+	<div class="ui attached segment">
+		<div class="ui form">
+			<div class="field">
+				<label>{{svg "octicon-link" 16 "tw-mr-2"}}{{ctx.Locale.Tr "packages.altstore.registry"}}</label>
+				<div class="markup"><pre class="code-block"><code><origin-url data-url="{{AppSubUrl}}/api/packages/{{.PackageDescriptor.Owner.Name}}/altstore/source.json"></origin-url></code></pre></div>
+			</div>
+			<div class="field">
+				<label>{{ctx.Locale.Tr "packages.registry.documentation" "AltStore Classic" (AppDocsURL "user/packages/altstore/")}}</label>
+			</div>
+		</div>
+	</div>
+
+	<h4 class="ui top attached header">{{ctx.Locale.Tr "packages.about"}}</h4>
+	<div class="ui attached segment">
+		<span class="tw-whitespace-pre-line">{{.PackageDescriptor.Metadata.LocalizedDescription}}</span>
+	</div>
+{{end}}

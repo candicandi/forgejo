@@ -1,0 +1,6 @@
+{{if eq .PackageDescriptor.Package.Type "altstore"}}
+	{{if .PackageDescriptor.Metadata.DeveloperName}}<div class="item" title="{{ctx.Locale.Tr "packages.details.author"}}">{{svg "octicon-person" 16 "tw-mr-2"}}{{.PackageDescriptor.Metadata.DeveloperName}}</div>{{end}}
+	{{if .PackageDescriptor.Metadata.MinOSVersion}}<div class="item" title="{{ctx.Locale.Tr "packages.requirements"}}">{{svg "octicon-device-mobile" 16 "tw-mr-2"}}iOS {{.PackageDescriptor.Metadata.MinOSVersion}}+</div>{{end}}
+	{{if .PackageDescriptor.Metadata.BuildVersion}}<div class="item" title="{{ctx.Locale.Tr "packages.altstore.details.build"}}">{{svg "octicon-versions" 16 "tw-mr-2"}}{{.PackageDescriptor.Metadata.BuildVersion}}</div>{{end}}
+	{{if .PackageDescriptor.Metadata.Category}}<div class="item" title="{{ctx.Locale.Tr "packages.altstore.details.category"}}">{{svg "octicon-tag" 16 "tw-mr-2"}}{{.PackageDescriptor.Metadata.Category}}</div>{{end}}
+{{end}}
