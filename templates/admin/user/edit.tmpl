@@ -68,20 +68,18 @@
 					<label for="email">{{ctx.Locale.Tr "email"}}</label>
 					<input id="email" name="email" type="email" value="{{.User.Email}}" autofocus required>
 				</div>
-				<div class="inline field">
-					<div class="ui checkbox">
-						<label>{{ctx.Locale.Tr "settings.keep_email_private"}}</label>
+				<fieldset>
+					<label>
 						<input name="hide_email" type="checkbox" {{if .User.KeepEmailPrivate}}checked{{end}}>
-					</div>
-					<span class="help">{{ctx.Locale.Tr "settings.keep_email_private_popup" .User.GetPlaceholderEmail}}</span>
-				</div>
-				<div class="inline field">
-					<div class="ui checkbox">
-						<label>{{ctx.Locale.Tr "settings.is_bot"}}</label>
+						{{ctx.Locale.Tr "settings.keep_email_private"}}
+						<span class="help">{{ctx.Locale.Tr "settings.keep_email_private_popup" .User.GetPlaceholderEmail}}</span>
+					</label>
+					<label>
 						<input name="bot" type="checkbox" {{if .User.IsBot}}checked{{end}}>
-					</div>
-					<span class="help tw-block">{{ctx.Locale.Tr "settings.is_bot.description"}}</span>
-				</div>
+						{{ctx.Locale.Tr "settings.is_bot"}}
+						<span class="help">{{ctx.Locale.Tr "settings.is_bot.description"}}</span>
+					</label>
+				</fieldset>
 				<div class="local field {{if .Err_Password}}error{{end}} {{if not (or (.User.IsLocal) (.User.IsOAuth2))}}tw-hidden{{end}}">
 					<label for="password">{{ctx.Locale.Tr "password"}}</label>
 					<input id="password" name="password" type="password" autocomplete="new-password">
@@ -153,66 +151,54 @@
 
 				<div class="divider"></div>
 
-				<div class="inline field">
-					<div class="ui checkbox">
-						<label>{{ctx.Locale.Tr "admin.users.is_activated"}}</label>
+				<fieldset>
+					<label>
 						<input name="active" type="checkbox" {{if .User.IsActive}}checked{{end}}>
-					</div>
-					<span class="help tw-block">{{ctx.Locale.Tr "admin.users.activated.description"}}</span>
-				</div>
-				<div class="inline field">
-					<div class="ui checkbox">
-						<label>{{ctx.Locale.Tr "admin.users.prohibit_login"}}</label>
+						{{ctx.Locale.Tr "admin.users.is_activated"}}
+						<span class="help">{{ctx.Locale.Tr "admin.users.activated.description"}}</span>
+					</label>
+					<label>
 						<input name="prohibit_login" type="checkbox" {{if .User.ProhibitLogin}}checked{{end}} {{if (eq .User.ID .SignedUserID)}}disabled{{end}}>
-					</div>
-					<span class="help tw-block">{{ctx.Locale.Tr "admin.users.block.description"}}</span>
-				</div>
-				<div class="inline field">
-					<div class="ui checkbox">
-						<label>{{ctx.Locale.Tr "admin.users.is_admin"}}</label>
+						{{ctx.Locale.Tr "admin.users.prohibit_login"}}
+						<span class="help">{{ctx.Locale.Tr "admin.users.block.description"}}</span>
+					</label>
+					<label>
 						<input name="admin" type="checkbox" {{if .User.IsAdmin}}checked{{end}}>
-					</div>
-					<span class="help tw-block">{{ctx.Locale.Tr "admin.users.admin.description"}}</span>
-				</div>
-				<div class="inline field">
-					<div class="ui checkbox">
-						<label>{{ctx.Locale.Tr "admin.users.is_restricted"}}</label>
+						{{ctx.Locale.Tr "admin.users.is_admin"}}
+						<span class="help">{{ctx.Locale.Tr "admin.users.admin.description"}}</span>
+					</label>
+					<label>
 						<input name="restricted" type="checkbox" {{if .User.IsRestricted}}checked{{end}}>
-					</div>
-					<span class="help tw-block">{{ctx.Locale.Tr "admin.users.restricted.description"}}</span>
-				</div>
-				<div class="inline field {{if DisableGitHooks}}tw-hidden{{end}}">
-					<div class="ui checkbox">
-						<label>{{ctx.Locale.Tr "admin.users.allow_git_hook"}}</label>
+						{{ctx.Locale.Tr "admin.users.is_restricted"}}
+						<span class="help">{{ctx.Locale.Tr "admin.users.restricted.description"}}</span>
+					</label>
+					<label {{if DisableGitHooks}}class="tw-hidden"{{end}}>
 						<input name="allow_git_hook" type="checkbox" {{if .User.CanEditGitHook}}checked{{end}} {{if DisableGitHooks}}disabled{{end}}>
-					</div>
-					<span class="help tw-block">{{ctx.Locale.Tr "admin.users.allow_git_hook_tooltip"}}</span>
-				</div>
-				<div class="inline field {{if or (DisableImportLocal) (.DisableMigrations)}}tw-hidden{{end}}">
-					<div class="ui checkbox">
-						<label>{{ctx.Locale.Tr "admin.users.allow_import_local"}}</label>
+						{{ctx.Locale.Tr "admin.users.allow_git_hook"}}
+						<span class="help">{{ctx.Locale.Tr "admin.users.allow_git_hook_tooltip"}}</span>
+					</label>
+					<label {{if or (DisableImportLocal) (.DisableMigrations)}}class="tw-hidden"{{end}}>
 						<input name="allow_import_local" type="checkbox" {{if .User.CanImportLocal}}checked{{end}} {{if DisableImportLocal}}disabled{{end}}>
-					</div>
-					<span class="help tw-block">{{ctx.Locale.Tr "admin.users.local_import.description"}}</span>
-				</div>
-				{{if not .DisableRegularOrgCreation}}
-				<div class="inline field">
-					<div class="ui checkbox">
-						<label>{{ctx.Locale.Tr "admin.users.allow_create_organization"}}</label>
-						<input name="allow_create_organization" type="checkbox" {{if .User.CanCreateOrganization}}checked{{end}}>
-					</div>
-					<span class="help tw-block">{{ctx.Locale.Tr "admin.users.organization_creation.description"}}</span>
-				</div>
-				{{end}}
+						{{ctx.Locale.Tr "admin.users.allow_import_local"}}
+						<span class="help">{{ctx.Locale.Tr "admin.users.local_import.description"}}</span>
+					</label>
+					{{if not .DisableRegularOrgCreation}}
+						<label>
+							<input name="allow_create_organization" type="checkbox" {{if .User.CanCreateOrganization}}checked{{end}}>
+							{{ctx.Locale.Tr "admin.users.allow_create_organization"}}
+							<span class="help">{{ctx.Locale.Tr "admin.users.organization_creation.description"}}</span>
+						</label>
+					{{end}}
+				</fieldset>
 
 				{{if .TwoFactorEnabled}}
 				<div class="divider"></div>
-				<div class="inline field">
-					<div class="ui checkbox">
-						<label><strong>{{ctx.Locale.Tr "admin.users.reset_2fa"}}</strong></label>
+				<fieldset>
+					<label>
 						<input name="reset_2fa" type="checkbox">
-					</div>
-				</div>
+						{{ctx.Locale.Tr "admin.users.reset_2fa"}}
+					</label>
+				</fieldset>
 				{{end}}
 
 				<div class="divider"></div>
