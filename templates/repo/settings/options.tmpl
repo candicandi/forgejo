@@ -301,12 +301,14 @@
 														<input id="push_mirror_password" name="push_mirror_password" type="password" value="{{.push_mirror_password}}" autocomplete="off">
 													</div>
 													{{if .CanUseSSHMirroring}}
-													<div class="inline field {{if .Err_PushMirrorUseSSH}}error{{end}}">
-														<div class="ui checkbox df ac">
-															<input id="push_mirror_use_ssh" name="push_mirror_use_ssh" type="checkbox" {{if .push_mirror_use_ssh}}checked{{end}}>
-															<label for="push_mirror_use_ssh" class="inline">{{ctx.Locale.Tr "repo.mirror_use_ssh.text"}}</label>
-															<span class="help tw-block">{{ctx.Locale.Tr "repo.mirror_use_ssh.helper"}}
-														</div>
+													<div class="field {{if .Err_PushMirrorUseSSH}}error{{end}}">
+														<fieldset>
+															<label>
+																<input id="push_mirror_use_ssh" name="push_mirror_use_ssh" type="checkbox" {{if .push_mirror_use_ssh}}checked{{end}}>
+																{{ctx.Locale.Tr "repo.mirror_use_ssh.text"}}
+																<span class="help">{{ctx.Locale.Tr "repo.mirror_use_ssh.helper"}}</span>
+															</label>
+														</fieldset>
 													</div>
 													{{end}}
 												</div>
@@ -340,37 +342,29 @@
 		<div class="ui attached segment">
 			<form class="ui form" method="post">
 				<input type="hidden" name="action" value="signing">
-				<div class="field">
-					<label>{{ctx.Locale.Tr "repo.settings.trust_model"}}</label><br>
-					<div class="field">
-						<div class="ui radio checkbox">
-							<input type="radio" id="trust_model_default" name="trust_model" {{if eq .Repository.TrustModel.String "default"}}checked="checked"{{end}} value="default">
-							<label for="trust_model_default">{{ctx.Locale.Tr "repo.settings.trust_model.default"}}</label>
-							<p class="help">{{ctx.Locale.Tr "repo.settings.trust_model.default.desc"}}</p>
-						</div>
-					</div>
-					<div class="field">
-						<div class="ui radio checkbox">
-							<input type="radio" id="trust_model_collaborator" name="trust_model" {{if eq .Repository.TrustModel.String "collaborator"}}checked="checked"{{end}} value="collaborator">
-							<label for="trust_model_collaborator">{{ctx.Locale.Tr "repo.settings.trust_model.collaborator.long"}}</label>
-							<p class="help">{{ctx.Locale.Tr "repo.settings.trust_model.collaborator.desc"}}</p>
-						</div>
-					</div>
-					<div class="field">
-						<div class="ui radio checkbox">
-							<input type="radio" name="trust_model" id="trust_model_committer" {{if eq .Repository.TrustModel.String "committer"}}checked="checked"{{end}} value="committer">
-							<label for="trust_model_committer">{{ctx.Locale.Tr "repo.settings.trust_model.committer.long"}}</label>
-							<p class="help">{{ctx.Locale.Tr "repo.settings.trust_model.committer.desc"}}</p>
-						</div>
-					</div>
-					<div class="field">
-						<div class="ui radio checkbox">
-							<input type="radio" name="trust_model" id="trust_model_collaboratorcommitter" {{if eq .Repository.TrustModel.String "collaboratorcommitter"}}checked="checked"{{end}} value="collaboratorcommitter">
-							<label for="trust_model_collaboratorcommitter">{{ctx.Locale.Tr "repo.settings.trust_model.collaboratorcommitter.long"}}</label>
-							<p class="help">{{ctx.Locale.Tr "repo.settings.trust_model.collaboratorcommitter.desc"}}</p>
-						</div>
-					</div>
-				</div>
+				<fieldset>
+					<legend>{{ctx.Locale.Tr "repo.settings.trust_model"}}</legend>
+					<label>
+						<input type="radio" name="trust_model" value="default" {{if eq .Repository.TrustModel.String "default"}}checked{{end}}>
+						{{ctx.Locale.Tr "repo.settings.trust_model.default"}}
+						<span class="help">{{ctx.Locale.Tr "repo.settings.trust_model.default.desc"}}</span>
+					</label>
+					<label>
+						<input type="radio" name="trust_model" value="collaborator" {{if eq .Repository.TrustModel.String "collaborator"}}checked{{end}}>
+						{{ctx.Locale.Tr "repo.settings.trust_model.collaborator.long"}}
+						<span class="help">{{ctx.Locale.Tr "repo.settings.trust_model.collaborator.desc"}}</span>
+					</label>
+					<label>
+						<input type="radio" name="trust_model" value="committer" {{if eq .Repository.TrustModel.String "committer"}}checked{{end}}>
+						{{ctx.Locale.Tr "repo.settings.trust_model.committer.long"}}
+						<span class="help">{{ctx.Locale.Tr "repo.settings.trust_model.committer.desc"}}</span>
+					</label>
+					<label>
+						<input type="radio" name="trust_model" value="collaboratorcommitter" {{if eq .Repository.TrustModel.String "collaboratorcommitter"}}checked{{end}}>
+						{{ctx.Locale.Tr "repo.settings.trust_model.collaboratorcommitter.long"}}
+						<span class="help">{{ctx.Locale.Tr "repo.settings.trust_model.collaboratorcommitter.desc"}}</span>
+					</label>
+				</fieldset>
 
 				<div class="divider"></div>
 				<div class="field">
