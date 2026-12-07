@@ -20,12 +20,12 @@
 		<label for="port">{{ctx.Locale.Tr "admin.auths.port"}}</label>
 		<input id="port" name="port" value="{{.port}}"  placeholder="636">
 	</div>
-	<div class="has-tls inline field {{if not .HasTLS}}tw-hidden{{end}}">
-		<div class="ui checkbox">
-			<label><strong>{{ctx.Locale.Tr "admin.auths.skip_tls_verify"}}</strong></label>
+	<fieldset class="has-tls {{if not .HasTLS}}tw-hidden{{end}}">
+		<label>
 			<input name="skip_verify" type="checkbox" {{if .skip_verify}}checked{{end}}>
-		</div>
-	</div>
+			{{ctx.Locale.Tr "admin.auths.skip_tls_verify"}}
+		</label>
+	</fieldset>
 	<div class="ldap field {{if not (eq .type 2)}}tw-hidden{{end}}">
 		<label for="bind_dn">{{ctx.Locale.Tr "admin.auths.bind_dn"}}</label>
 		<input id="bind_dn" name="bind_dn" value="{{.bind_dn}}" placeholder="cn=Search,dc=mydomain,dc=com">
@@ -85,12 +85,12 @@
 	</div>
 
 	<!-- ldap group begin -->
-	<div class="inline field">
-		<div class="ui checkbox">
-			<label><strong>{{ctx.Locale.Tr "admin.auths.enable_ldap_groups"}}</strong></label>
+	<fieldset>
+		<label>
 			<input type="checkbox" name="groups_enabled" class="js-ldap-group-toggle" {{if .groups_enabled}}checked{{end}}>
-		</div>
-	</div>
+			{{ctx.Locale.Tr "admin.auths.enable_ldap_groups"}}
+		</label>
+	</fieldset>
 	<div id="ldap-group-options" class="ui segment secondary">
 		<div class="field">
 			<label>{{ctx.Locale.Tr "admin.auths.group_search_base"}}</label>
@@ -112,34 +112,34 @@
 			<label>{{ctx.Locale.Tr "admin.auths.map_group_to_team"}}</label>
 			<textarea name="group_team_map" rows="5" placeholder='{"cn=my-group,cn=groups,dc=example,dc=org": {"MyForgejoOrganization": ["MyForgejoTeam1", "MyForgejoTeam2"]}}'>{{.group_team_map}}</textarea>
 		</div>
-		<div class="ui checkbox">
-			<label>{{ctx.Locale.Tr "admin.auths.map_group_to_team_removal"}}</label>
-			<input name="group_team_map_removal" type="checkbox" {{if .group_team_map_removal}}checked{{end}}>
-		</div>
+		<fieldset>
+			<label>
+				<input name="group_team_map_removal" type="checkbox" {{if .group_team_map_removal}}checked{{end}}>
+				{{ctx.Locale.Tr "admin.auths.map_group_to_team_removal"}}
+			</label>
+		</fieldset>
 	</div>
 	<!-- ldap group end -->
 
-	<div class="ldap inline field {{if not (eq .type 2)}}tw-hidden{{end}}">
-		<div class="ui checkbox">
-			<label for="use_paged_search"><strong>{{ctx.Locale.Tr "admin.auths.use_paged_search"}}</strong></label>
+	<fieldset class="ldap {{if not (eq .type 2)}}tw-hidden{{end}}">
+		<label>
 			<input id="use_paged_search" name="use_paged_search" class="use-paged-search" type="checkbox" {{if .use_paged_search}}checked{{end}}>
-		</div>
-	</div>
+			{{ctx.Locale.Tr "admin.auths.use_paged_search"}}
+		</label>
+	</fieldset>
 	<div class="ldap field search-page-size required {{if or (not (eq .type 2)) (not .use_paged_search)}}tw-hidden{{end}}">
 		<label for="search_page_size">{{ctx.Locale.Tr "admin.auths.search_page_size"}}</label>
 		<input id="search_page_size" name="search_page_size" value="{{.search_page_size}}">
 	</div>
-	<div class="optional field">
-		<div class="ui checkbox">
-			<label for="skip_local_two_fa"><strong>{{ctx.Locale.Tr "admin.auths.skip_local_two_fa"}}</strong></label>
+	<fieldset>
+		<label>
 			<input id="skip_local_two_fa" name="skip_local_two_fa" type="checkbox" {{if .skip_local_two_fa}}checked{{end}}>
-			<p class="help">{{ctx.Locale.Tr "admin.auths.skip_local_two_fa_helper"}}</p>
-		</div>
-	</div>
-	<div class="inline field">
-		<div class="ui checkbox">
-			<label for="allow_deactivate_all"><strong>{{ctx.Locale.Tr "admin.auths.allow_deactivate_all"}}</strong></label>
+			{{ctx.Locale.Tr "admin.auths.skip_local_two_fa"}}
+			<span class="help">{{ctx.Locale.Tr "admin.auths.skip_local_two_fa_helper"}}</span>
+		</label>
+		<label>
 			<input id="allow_deactivate_all" name="allow_deactivate_all" type="checkbox" {{if .allow_deactivate_all}}checked{{end}}>
-		</div>
-	</div>
+			{{ctx.Locale.Tr "admin.auths.allow_deactivate_all"}}
+		</label>
+	</fieldset>
 </div>

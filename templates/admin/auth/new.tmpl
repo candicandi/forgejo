@@ -38,35 +38,31 @@
 					<label for="pam_email_domain">{{ctx.Locale.Tr "admin.auths.pam_email_domain"}}</label>
 					<input id="pam_email_domain" name="pam_email_domain" value="{{.pam_email_domain}}">
 				</div>
-				<div class="pam optional field {{if not (eq .type 4)}}tw-hidden{{end}}">
-					<div class="ui checkbox">
-						<label for="skip_local_two_fa"><strong>{{ctx.Locale.Tr "admin.auths.skip_local_two_fa"}}</strong></label>
+				<fieldset class="pam {{if not (eq .type 4)}}tw-hidden{{end}}">
+					<label>
 						<input id="skip_local_two_fa" name="skip_local_two_fa" type="checkbox" {{if .skip_local_two_fa}}checked{{end}}>
-						<p class="help">{{ctx.Locale.Tr "admin.auths.skip_local_two_fa_helper"}}</p>
-					</div>
-				</div>
+						{{ctx.Locale.Tr "admin.auths.skip_local_two_fa"}}
+						<span class="help">{{ctx.Locale.Tr "admin.auths.skip_local_two_fa_helper"}}</span>
+					</label>
+				</fieldset>
 
 				<!-- OAuth2 -->
 				{{template "admin/auth/source/oauth" .}}
 
-				<div class="ldap field">
-					<div class="ui checkbox">
-						<label><strong>{{ctx.Locale.Tr "admin.auths.attributes_in_bind"}}</strong></label>
+				<fieldset>
+					<label class="ldap">
 						<input name="attributes_in_bind" type="checkbox" {{if .attributes_in_bind}}checked{{end}}>
-					</div>
-				</div>
-				<div class="ldap inline field {{if not (eq .type 2)}}tw-hidden{{end}}">
-					<div class="ui checkbox">
-						<label><strong>{{ctx.Locale.Tr "admin.auths.syncenabled"}}</strong></label>
+						{{ctx.Locale.Tr "admin.auths.attributes_in_bind"}}
+					</label>
+					<label class="ldap {{if not (eq .type 2)}}tw-hidden{{end}}">
 						<input name="is_sync_enabled" type="checkbox" {{if .is_sync_enabled}}checked{{end}}>
-					</div>
-				</div>
-				<div class="inline field">
-					<div class="ui checkbox">
-						<label><strong>{{ctx.Locale.Tr "admin.auths.activated"}}</strong></label>
+						{{ctx.Locale.Tr "admin.auths.syncenabled"}}
+					</label>
+					<label>
 						<input name="is_active" type="checkbox" {{if .is_active}}checked{{end}}>
-					</div>
-				</div>
+						{{ctx.Locale.Tr "admin.auths.activated"}}
+					</label>
+				</fieldset>
 
 				<div class="field">
 					<button class="ui primary button">{{ctx.Locale.Tr "admin.auths.new"}}</button>

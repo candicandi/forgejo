@@ -28,27 +28,25 @@
 		<label for="open_id_connect_auto_discovery_url">{{ctx.Locale.Tr "admin.auths.openIdConnectAutoDiscoveryURL"}}</label>
 		<input id="open_id_connect_auto_discovery_url" name="open_id_connect_auto_discovery_url" value="{{.open_id_connect_auto_discovery_url}}">
 	</div>
-	<div class="optional field">
-		<div class="ui checkbox">
-			<label for="skip_local_two_fa"><strong>{{ctx.Locale.Tr "admin.auths.skip_local_two_fa"}}</strong></label>
+	<fieldset>
+		<label>
 			<input id="skip_local_two_fa" name="skip_local_two_fa" type="checkbox" {{if .skip_local_two_fa}}checked{{end}}>
-			<p class="help">{{ctx.Locale.Tr "admin.auths.skip_local_two_fa_helper"}}</p>
-		</div>
-	</div>
-	<div class="optional field">
-		<div class="ui checkbox">
-			<label for="allow_username_change"><strong>{{ctx.Locale.Tr "admin.auths.allow_username_change"}}</strong></label>
+			{{ctx.Locale.Tr "admin.auths.skip_local_two_fa"}}
+			<span class="help">{{ctx.Locale.Tr "admin.auths.skip_local_two_fa_helper"}}</span>
+		</label>
+		<label>
 			<input id="allow_username_change" name="allow_username_change" type="checkbox" {{if .allow_username_change}}checked{{end}}>
-			<p class="help">{{ctx.Locale.Tr "admin.auths.allow_username_change.description"}}</p>
-		</div>
-	</div>
+			{{ctx.Locale.Tr "admin.auths.allow_username_change"}}
+			<span class="help">{{ctx.Locale.Tr "admin.auths.allow_username_change.description"}}</span>
+		</label>
+	</fieldset>
 
-	<div class="oauth2_use_custom_url inline field">
-		<div class="ui checkbox">
-			<label><strong>{{ctx.Locale.Tr "admin.auths.oauth2_use_custom_url"}}</strong></label>
+	<fieldset class="oauth2_use_custom_url">
+		<label>
 			<input id="oauth2_use_custom_url" name="oauth2_use_custom_url" type="checkbox">
-		</div>
-	</div>
+			{{ctx.Locale.Tr "admin.auths.oauth2_use_custom_url"}}
+		</label>
+	</fieldset>
 	<div class="oauth2_use_custom_url_field oauth2_auth_url required field">
 		<label for="oauth2_auth_url">{{ctx.Locale.Tr "admin.auths.oauth2_authURL"}}</label>
 		<input id="oauth2_auth_url" name="oauth2_auth_url" value="{{.oauth2_auth_url}}">
@@ -117,18 +115,22 @@
 		<label>{{ctx.Locale.Tr "admin.auths.oauth2_map_group_to_team"}}</label>
 		<textarea name="oauth2_group_team_map" rows="5" placeholder='{"Developer": {"MyForgejoOrganization": ["MyForgejoTeam1", "MyForgejoTeam2"]}}'>{{.oauth2_group_team_map}}</textarea>
 	</div>
-	<div class="ui checkbox">
-		<label>{{ctx.Locale.Tr "admin.auths.oauth2_map_group_to_team_removal"}}</label>
-		<input name="oauth2_group_team_map_removal" type="checkbox" {{if .oauth2_group_team_map_removal}}checked{{end}}>
-	</div>
+	<fieldset>
+		<label>
+			<input name="oauth2_group_team_map_removal" type="checkbox" {{if .oauth2_group_team_map_removal}}checked{{end}}>
+			{{ctx.Locale.Tr "admin.auths.oauth2_map_group_to_team_removal"}}
+		</label>
+	</fieldset>
 	<div class="field">
 		<label>{{ctx.Locale.Tr "admin.auths.oauth2_dyn_group_maps"}}</label>
 		<textarea name="oauth2_dyn_group_maps" rows="5" placeholder='["group-{org}-{team}", "other-{org}-{team}"]'>{{.oauth2_dyn_group_maps}}</textarea>
 	</div>
-	<div class="ui checkbox">
-		<label>{{ctx.Locale.Tr "admin.auths.oauth2_dyn_group_maps_removal"}}</label>
-		<input name="oauth2_dyn_group_maps_removal" type="checkbox" {{if .oauth2_dyn_group_maps_removal}}checked{{end}}>
-	</div>
+	<fieldset>
+		<label>
+			<input name="oauth2_dyn_group_maps_removal" type="checkbox" {{if .oauth2_dyn_group_maps_removal}}checked{{end}}>
+			{{ctx.Locale.Tr "admin.auths.oauth2_dyn_group_maps_removal"}}
+		</label>
+	</fieldset>
 	<div class="field">
 		<label for="oauth2_quota_group_claim_name">{{ctx.Locale.Tr "admin.auths.oauth2_quota_group_claim_name"}}</label>
 		<input id="oauth2_quota_group_claim_name" name="oauth2_quota_group_claim_name" value="{{.oauth2_quota_group_claim_name}}">
@@ -137,8 +139,10 @@
 		<label>{{ctx.Locale.Tr "admin.auths.oauth2_quota_group_map"}}</label>
 		<textarea name="oauth2_quota_group_map" rows="5" placeholder='{"Developer": ["MyQuotaGroup"]}'>{{.oauth2_quota_group_map}}</textarea>
 	</div>
-	<div class="ui checkbox">
-		<label>{{ctx.Locale.Tr "admin.auths.oauth2_quota_group_map_removal"}}</label>
-		<input name="oauth2_quota_group_map_removal" type="checkbox" {{if .oauth2_quota_group_map_removal}}checked{{end}}>
-	</div>
+	<fieldset>
+		<label>
+			<input name="oauth2_quota_group_map_removal" type="checkbox" {{if .oauth2_quota_group_map_removal}}checked{{end}}>
+			{{ctx.Locale.Tr "admin.auths.oauth2_quota_group_map_removal"}}
+		</label>
+	</fieldset>
 </div>
