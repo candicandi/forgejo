@@ -54,6 +54,7 @@ func CreateFromReader(r io.Reader, maxMemorySize int) (*FileBackedBuffer, error)
 
 	_, err = io.Copy(b, r)
 	if err != nil {
+		b.Close()
 		return nil, err
 	}
 

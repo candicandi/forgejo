@@ -5,9 +5,12 @@ package packages
 
 import (
 	"encoding/hex"
+	"errors"
 	"io"
+	"os"
 	"strings"
 	"testing"
+	"testing/iotest"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -46,4 +49,18 @@ func TestHashedBuffer(t *testing.T) {
 
 		require.NoError(t, buf.Close())
 	}
+}
+
+func TestCreateHashedBufferFromReaderRemovesTempFileOnError(t *testing.T) {
+	tmpDir := t.TempDir()
+	t.Setenv("TMPDIR", tmpDir)
+
+	readErr := errors.New("read failed")
+	buf, err := CreateHashedBufferFromReaderWithSize(io.MultiReader(strings.NewReader("testtest"), iotest.ErrReader(readErr)), 5)
+	require.ErrorIs(t, err, readErr)
+	assert.Nil(t, buf)
+
+	entries, err := os.ReadDir(tmpDir)
+	require.NoError(t, err)
+	assert.Empty(t, entries)
 }
