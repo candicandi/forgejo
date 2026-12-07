@@ -204,7 +204,7 @@ func NormalRoutes() *web.Route {
 	}
 
 	// TODO if setting.SCIM.Enabled ...
-	r.Any("/api/scim/*", scim_router.Handler())
+	r.Mount("/api/scim", scim_router.ClientRoutes())
 
 	return r
 }

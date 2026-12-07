@@ -11,10 +11,15 @@ import (
 	"sync"
 
 	"forgejo.org/models/auth"
+	auth_model "forgejo.org/models/auth"
 	"forgejo.org/modules/log"
 	"forgejo.org/modules/setting"
+	"forgejo.org/modules/web"
+	"forgejo.org/routers/api/shared"
+	apiv1_permissions "forgejo.org/routers/api/v1/permissions"
+	apiv1_permissions_testhelpers "forgejo.org/routers/api/v1/permissions/testhelpers"
 	oauth2source "forgejo.org/services/auth/source/oauth2"
-
+	api_context "forgejo.org/services/context"
 	"github.com/elimity-com/scim"
 	"github.com/elimity-com/scim/optional"
 	"github.com/elimity-com/scim/schema"
@@ -201,4 +206,43 @@ func newScimServer(sourceID int64, providerEncoded string) (scim.Server, error) 
 		},
 		scim.WithBaseURL(absBase),
 	)
+}
+
+// if a token is being used for auth, we check that it contains the required scope
+// if a token is not being used, reqToken will enforce other sign in methods
+func requiredScopeLevel(ctx *api_context.APIContext) auth_model.AccessTokenScopeLevel {
+	// use the http method to determine the access level
+	requiredScopeLevel := auth_model.Read
+	if ctx.Req.Method == "POST" || ctx.Req.Method == "PUT" || ctx.Req.Method == "PATCH" || ctx.Req.Method == "DELETE" {
+		requiredScopeLevel = auth_model.Write
+	}
+	return requiredScopeLevel
+}
+
+func tokenRequiresScopes(requiredScopeCategories ...auth_model.AccessTokenScopeCategory) func(*api_context.APIContext) {
+	apiv1_permissions_testhelpers.RecordSignature(apiv1_permissions.TokenRequiresScopes, requiredScopeCategories)
+	return func(ctx *api_context.APIContext) {
+		apiv1_permissions.TokenRequiresScopes(ctx, requiredScopeCategories, requiredScopeLevel(ctx))
+	}
+}
+
+func checkPermission(check func(ctx apiv1_permissions.Context)) func(*api_context.APIContext) {
+	apiv1_permissions_testhelpers.RecordSignature(check)
+	return func(ctx *api_context.APIContext) {
+		check(ctx)
+	}
+}
+
+// Contexter middleware already checks token for user sign in process.
+func reqToken() func(ctx *api_context.APIContext) {
+	return checkPermission(apiv1_permissions.ReqToken)
+}
+
+// TODO Add test with token
+func ClientRoutes() *web.Route {
+	m := web.NewRoute()
+	m.Use(shared.Middlewares()...)
+
+	m.Any("", reqToken(), Handler(), tokenRequiresScopes(auth_model.AccessTokenScopeCategoryOrganization, auth_model.AccessTokenScopeCategoryUser))
+	return m
 }
