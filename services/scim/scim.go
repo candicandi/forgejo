@@ -30,11 +30,12 @@ func NewSCIMClient(opts *ClientOpts) (*scim_model.ClientServiceConsumer, error) 
 // CreateSCIMClient takes care of creating TokenUser and Token
 func CreateSCIMClient(ctx context.Context, sc *scim_model.ClientServiceConsumer, token *auth_model.AccessToken) error {
 	if token != nil {
-		rand, err := user.NormalizeUserName(util.CryptoRandomString(8))
+		rand := util.CryptoRandomString(8)
+		tokenUserName, err := user.NormalizeUserName(sc.Name + rand)
 		if err != nil {
 			return err
 		}
-		sc.TokenUserName = sc.Name + rand
+		sc.TokenUserName = tokenUserName
 		token.Name = sc.Name
 		token.ResourceAllRepos = true
 		token.Scope = auth_model.AccessTokenScopeWriteOrganization + "," + auth_model.AccessTokenScopeWriteUser

@@ -148,6 +148,10 @@ func UpdateSCIMClientAndToken(ctx context.Context, sc *ClientServiceConsumer, to
 		}
 		sc.TokenLastEight = t.TokenLastEight
 		sc.TokenID = t.ID
+		token.Token = t.Token
+		token.UID = t.UID
+		token.ID = t.ID
+		token.TokenLastEight = t.TokenLastEight
 		_, err = db.GetEngine(ctx).ID(sc.ID).Cols(
 			"name",
 			"is_active",
