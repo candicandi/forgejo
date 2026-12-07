@@ -80,6 +80,7 @@ func TestDeleteOrganization(t *testing.T) {
 	unittest.AssertNotExistsBean(t, &actions.ActionRunnerToken{OwnerID: optional.Some[int64](6)})
 	unittest.AssertNotExistsBean(t, &user_model.Follow{FollowID: 6})
 	unittest.AssertNotExistsBean(t, &user_model.BlockedUser{UserID: 6})
+	unittest.AssertNotExistsBean(t, &user_model.Setting{UserID: 6})
 
 	org = unittest.AssertExistsAndLoadBean(t, &organization.Organization{ID: 3})
 	err := DeleteOrganization(db.DefaultContext, org, false)

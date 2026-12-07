@@ -1,0 +1,11 @@
+-
+  id: 1001
+  user_id: 6
+  setting_key: alpine.key.private
+  setting_value: private-key
+
+-
+  id: 1002
+  user_id: 6
+  setting_key: alpine.key.public
+  setting_value: public-key

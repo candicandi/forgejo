@@ -436,6 +436,7 @@ func DeleteOrganization(ctx context.Context, org *Organization) error {
 		&actions_model.ActionRunnerToken{OwnerID: optional.Some(org.ID)},
 		&user_model.BlockedUser{UserID: org.ID},
 		&user_model.Follow{FollowID: org.ID},
+		&user_model.Setting{UserID: org.ID},
 	); err != nil {
 		return fmt.Errorf("DeleteBeans: %w", err)
 	}
