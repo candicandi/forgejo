@@ -91,7 +91,8 @@ func CreateSCIMClientWithToken(ctx context.Context, sc *ClientServiceConsumer, t
 			Name:          sc.TokenUserName,
 			Email:         sc.TokenUserName + "@" + sc.Name + ".com",
 			Type:          user.UserTypeBot,
-			ProhibitLogin: true,
+			ProhibitLogin: false,
+			IsRestricted:  true,
 			Visibility:    structs.VisibleTypePrivate,
 		}
 		if err := user.AdminCreateUser(ctx, tokenUser); err != nil {

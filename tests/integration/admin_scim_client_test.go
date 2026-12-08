@@ -75,3 +75,42 @@ func TestAdminCRUDSCIMClient(t *testing.T) {
 	unittest.AssertNotExistsBean(t, &auth.AccessToken{TokenLastEight: updatedClient.TokenLastEight})
 	unittest.AssertNotExistsBean(t, &user_model.User{ID: updatedClient.TokenUserID})
 }
+
+func TestAPISCIMPermissions(t *testing.T) {
+	defer tests.PrepareTestEnv(t)()
+
+	// Create Admin, create client with token, get token for requests
+	user := forgery.CreateUser(t, &forgery.CreateUserOptions{IsAdmin: true})
+	clientName := "scimClient"
+	_, client := addSCIMClient(t, user.Name, map[string]string{
+		"name":           clientName,
+		"is_active":      "on",
+		"generate_token": "on",
+	})
+
+	validAT := unittest.AssertExistsAndLoadBean(t, &auth.AccessToken{TokenLastEight: client.TokenLastEight})
+	// make a request against /api/scim/test which should "succeed" its not blocked by checks
+	scimTokenUser := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: validAT.UID})
+	// Token field is empty, so we need to create a new token for this user
+	validAT = forgery.CreateAccessToken(t, scimTokenUser, &forgery.CreateAccessTokenOptions{
+		Scope: string(auth.AccessTokenScopeWriteOrganization) + "," + string(auth.AccessTokenScopeWriteUser),
+	})
+	uri := "/api/scim/%s"
+	req := NewRequestf(t, "POST", uri, clientName).AddTokenAuth(validAT.Token)
+	MakeRequest(t, req, http.StatusOK)
+
+	// Request with invalid token - the client does not exist
+	detachedUser := forgery.CreateUser(t, &forgery.CreateUserOptions{IsAdmin: false})
+	detached := forgery.CreateAccessToken(t, detachedUser, &forgery.CreateAccessTokenOptions{
+		Scope: string(auth.AccessTokenScopeWriteOrganization) + "," + string(auth.AccessTokenScopeWriteUser),
+	})
+	req = NewRequestf(t, "POST", uri, clientName).AddTokenAuth(detached.Token)
+	MakeRequest(t, req, http.StatusUnauthorized)
+
+	// Request with invalid token - the token does not have the correct scopes
+	wrongScope := forgery.CreateAccessToken(t, scimTokenUser, &forgery.CreateAccessTokenOptions{
+		Scope: string(auth.AccessTokenScopeWriteRepository),
+	})
+	req = NewRequestf(t, "POST", uri, clientName).AddTokenAuth(wrongScope.Token)
+	MakeRequest(t, req, http.StatusUnauthorized)
+}
