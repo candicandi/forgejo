@@ -53,6 +53,9 @@ func Handler() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		const mountPrefix = "/api/scim/"
 
+		// TODO we need to check if the authenticated user (user created for a scim client)
+		// holds the ID of the scim client thats been asked for in the request
+		// Probably we need to get the context here?
 		// r.URL.Path is already URL decoded
 		rest := strings.TrimPrefix(r.URL.Path, mountPrefix)
 		providerName, _, _ := strings.Cut(rest, "/")
@@ -243,6 +246,6 @@ func ClientRoutes() *web.Route {
 	m := web.NewRoute()
 	m.Use(shared.Middlewares()...)
 
-	m.Any("", reqToken(), Handler(), tokenRequiresScopes(auth_model.AccessTokenScopeCategoryOrganization, auth_model.AccessTokenScopeCategoryUser))
+	m.Any("*", reqToken(), Handler(), tokenRequiresScopes(auth_model.AccessTokenScopeCategoryOrganization, auth_model.AccessTokenScopeCategoryUser))
 	return m
 }
