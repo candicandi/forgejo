@@ -297,6 +297,6 @@ func ClientRoutes() *web.Route {
 	m := web.NewRoute()
 	m.Use(shared.Middlewares()...)
 
-	m.Any("/{clientName}", reqToken(), tokenRequiresScopes(auth_model.AccessTokenScopeCategoryOrganization, auth_model.AccessTokenScopeCategoryUser), Handle)
+	m.Any("/{clientName}/v2/*", reqToken(), tokenRequiresScopes(auth_model.AccessTokenScopeCategoryOrganization, auth_model.AccessTokenScopeCategoryUser), Handle)
 	return m
 }
