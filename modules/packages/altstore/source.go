@@ -53,6 +53,7 @@ type Source struct {
 type App struct {
 	Name                 string          `json:"name"`
 	BundleIdentifier     string          `json:"bundleIdentifier"`
+	MarketplaceID        string          `json:"marketplaceID,omitempty"`
 	DeveloperName        string          `json:"developerName"`
 	Subtitle             string          `json:"subtitle,omitempty"`
 	LocalizedDescription string          `json:"localizedDescription"`
@@ -74,7 +75,7 @@ type Version struct {
 	LocalizedDescription string `json:"localizedDescription,omitempty"`
 	DownloadURL          string `json:"downloadURL"`
 	Size                 int64  `json:"size"`
-	SHA256               string `json:"sha256"`
+	SHA256               string `json:"sha256,omitempty"`
 	MinOSVersion         string `json:"minOSVersion,omitempty"`
 	MaxOSVersion         string `json:"maxOSVersion,omitempty"`
 }
@@ -243,6 +244,7 @@ func newApp(versions []*parsedVersion) *App {
 	app := &App{
 		Name:                 latest.Name,
 		BundleIdentifier:     latest.BundleIdentifier,
+		MarketplaceID:        latest.MarketplaceID,
 		DeveloperName:        latest.DeveloperName,
 		Subtitle:             latest.Subtitle,
 		LocalizedDescription: latest.LocalizedDescription,

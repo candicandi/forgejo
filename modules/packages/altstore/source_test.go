@@ -327,3 +327,116 @@ func TestBuildSource(t *testing.T) {
 		assert.Equal(t, []string{"2.0-beta.10", "2.0-beta.2", "1.0", "1.0rc2", "1.0rc", "1.0b11", "1.0b10", "1.0b9", "1.0b8"}, versions)
 	})
 }
+
+func TestBuildSourcePAL(t *testing.T) {
+	created := time.Date(2026, 12, 1, 10, 30, 0, 0, time.FixedZone("CET", 3600))
+	storedVersion := func(m *Metadata, created time.Time) *StoredVersion {
+		return &StoredVersion{
+			Metadata:    m,
+			Created:     created,
+			DownloadURL: "https://example.com/api/packages/owner/altstore/" + m.BundleIdentifier + "/" + m.Version + "+" + m.BuildVersion + "/adp",
+		}
+	}
+	appMetadata := func(bundleIdentifier, marketplaceID, name, version, buildVersion string) *Metadata {
+		return &Metadata{
+			BundleIdentifier:     bundleIdentifier,
+			Version:              version,
+			BuildVersion:         buildVersion,
+			MarketplaceID:        marketplaceID,
+			Name:                 name,
+			DeveloperName:        packageAuthor,
+			LocalizedDescription: name + " " + version,
+			IconURL:              "https://example.com/icon.png",
+			Size:                 4096,
+		}
+	}
+
+	m := appMetadata("com.example.App", "6740000001", "App", "1.2.0", "42")
+	m.Subtitle = "Package Subtitle"
+	m.TintColor = "#F54F32"
+	m.Category = "utilities"
+	m.Screenshots = &Screenshots{
+		IPhone: []Screenshot{{ImageURL: "https://example.com/1.png"}},
+		IPad:   []Screenshot{{ImageURL: "https://example.com/1.png", Width: 2064, Height: 2752}},
+	}
+	m.Beta = true
+	m.VersionDescription = "Bug fixes."
+	m.MarketingVersion = "1.2"
+	m.MinOSVersion = "17.4"
+
+	data, err := json.Marshal(BuildSource(&SourceMetadata{
+		Name:         "Example Apps",
+		TintColor:    "#3A7BD5",
+		FeaturedApps: &[]string{"com.example.App"},
+		News: []NewsItem{{
+			Identifier: "app-1.2",
+			Date:       "2026-12-01T09:30:00Z",
+			Title:      "Title",
+			Caption:    "Caption",
+			AppID:      "com.example.App",
+		}},
+	}, []*StoredVersion{
+		storedVersion(appMetadata("com.example.App", "6740000001", "App Beta", "1.2.0-beta.1", "40"), created.Add(time.Hour)),
+		storedVersion(m, created),
+		storedVersion(appMetadata("com.example.Another", "6740000002", "Another", "1.0", "1"), created),
+	}))
+	require.NoError(t, err)
+	assert.JSONEq(t, `{
+		"name": "Example Apps",
+		"tintColor": "#3A7BD5",
+		"featuredApps": ["com.example.App"],
+		"news": [{
+			"identifier": "app-1.2",
+			"date": "2026-12-01T09:30:00Z",
+			"title": "Title",
+			"caption": "Caption",
+			"appID": "com.example.App"
+		}],
+		"apps": [{
+			"name": "Another",
+			"bundleIdentifier": "com.example.Another",
+			"marketplaceID": "6740000002",
+			"developerName": "KN4CK3R",
+			"localizedDescription": "Another 1.0",
+			"iconURL": "https://example.com/icon.png",
+			"versions": [{
+				"version": "1.0",
+				"buildVersion": "1",
+				"date": "2026-12-01T09:30:00Z",
+				"downloadURL": "https://example.com/api/packages/owner/altstore/com.example.Another/1.0+1/adp",
+				"size": 4096
+			}]
+		}, {
+			"name": "App",
+			"bundleIdentifier": "com.example.App",
+			"marketplaceID": "6740000001",
+			"developerName": "KN4CK3R",
+			"subtitle": "Package Subtitle",
+			"localizedDescription": "App 1.2.0",
+			"iconURL": "https://example.com/icon.png",
+			"tintColor": "#F54F32",
+			"category": "utilities",
+			"screenshots": {
+				"iphone": [{"imageURL": "https://example.com/1.png"}],
+				"ipad": [{"imageURL": "https://example.com/1.png", "width": 2064, "height": 2752}]
+			},
+			"versions": [{
+				"version": "1.2.0",
+				"buildVersion": "42",
+				"marketingVersion": "1.2",
+				"date": "2026-12-01T09:30:00Z",
+				"localizedDescription": "Bug fixes.",
+				"downloadURL": "https://example.com/api/packages/owner/altstore/com.example.App/1.2.0+42/adp",
+				"size": 4096,
+				"minOSVersion": "17.4"
+			}, {
+				"version": "1.2.0-beta.1",
+				"buildVersion": "40",
+				"date": "2026-12-01T10:30:00Z",
+				"downloadURL": "https://example.com/api/packages/owner/altstore/com.example.App/1.2.0-beta.1+40/adp",
+				"size": 4096
+			}],
+			"beta": true
+		}]
+	}`, string(data))
+}

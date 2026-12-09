@@ -31,7 +31,8 @@ import (
 )
 
 const (
-	SettingKeySource = "altstore.source"
+	SettingKeySource    = "altstore.source"
+	SettingKeyPALSource = "altstorepal.source"
 
 	maxPlistSize             = 1 << 20
 	maxPlistsSize            = 4 << 20
@@ -65,6 +66,7 @@ type Package struct {
 	Name     string
 	Version  string
 	Metadata *Metadata
+	Files    []*ADPFile
 }
 
 // Metadata represents the metadata of an AltStore package
@@ -72,6 +74,7 @@ type Metadata struct {
 	BundleIdentifier     string            `json:"bundle_identifier"`
 	Version              string            `json:"version"`
 	BuildVersion         string            `json:"build_version"`
+	MarketplaceID        string            `json:"marketplace_id,omitempty"`
 	Name                 string            `json:"name"`
 	DeveloperName        string            `json:"developer_name"`
 	Subtitle             string            `json:"subtitle,omitempty"`
@@ -104,7 +107,7 @@ type Screenshot struct {
 	Height   int    `json:"height,omitempty"`
 }
 
-type uploadMetadata struct {
+type commonUploadMetadata struct {
 	Name                 string       `json:"name"`
 	DeveloperName        string       `json:"developerName"`
 	Subtitle             string       `json:"subtitle"`
@@ -114,12 +117,16 @@ type uploadMetadata struct {
 	Category             string       `json:"category"`
 	Screenshots          *Screenshots `json:"screenshots"`
 	Beta                 bool         `json:"beta"`
-	AppPermissions       struct {
+	VersionDescription   string       `json:"versionDescription"`
+	MarketingVersion     string       `json:"marketingVersion"`
+}
+
+type uploadMetadata struct {
+	commonUploadMetadata
+	AppPermissions struct {
 		Privacy map[string]string `json:"privacy"`
 	} `json:"appPermissions"`
-	VersionDescription string `json:"versionDescription"`
-	MarketingVersion   string `json:"marketingVersion"`
-	MaxOSVersion       string `json:"maxOSVersion"`
+	MaxOSVersion string `json:"maxOSVersion"`
 }
 
 type appBundle struct {
@@ -147,18 +154,11 @@ func ParseIPA(buf *packages.HashedBuffer, metadata io.Reader) (*Package, error) 
 
 	info := app.info
 	m.BundleIdentifier = plistString(info, "CFBundleIdentifier")
-	if !isValidBundleIdentifier(m.BundleIdentifier) {
-		return nil, ErrInvalidBundleIdentifier
-	}
-
 	m.Version = plistString(info, "CFBundleShortVersionString")
 	m.BuildVersion = plistString(info, "CFBundleVersion")
-	packageVersion := m.Version + "+" + m.BuildVersion
-	if !isValidVersion(m.Version) || !isValidVersion(m.BuildVersion) || !isValidVersion(packageVersion) {
-		return nil, ErrInvalidVersion
-	}
-	if len(m.BundleIdentifier)+len(packageVersion)+len("-.ipa") > maxFilenameSize {
-		return nil, util.NewInvalidArgumentErrorf("bundle identifier and version must not exceed %d bytes in total", maxFilenameSize-len("-.ipa"))
+	packageVersion, err := validatePackageVersion(m)
+	if err != nil {
+		return nil, err
 	}
 
 	bundleName := cmp.Or(plistString(info, "CFBundleDisplayName"), plistString(info, "CFBundleName"))
@@ -186,6 +186,20 @@ func ParseIPA(buf *packages.HashedBuffer, metadata io.Reader) (*Package, error) 
 		Version:  packageVersion,
 		Metadata: m,
 	}, nil
+}
+
+func validatePackageVersion(m *Metadata) (string, error) {
+	if !isValidBundleIdentifier(m.BundleIdentifier) {
+		return "", ErrInvalidBundleIdentifier
+	}
+	packageVersion := m.Version + "+" + m.BuildVersion
+	if !isValidVersion(m.Version) || !isValidVersion(m.BuildVersion) || !isValidVersion(packageVersion) {
+		return "", ErrInvalidVersion
+	}
+	if len(m.BundleIdentifier)+len(packageVersion)+len("-.ipa") > maxFilenameSize {
+		return "", util.NewInvalidArgumentErrorf("bundle identifier and version must not exceed %d bytes in total", maxFilenameSize-len("-.ipa"))
+	}
+	return packageVersion, nil
 }
 
 func (um *uploadMetadata) toMetadata() (*Metadata, error) {
