@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"strconv"
 
-	"forgejo.org/models/auth"
 	"forgejo.org/models/db"
 	"forgejo.org/models/user"
 	"forgejo.org/modules/log"
@@ -159,7 +158,7 @@ func (h userResourceHandler) Create(r *http.Request, attributes scim.ResourceAtt
 	// If a user with this externalID already exists, do a sync instead.
 	existing := &user.User{}
 	has, err := db.GetEngine(r.Context()).
-		Where("login_type = ? AND login_source = ? AND login_name = ?", auth.OAuth2, h.sourceID, externalID).
+		Where("scim_client_id = ? AND login_name = ?", h.sourceID, externalID).
 		Get(existing)
 	if err != nil {
 		log.Error("SCIM: failed to lookup user by externalID: %v", err)
@@ -184,9 +183,8 @@ func (h userResourceHandler) Create(r *http.Request, attributes scim.ResourceAtt
 		Name:          userName,
 		FullName:      fullName,
 		Email:         email,
-		LoginType:     auth.OAuth2,
-		LoginSource:   h.sourceID,
 		LoginName:     externalID,
+		SCIMClientID:  h.sourceID,
 		IsActive:      active,
 		ProhibitLogin: !active,
 	}
