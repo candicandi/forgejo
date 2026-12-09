@@ -362,6 +362,26 @@ func TestWebhookForms(t *testing.T) {
 		htmlForm.AssertSelection(t, htmlForm.FindByText(".repo-setting-content div.ui.warning.message span", fmt.Sprintf("%s %s", locale.TrString("webhooks.git_pages.private_repository"), locale.TrString("webhooks.git_pages.private_owner", locale.TrString("org.settings.visibility.private_shortname")))), true)
 		htmlForm.AssertSelection(t, htmlForm.FindByText(fmt.Sprintf(".repo-setting-content div.ui.warning.message a[href='/org/%s/settings#:~:text=%s']", privOrg.Name, locale.TrString("org.settings.visibility")), locale.TrString("webhooks.git_pages.private_settings_link", locale.TrString("concept_user_organization"))), true)
 	})
+
+	t.Run("apprise/required", testWebhookForms("apprise", session, map[string]string{
+		"server_url": "http://apprise.example.com:8000",
+	}, map[string]string{
+		"server_url": "",
+	}, map[string]string{
+		"server_url": "INVALID",
+	}, map[string]string{
+		"config_key": "invalid key",
+	}))
+	t.Run("apprise/optional", testWebhookForms("apprise", session, map[string]string{
+		"server_url":  "https://apprise.example.com/apprise",
+		"username":    "john",
+		"password":    "s3cr3t",
+		"config_key":  "my_key",
+		"tag":         "devops, admin",
+		"apprise_url": "discord://webhook_id/webhook_token",
+
+		"branch_filter": "apprise/*",
+	}))
 }
 
 func assertInput(t testing.TB, form *goquery.Selection, name string) string {
