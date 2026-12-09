@@ -157,6 +157,8 @@ func GetPackageDescriptor(ctx context.Context, pv *PackageVersion) (*PackageDesc
 		metadata = &alpine.VersionMetadata{}
 	case TypeAltStore:
 		metadata = &altstore.Metadata{}
+	case TypeAltStorePAL:
+		metadata = &altstore.Metadata{}
 	case TypeArch:
 		metadata = &arch.VersionMetadata{}
 	case TypeCargo:

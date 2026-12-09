@@ -18,6 +18,7 @@ import (
 	"forgejo.org/routers/api/packages/alpine"
 	"forgejo.org/routers/api/packages/alt"
 	"forgejo.org/routers/api/packages/altstore"
+	"forgejo.org/routers/api/packages/altstorepal"
 	"forgejo.org/routers/api/packages/arch"
 	"forgejo.org/routers/api/packages/cargo"
 	"forgejo.org/routers/api/packages/chef"
@@ -231,6 +232,11 @@ func CommonRoutes() *web.Route {
 			r.Delete("/source.json", reqPackageAccess(perm.AccessModeWrite), altstore.DeleteSourceMetadata)
 			r.Put("/upload", reqPackageAccess(perm.AccessModeWrite), enforcePackagesQuota(), altstore.UploadPackageFile)
 			r.Get("/{name}/{version}/{filename}", altstore.DownloadPackageFile)
+			r.Get("/source.pal.json", altstorepal.GetSource)
+			r.Put("/source.pal.json", reqPackageAccess(perm.AccessModeWrite), altstorepal.UpdateSourceMetadata)
+			r.Delete("/source.pal.json", reqPackageAccess(perm.AccessModeWrite), altstorepal.DeleteSourceMetadata)
+			r.Put("/upload.pal", reqPackageAccess(perm.AccessModeWrite), enforcePackagesQuota(), altstorepal.UploadPackageFile)
+			r.Methods("HEAD,GET", "/{name}/{version}/adp/*", altstorepal.DownloadPackageFile)
 		}, reqPackageAccess(perm.AccessModeRead))
 		r.Group("/arch", func() {
 			r.Methods("HEAD,GET", "/repository.key", arch.GetRepositoryKey)

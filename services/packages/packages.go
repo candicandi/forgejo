@@ -16,6 +16,7 @@ import (
 	packages_model "forgejo.org/models/packages"
 	repo_model "forgejo.org/models/repo"
 	user_model "forgejo.org/models/user"
+	"forgejo.org/modules/container"
 	"forgejo.org/modules/json"
 	"forgejo.org/modules/log"
 	"forgejo.org/modules/optional"
@@ -163,6 +164,49 @@ func createPackageAndAddFile(ctx context.Context, pvci *PackageCreationInfo, pfc
 	}
 
 	return pv, pf, nil
+}
+
+// CreatePackageAndAddFiles creates a package with several files in one transaction. If the same package exists already, ErrDuplicatePackageVersion is returned
+func CreatePackageAndAddFiles(ctx context.Context, pvci *PackageCreationInfo, pfcis []*PackageFileCreationInfo) (*packages_model.PackageVersion, error) {
+	var pv *packages_model.PackageVersion
+	blobHashes256Created := make(container.Set[string])
+
+	err := db.WithTx(ctx, func(ctx context.Context) error {
+		var err error
+
+		pv, _, err = createPackageAndVersion(ctx, pvci, false)
+		if err != nil {
+			return err
+		}
+
+		for _, pfci := range pfcis {
+			_, pb, blobCreated, err := addFileToPackageVersion(ctx, pv, &pvci.PackageInfo, pfci)
+			if blobCreated {
+				blobHashes256Created.Add(pb.HashSHA256)
+			}
+			if err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		for hash := range blobHashes256Created {
+			if err := packages_module.NewContentStore().Delete(packages_module.BlobHash256Key(hash)); err != nil {
+				log.Error("Error deleting package blob from content store: %v", err)
+			}
+		}
+		return nil, err
+	}
+
+	pd, err := packages_model.GetPackageDescriptor(ctx, pv)
+	if err != nil {
+		return nil, err
+	}
+
+	notify_service.PackageCreate(ctx, pvci.Creator, pd)
+
+	return pv, nil
 }
 
 func createPackageAndVersion(ctx context.Context, pvci *PackageCreationInfo, allowDuplicate bool) (*packages_model.PackageVersion, bool, error) {
@@ -427,6 +471,8 @@ func CheckSizeQuotaExceeded(ctx context.Context, doer, owner *user_model.User, p
 		typeSpecificSize = setting.Packages.LimitSizeAlpine
 	case packages_model.TypeAltStore:
 		typeSpecificSize = setting.Packages.LimitSizeAltStore
+	case packages_model.TypeAltStorePAL:
+		typeSpecificSize = setting.Packages.LimitSizeAltStorePAL
 	case packages_model.TypeArch:
 		typeSpecificSize = setting.Packages.LimitSizeArch
 	case packages_model.TypeCargo:

@@ -32,35 +32,37 @@ type Type string
 
 // List of supported packages
 const (
-	TypeAlpine    Type = "alpine"
-	TypeAltStore  Type = "altstore"
-	TypeArch      Type = "arch"
-	TypeCargo     Type = "cargo"
-	TypeChef      Type = "chef"
-	TypeComposer  Type = "composer"
-	TypeConan     Type = "conan"
-	TypeConda     Type = "conda"
-	TypeContainer Type = "container"
-	TypeCran      Type = "cran"
-	TypeDebian    Type = "debian"
-	TypeGeneric   Type = "generic"
-	TypeGo        Type = "go"
-	TypeHelm      Type = "helm"
-	TypeMaven     Type = "maven"
-	TypeNpm       Type = "npm"
-	TypeNuGet     Type = "nuget"
-	TypePub       Type = "pub"
-	TypePyPI      Type = "pypi"
-	TypeRpm       Type = "rpm"
-	TypeAlt       Type = "alt"
-	TypeRubyGems  Type = "rubygems"
-	TypeSwift     Type = "swift"
-	TypeVagrant   Type = "vagrant"
+	TypeAlpine      Type = "alpine"
+	TypeAltStore    Type = "altstore"
+	TypeAltStorePAL Type = "altstorepal"
+	TypeArch        Type = "arch"
+	TypeCargo       Type = "cargo"
+	TypeChef        Type = "chef"
+	TypeComposer    Type = "composer"
+	TypeConan       Type = "conan"
+	TypeConda       Type = "conda"
+	TypeContainer   Type = "container"
+	TypeCran        Type = "cran"
+	TypeDebian      Type = "debian"
+	TypeGeneric     Type = "generic"
+	TypeGo          Type = "go"
+	TypeHelm        Type = "helm"
+	TypeMaven       Type = "maven"
+	TypeNpm         Type = "npm"
+	TypeNuGet       Type = "nuget"
+	TypePub         Type = "pub"
+	TypePyPI        Type = "pypi"
+	TypeRpm         Type = "rpm"
+	TypeAlt         Type = "alt"
+	TypeRubyGems    Type = "rubygems"
+	TypeSwift       Type = "swift"
+	TypeVagrant     Type = "vagrant"
 )
 
 var TypeList = []Type{
 	TypeAlpine,
 	TypeAltStore,
+	TypeAltStorePAL,
 	TypeArch,
 	TypeCargo,
 	TypeChef,
@@ -92,6 +94,8 @@ func (pt Type) Name() string {
 		return "Alpine"
 	case TypeAltStore:
 		return "AltStore Classic"
+	case TypeAltStorePAL:
+		return "AltStore PAL"
 	case TypeArch:
 		return "Arch"
 	case TypeCargo:
@@ -146,6 +150,8 @@ func (pt Type) SVGName() string {
 	case TypeAlpine:
 		return "gitea-alpine"
 	case TypeAltStore:
+		return "octicon-device-mobile"
+	case TypeAltStorePAL:
 		return "octicon-device-mobile"
 	case TypeArch:
 		return "gitea-arch"
