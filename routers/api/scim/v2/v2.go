@@ -12,6 +12,7 @@ import (
 
 	"forgejo.org/models/auth"
 	auth_model "forgejo.org/models/auth"
+	user_model "forgejo.org/models/user"
 	"forgejo.org/modules/log"
 	"forgejo.org/modules/setting"
 	"forgejo.org/modules/web"
@@ -20,6 +21,7 @@ import (
 	apiv1_permissions_testhelpers "forgejo.org/routers/api/v1/permissions/testhelpers"
 	oauth2source "forgejo.org/services/auth/source/oauth2"
 	api_context "forgejo.org/services/context"
+	scim_service "forgejo.org/services/scim"
 	"github.com/elimity-com/scim"
 	"github.com/elimity-com/scim/optional"
 	"github.com/elimity-com/scim/schema"
@@ -47,6 +49,56 @@ func (rw *scimResponseWriter) WriteHeader(code int) {
 }
 
 var scimServerCache sync.Map // key: int64 sourceID -> scim.Server
+
+// Expected URL: /api/scim/{providerName}/v2/
+func Handle(ctx *api_context.APIContext) {
+	const mountPrefix = "/api/scim/"
+	// Endpoint Name
+	providerName := ctx.Params("clientName")
+
+	// Try to get the ScimClient thats been asked for
+	sc, err := scim_service.GetSCIMClientByName(ctx, providerName)
+	if err != nil {
+		ctx.NotFound()
+		return
+	}
+
+	tokenUser, err := user_model.GetUserByID(ctx, sc.TokenUserID)
+	if err != nil {
+		ctx.NotFound()
+		return
+	}
+
+	// Is the tokenUser which requests /api/scim/{clientName} actually the tokenUser bound to the client with {clientName}?
+	if tokenUser.Name != ctx.Doer().Name {
+		// TODO Log this properly
+		ctx.Status(http.StatusUnauthorized)
+		return
+	}
+
+	server, serverErr := cachedScimServer(sc.ID, providerName)
+	if serverErr != nil {
+		log.Error("SCIM: failed to create server for provider %q: %v", providerName, serverErr)
+		ctx.ServerError("cachedScimServer", err)
+		return
+	}
+
+	// Strip /api/scim/{providerName} so the library sees /v2/...
+	cloned := ctx.Req.Clone(ctx.Req.Context())
+	cloned.URL.Path = strings.TrimPrefix(ctx.Req.URL.Path, mountPrefix+providerName)
+	if ctx.Req.URL.RawPath != "" {
+		cloned.URL.RawPath = strings.TrimPrefix(ctx.Req.URL.RawPath, mountPrefix+providerName)
+	}
+
+	// Inject an upsert marker into the context so Create() can signal
+	// that an existing resource was found; the response writer uses it
+	// to return 200 instead of the library's hardcoded 201.
+	upsertFlag := new(bool)
+	cloned = cloned.WithContext(context.WithValue(cloned.Context(), upsertMarkerKey{}, upsertFlag))
+
+	rw := &scimResponseWriter{ResponseWriter: ctx.Resp, ctx: cloned.Context()}
+	server.ServeHTTP(rw, cloned)
+}
 
 // Expected URL: /api/scim/{providerName}/v2/
 func Handler() http.HandlerFunc {
@@ -241,11 +293,10 @@ func reqToken() func(ctx *api_context.APIContext) {
 	return checkPermission(apiv1_permissions.ReqToken)
 }
 
-// TODO Add test with token
 func ClientRoutes() *web.Route {
 	m := web.NewRoute()
 	m.Use(shared.Middlewares()...)
 
-	m.Any("*", reqToken(), Handler(), tokenRequiresScopes(auth_model.AccessTokenScopeCategoryOrganization, auth_model.AccessTokenScopeCategoryUser))
+	m.Any("/{clientName}", reqToken(), tokenRequiresScopes(auth_model.AccessTokenScopeCategoryOrganization, auth_model.AccessTokenScopeCategoryUser), Handle)
 	return m
 }
