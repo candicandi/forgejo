@@ -112,5 +112,5 @@ func TestAPISCIMPermissions(t *testing.T) {
 		Scope: string(auth.AccessTokenScopeWriteRepository),
 	})
 	req = NewRequestf(t, "POST", uri, clientName).AddTokenAuth(wrongScope.Token)
-	MakeRequest(t, req, http.StatusUnauthorized)
+	MakeRequest(t, req, http.StatusForbidden)
 }
