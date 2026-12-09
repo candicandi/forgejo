@@ -14,6 +14,7 @@ import (
 	auth_model "forgejo.org/models/auth"
 	user_model "forgejo.org/models/user"
 	"forgejo.org/modules/log"
+	scim_module "forgejo.org/modules/scim"
 	"forgejo.org/modules/setting"
 	"forgejo.org/modules/web"
 	"forgejo.org/routers/api/shared"
@@ -24,7 +25,6 @@ import (
 	scim_service "forgejo.org/services/scim"
 	"github.com/elimity-com/scim"
 	"github.com/elimity-com/scim/optional"
-	"github.com/elimity-com/scim/schema"
 )
 
 // upsertMarkerKey is a context key used to signal that a SCIM Create
@@ -209,41 +209,6 @@ func newScimServer(sourceID int64, providerEncoded string) (scim.Server, error) 
 		}},
 	}
 
-	userSchema := schema.Schema{
-		ID:          "urn:ietf:params:scim:schemas:core:2.0:User",
-		Name:        optional.NewString("User"),
-		Description: optional.NewString("User Account"),
-		Attributes: []schema.CoreAttribute{
-			schema.SimpleCoreAttribute(schema.SimpleStringParams(schema.StringParams{
-				Name:       "userName",
-				Required:   true,
-				Uniqueness: schema.AttributeUniquenessServer(),
-			})),
-			schema.SimpleCoreAttribute(schema.SimpleStringParams(schema.StringParams{
-				Description: optional.NewString("The name of the User, suitable for display to end-users."),
-				Name:        "displayName",
-			})),
-			schema.ComplexCoreAttribute(schema.ComplexParams{
-				Description: optional.NewString("Email addresses for the user."),
-				MultiValued: true,
-				Name:        "emails",
-				SubAttributes: []schema.SimpleParams{
-					schema.SimpleStringParams(schema.StringParams{
-						Name: "value",
-					}),
-					schema.SimpleBooleanParams(schema.BooleanParams{
-						Description: optional.NewString("Indicates the preferred email address."),
-						Name:        "primary",
-					}),
-				},
-			}),
-			schema.SimpleCoreAttribute(schema.SimpleBooleanParams(schema.BooleanParams{
-				Description: optional.NewString("A Boolean value indicating the User's administrative status."),
-				Name:        "active",
-			})),
-		},
-	}
-
 	return scim.NewServer(
 		&scim.ServerArgs{
 			ServiceProviderConfig: &config,
@@ -253,7 +218,7 @@ func newScimServer(sourceID int64, providerEncoded string) (scim.Server, error) 
 					Name:             "User",
 					Endpoint:         "/Users",
 					Description:      optional.NewString("User Account"),
-					Schema:           userSchema,
+					Schema:           scim_module.UserSchema,
 					SchemaExtensions: []scim.SchemaExtension{},
 					Handler:          userResourceHandler{sourceID: sourceID},
 				},
