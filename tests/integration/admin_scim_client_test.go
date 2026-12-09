@@ -95,8 +95,8 @@ func TestAPISCIMPermissions(t *testing.T) {
 	validAT = forgery.CreateAccessToken(t, scimTokenUser, &forgery.CreateAccessTokenOptions{
 		Scope: string(auth.AccessTokenScopeWriteOrganization) + "," + string(auth.AccessTokenScopeWriteUser),
 	})
-	uri := "/api/scim/%s"
-	req := NewRequestf(t, "POST", uri, clientName).AddTokenAuth(validAT.Token)
+	uri := "/api/scim/%s/v2/Schemas"
+	req := NewRequestf(t, "GET", uri, clientName).AddTokenAuth(validAT.Token)
 	MakeRequest(t, req, http.StatusOK)
 
 	// Request with invalid token - the client does not exist
