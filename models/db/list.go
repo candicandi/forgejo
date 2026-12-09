@@ -186,7 +186,15 @@ func Count[T any](ctx context.Context, opts FindOptions) (int64, error) {
 func FindAndCount[T any](ctx context.Context, opts FindOptions) ([]*T, int64, error) {
 	sess := GetEngine(ctx).Where(opts.ToConds())
 	page, pageSize := opts.GetPage(), opts.GetPageSize()
-	if !opts.IsListAll() && pageSize > 0 && page >= 1 {
+	// Find normalizes an absent page to the first page; FindAndCount must do
+	// the same, otherwise the LIMIT is skipped entirely for the caller shape
+	// that API list handlers produce (ListOptions{Page: 0, PageSize: 50}) and
+	// the query returns the whole matched set instead of one page. The count
+	// half stays the unbounded total, which is what the pager needs.
+	if !opts.IsListAll() && pageSize > 0 {
+		if page == 0 {
+			page = 1
+		}
 		sess.Limit(pageSize, (page-1)*pageSize)
 	}
 	if joinOpt, ok := opts.(FindOptionsJoin); ok {
