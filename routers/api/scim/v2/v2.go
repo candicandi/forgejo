@@ -5,12 +5,10 @@ package v2
 
 import (
 	"context"
-	"crypto/subtle"
 	"net/http"
 	"strings"
 	"sync"
 
-	"forgejo.org/models/auth"
 	auth_model "forgejo.org/models/auth"
 	user_model "forgejo.org/models/user"
 	"forgejo.org/modules/log"
@@ -20,9 +18,9 @@ import (
 	"forgejo.org/routers/api/shared"
 	apiv1_permissions "forgejo.org/routers/api/v1/permissions"
 	apiv1_permissions_testhelpers "forgejo.org/routers/api/v1/permissions/testhelpers"
-	oauth2source "forgejo.org/services/auth/source/oauth2"
-	api_context "forgejo.org/services/context"
+	app_context "forgejo.org/services/context"
 	scim_service "forgejo.org/services/scim"
+
 	"github.com/elimity-com/scim"
 	"github.com/elimity-com/scim/optional"
 )
@@ -51,7 +49,7 @@ func (rw *scimResponseWriter) WriteHeader(code int) {
 var scimServerCache sync.Map // key: int64 sourceID -> scim.Server
 
 // Expected URL: /api/scim/{providerName}/v2/
-func Handle(ctx *api_context.APIContext) {
+func Handle(ctx *app_context.APIContext) {
 	const mountPrefix = "/api/scim/"
 	// Endpoint Name
 	providerName := ctx.Params("clientName")
@@ -98,83 +96,6 @@ func Handle(ctx *api_context.APIContext) {
 
 	rw := &scimResponseWriter{ResponseWriter: ctx.Resp, ctx: cloned.Context()}
 	server.ServeHTTP(rw, cloned)
-}
-
-// Expected URL: /api/scim/{providerName}/v2/
-func Handler() http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		const mountPrefix = "/api/scim/"
-
-		// TODO we need to check if the authenticated user (user created for a scim client)
-		// holds the ID of the scim client thats been asked for in the request
-		// Probably we need to get the context here?
-		// r.URL.Path is already URL decoded
-		rest := strings.TrimPrefix(r.URL.Path, mountPrefix)
-		providerName, _, _ := strings.Cut(rest, "/")
-		if providerName == "" {
-			http.NotFound(w, r)
-			return
-		}
-
-		// Derive the percent-encoded segment for correct RawPath stripping.
-		providerEncoded := providerName
-		if r.URL.RawPath != "" {
-			rawRest := strings.TrimPrefix(r.URL.RawPath, mountPrefix)
-			providerEncoded, _, _ = strings.Cut(rawRest, "/")
-		}
-
-		// TODO the oauth 2 source provides the source.ID and the token
-		source, err := auth.GetActiveOAuth2SourceByName(r.Context(), providerName)
-		if err != nil {
-			http.NotFound(w, r)
-			return
-		}
-
-		cfg, ok := source.Cfg.(*oauth2source.Source)
-		if !ok || !cfg.ScimEnabled {
-			http.NotFound(w, r)
-			return
-		}
-
-		// Validate Bearer token.
-		authHeader := r.Header.Get("Authorization")
-		const bearerPrefix = "Bearer "
-		if !strings.HasPrefix(authHeader, bearerPrefix) {
-			w.Header().Set("WWW-Authenticate", `Bearer realm="SCIM"`)
-			http.Error(w, "unauthorized", http.StatusUnauthorized)
-			return
-		}
-
-		token := authHeader[len(bearerPrefix):]
-		if cfg.ScimToken == "" || subtle.ConstantTimeCompare([]byte(token), []byte(cfg.ScimToken)) != 1 {
-			w.Header().Set("WWW-Authenticate", `Bearer realm="SCIM"`)
-			http.Error(w, "unauthorized", http.StatusUnauthorized)
-			return
-		}
-
-		server, serverErr := cachedScimServer(source.ID, providerEncoded)
-		if serverErr != nil {
-			log.Error("SCIM: failed to create server for provider %q: %v", providerName, serverErr)
-			http.Error(w, "internal server error", http.StatusInternalServerError)
-			return
-		}
-
-		// Strip /api/scim/{providerName} so the library sees /v2/...
-		cloned := r.Clone(r.Context())
-		cloned.URL.Path = strings.TrimPrefix(r.URL.Path, mountPrefix+providerName)
-		if r.URL.RawPath != "" {
-			cloned.URL.RawPath = strings.TrimPrefix(r.URL.RawPath, mountPrefix+providerEncoded)
-		}
-
-		// Inject an upsert marker into the context so Create() can signal
-		// that an existing resource was found; the response writer uses it
-		// to return 200 instead of the library's hardcoded 201.
-		upsertFlag := new(bool)
-		cloned = cloned.WithContext(context.WithValue(cloned.Context(), upsertMarkerKey{}, upsertFlag))
-
-		rw := &scimResponseWriter{ResponseWriter: w, ctx: cloned.Context()}
-		server.ServeHTTP(rw, cloned)
-	}
 }
 
 // cachedScimServer returns a cached scim.Server for the given source, building
@@ -230,7 +151,7 @@ func newScimServer(sourceID int64, providerEncoded string) (scim.Server, error) 
 
 // if a token is being used for auth, we check that it contains the required scope
 // if a token is not being used, reqToken will enforce other sign in methods
-func requiredScopeLevel(ctx *api_context.APIContext) auth_model.AccessTokenScopeLevel {
+func requiredScopeLevel(ctx *app_context.APIContext) auth_model.AccessTokenScopeLevel {
 	// use the http method to determine the access level
 	requiredScopeLevel := auth_model.Read
 	if ctx.Req.Method == "POST" || ctx.Req.Method == "PUT" || ctx.Req.Method == "PATCH" || ctx.Req.Method == "DELETE" {
@@ -239,22 +160,22 @@ func requiredScopeLevel(ctx *api_context.APIContext) auth_model.AccessTokenScope
 	return requiredScopeLevel
 }
 
-func tokenRequiresScopes(requiredScopeCategories ...auth_model.AccessTokenScopeCategory) func(*api_context.APIContext) {
+func tokenRequiresScopes(requiredScopeCategories ...auth_model.AccessTokenScopeCategory) func(*app_context.APIContext) {
 	apiv1_permissions_testhelpers.RecordSignature(apiv1_permissions.TokenRequiresScopes, requiredScopeCategories)
-	return func(ctx *api_context.APIContext) {
+	return func(ctx *app_context.APIContext) {
 		apiv1_permissions.TokenRequiresScopes(ctx, requiredScopeCategories, requiredScopeLevel(ctx))
 	}
 }
 
-func checkPermission(check func(ctx apiv1_permissions.Context)) func(*api_context.APIContext) {
+func checkPermission(check func(ctx apiv1_permissions.Context)) func(*app_context.APIContext) {
 	apiv1_permissions_testhelpers.RecordSignature(check)
-	return func(ctx *api_context.APIContext) {
+	return func(ctx *app_context.APIContext) {
 		check(ctx)
 	}
 }
 
 // Contexter middleware already checks token for user sign in process.
-func reqToken() func(ctx *api_context.APIContext) {
+func reqToken() func(ctx *app_context.APIContext) {
 	return checkPermission(apiv1_permissions.ReqToken)
 }
 

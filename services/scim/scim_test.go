@@ -72,7 +72,7 @@ func TestCreateSCIMClient(t *testing.T) {
 	err = UpdateSCIMClient(t.Context(), client, token)
 	require.NoError(t, err)
 	// dbClient still has pre-Update values
-	assert.Equal(t, client.Name, "TokenUpdate")
+	assert.Equal(t, "TokenUpdate", client.Name)
 	assert.Equal(t, client.IsActive, dbClient.IsActive)
 	assert.Equal(t, client.TokenID, dbClient.TokenID)
 	assert.Equal(t, client.TokenUserName, dbClient.TokenUserName)
