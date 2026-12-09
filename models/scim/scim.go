@@ -20,7 +20,7 @@ import (
 
 type ClientServiceConsumer struct {
 	ID             int64  `xorm:"pk autoincr"`
-	Name           string `xorm:"varchar(255) unique"`
+	Name           string `xorm:"index varchar(255) unique"`
 	TokenID        int64
 	TokenUserName  string
 	TokenUserID    int64
@@ -118,6 +118,19 @@ func GetSCIMClientByID(ctx context.Context, id int64) (sc *ClientServiceConsumer
 		return nil, err
 	} else if !has {
 		return nil, db.ErrNotExist{Resource: "SCIMClient", ID: id}
+	}
+	return sc, nil
+}
+
+// GetSCIMClientByID gets a single SCIMClient by its ID
+func GetSCIMClientByName(ctx context.Context, name string) (sc *ClientServiceConsumer, err error) {
+	// adding Type: UserTypeIndividual is a noop because it is zero and discarded
+	sc = &ClientServiceConsumer{Name: name}
+	has, err := db.GetEngine(ctx).Get(sc)
+	if err != nil {
+		return nil, err
+	} else if !has {
+		return nil, db.ErrNotExist{Resource: "SCIMClient", ID: 0}
 	}
 	return sc, nil
 }

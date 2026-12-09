@@ -19,7 +19,7 @@ func init() {
 func addSCIMClientTable(x *xorm.Engine) error {
 	type ClientServiceConsumer struct {
 		ID             int64  `xorm:"pk autoincr"`
-		Name           string `xorm:"varchar(255) unique"`
+		Name           string `xorm:"index varchar(255) unique"`
 		TokenID        int64
 		TokenUserName  string
 		TokenUserID    int64

@@ -53,6 +53,12 @@ func GetSCIMClientByID(ctx context.Context, id int64) (*scim_model.ClientService
 	return scim_model.GetSCIMClientByID(ctx, id)
 }
 
+func GetSCIMClientByName(ctx context.Context, name string) (*scim_model.ClientServiceConsumer, error) {
+	// TODO validate name not empty
+	// TODO validate name is safe
+	return scim_model.GetSCIMClientByName(ctx, name)
+}
+
 func ListSCIMClientsByOptions(ctx context.Context, opts *scim_model.FindSCIMClientsOptions) ([]*scim_model.ClientServiceConsumer, int64, error) {
 	return scim_model.ListSCIMClientsByOptions(ctx, opts)
 }
