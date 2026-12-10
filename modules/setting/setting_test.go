@@ -177,6 +177,38 @@ func TestAppVersionDocsURL(t *testing.T) {
 	}
 }
 
+func TestIsRunUserMatchCurrentUserSSHDisabled(t *testing.T) {
+	oldSSH := SSH
+	defer func() {
+		SSH = oldSSH
+	}()
+
+	cfgDisabled, err := NewConfigProviderFromData(`
+[server]
+DISABLE_SSH = true
+`)
+	require.NoError(t, err)
+	loadSSHFrom(cfgDisabled)
+	require.True(t, SSH.Disabled)
+	require.False(t, SSH.StartBuiltinServer)
+
+	_, match := IsRunUserMatchCurrentUser("forgejo-test-impossible-user-10362")
+	assert.True(t, match, "RUN_USER mismatch must not block startup when SSH is disabled")
+
+	cfgExternal, err := NewConfigProviderFromData(`
+[server]
+DISABLE_SSH = false
+START_SSH_SERVER = false
+`)
+	require.NoError(t, err)
+	loadSSHFrom(cfgExternal)
+	require.False(t, SSH.Disabled)
+	require.False(t, SSH.StartBuiltinServer)
+
+	_, match = IsRunUserMatchCurrentUser("forgejo-test-impossible-user-10362")
+	assert.False(t, match, "RUN_USER mismatch must still fail when an external SSH server is in use")
+}
+
 func TestAppDocsURL(t *testing.T) {
 	defer test.MockProtect(&AppVer)()
 	defer test.MockVariableValue(&AppDocsVer, initialAppDocsVer)() // instead of OnceValue

@@ -100,7 +100,7 @@ func AppVersionDocsURL(version, path string) string {
 // IsRunUserMatchCurrentUser returns false if configured run user does not match
 // actual user that runs the app. The first return value is the actual user name.
 func IsRunUserMatchCurrentUser(runUser string) (string, bool) {
-	if SSH.StartBuiltinServer {
+	if SSH.Disabled || SSH.StartBuiltinServer {
 		return "", true
 	}
 
