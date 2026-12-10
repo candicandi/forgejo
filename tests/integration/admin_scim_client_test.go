@@ -97,8 +97,7 @@ func TestAPISCIMPermissions(t *testing.T) {
 	})
 	uri := "/api/scim/%s/v2/Schemas"
 	req := NewRequestf(t, "GET", uri, clientName).AddTokenAuth(validAT.Token)
-	resp := MakeRequest(t, req, http.StatusOK)
-	println(resp.Body.String())
+	MakeRequest(t, req, http.StatusOK)
 
 	// Request with invalid token - the client does not exist
 	detachedUser := forgery.CreateUser(t, &forgery.CreateUserOptions{IsAdmin: false})

@@ -22,7 +22,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func createClientAndTokenAndUser(t *testing.T) (*scim_model.ClientServiceConsumer, *auth.AccessToken, *user_model.User) {
+func createClientAndToken(t *testing.T) (*scim_model.ClientServiceConsumer, *auth.AccessToken) {
 	// Create Admin, create client with token, get token for requests
 	user := forgery.CreateUser(t, &forgery.CreateUserOptions{IsAdmin: true})
 	clientName := "my-service-consumer"
@@ -37,7 +37,7 @@ func createClientAndTokenAndUser(t *testing.T) (*scim_model.ClientServiceConsume
 	validAT = forgery.CreateAccessToken(t, scimTokenUser, &forgery.CreateAccessTokenOptions{
 		Scope: string(auth.AccessTokenScopeWriteOrganization) + "," + string(auth.AccessTokenScopeWriteUser),
 	})
-	return client, validAT, user
+	return client, validAT
 }
 
 func newUserResourceBody(scimUserName, scimUserFullName, scimUserMail string, active bool) scim.ResourceAttributes {
@@ -77,7 +77,7 @@ func TestAPISCIMUserCRUD(t *testing.T) {
 	active := true
 
 	userBody := newUserResourceBody(scimUserName, scimUserFullName, scimUserMail, active)
-	client, validAT, user := createClientAndTokenAndUser(t)
+	client, validAT := createClientAndToken(t)
 
 	// Create User
 	uri := fmt.Sprintf("/api/scim/%s/v2/Users", client.Name)
@@ -94,7 +94,7 @@ func TestAPISCIMUserCRUD(t *testing.T) {
 	req = NewRequestWithJSON(t, "POST", uri, userBody).AddTokenAuth(validAT.Token)
 	MakeRequest(t, req, http.StatusOK)
 
-	user = unittest.AssertExistsAndLoadBean(t, &user_model.User{Name: scimUserName})
+	user := unittest.AssertExistsAndLoadBean(t, &user_model.User{Name: scimUserName})
 	assert.Equal(t, scimUserNewMail, user.Email)
 
 	// Get User via scim
@@ -125,10 +125,10 @@ func TestAPISCIMUserCRUD(t *testing.T) {
 func TestAPISCIMUserList(t *testing.T) {
 	defer tests.PrepareTestEnv(t)()
 
-	client, validAT, _ := createClientAndTokenAndUser(t)
+	client, validAT := createClientAndToken(t)
 
 	uri := fmt.Sprintf("/api/scim/%s/v2/Users", client.Name)
-	for i := 0; i < 100; i++ {
+	for i := range 100 {
 		scimUserName := fmt.Sprintf("scu%d", i)
 		scimUserFullName := fmt.Sprintf("scu scu%d", i)
 		scimUserMail := fmt.Sprintf("scu%d@example.com", i)
