@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"forgejo.org/models/auth"
+	scim_model "forgejo.org/models/scim"
 	"forgejo.org/models/unittest"
 	user_model "forgejo.org/models/user"
 	scim_module "forgejo.org/modules/scim"
@@ -18,20 +19,28 @@ import (
 
 	"github.com/elimity-com/scim"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
-/*
-Assumption here is:
-Forgejo SCIM Server responded with its user schema and the client sends a POST that fits the schema
-*/
-func TestAPISCIMUserCRUD(t *testing.T) {
-	defer tests.PrepareTestEnv(t)()
-	scimUserName := "scu"
-	scimUserFullName := "scu scu"
-	scimUserMail := "scu@example.com"
-	scimUserNewMail := "some@different.mail"
-	active := true
+func createClientAndTokenAndUser(t *testing.T) (*scim_model.ClientServiceConsumer, *auth.AccessToken, *user_model.User) {
+	// Create Admin, create client with token, get token for requests
+	user := forgery.CreateUser(t, &forgery.CreateUserOptions{IsAdmin: true})
+	clientName := "my-service-consumer"
+	_, client := addSCIMClient(t, user.Name, map[string]string{
+		"name":           clientName,
+		"is_active":      "on",
+		"generate_token": "on",
+	})
 
+	validAT := unittest.AssertExistsAndLoadBean(t, &auth.AccessToken{TokenLastEight: client.TokenLastEight})
+	scimTokenUser := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: validAT.UID})
+	validAT = forgery.CreateAccessToken(t, scimTokenUser, &forgery.CreateAccessTokenOptions{
+		Scope: string(auth.AccessTokenScopeWriteOrganization) + "," + string(auth.AccessTokenScopeWriteUser),
+	})
+	return client, validAT, user
+}
+
+func newUserResourceBody(scimUserName, scimUserFullName, scimUserMail string, active bool) scim.ResourceAttributes {
 	// userBody must conform to schema
 	type meta struct {
 		ResourceType string `json:"resourceType"`
@@ -52,28 +61,31 @@ func TestAPISCIMUserCRUD(t *testing.T) {
 		ResourceType: "User",
 		Location:     "",
 	}
+	return userBody
+}
 
-	// Create Admin, create client with token, get token for requests
-	user := forgery.CreateUser(t, &forgery.CreateUserOptions{IsAdmin: true})
-	clientName := "my-service-consumer"
-	_, client := addSCIMClient(t, user.Name, map[string]string{
-		"name":           clientName,
-		"is_active":      "on",
-		"generate_token": "on",
-	})
+/*
+Assumption here is:
+Forgejo SCIM Server responded with its user schema and the client sends a POST that fits the schema
+*/
+func TestAPISCIMUserCRUD(t *testing.T) {
+	defer tests.PrepareTestEnv(t)()
+	scimUserName := "scu"
+	scimUserFullName := "scu scu"
+	scimUserMail := "scu@example.com"
+	scimUserNewMail := "some@different.mail"
+	active := true
 
-	validAT := unittest.AssertExistsAndLoadBean(t, &auth.AccessToken{TokenLastEight: client.TokenLastEight})
-	scimTokenUser := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: validAT.UID})
-	validAT = forgery.CreateAccessToken(t, scimTokenUser, &forgery.CreateAccessTokenOptions{
-		Scope: string(auth.AccessTokenScopeWriteOrganization) + "," + string(auth.AccessTokenScopeWriteUser),
-	})
+	userBody := newUserResourceBody(scimUserName, scimUserFullName, scimUserMail, active)
+	client, validAT, user := createClientAndTokenAndUser(t)
 
-	// Endpoint defined by scim.ResourceType on creating a scim.Server
+	// Create User
 	uri := fmt.Sprintf("/api/scim/%s/v2/Users", client.Name)
 	req := NewRequestWithJSON(t, "POST", uri, userBody).AddTokenAuth(validAT.Token)
 	MakeRequest(t, req, http.StatusCreated)
 
-	unittest.AssertExistsAndLoadBean(t, &user_model.User{Name: scimUserName})
+	dbUser := unittest.AssertExistsAndLoadBean(t, &user_model.User{Name: scimUserName})
+	require.Equal(t, client.ID, dbUser.SCIMClientID)
 
 	// Update the user via scim
 	userBody["emails"] = []map[string]any{
@@ -108,4 +120,31 @@ func TestAPISCIMUserCRUD(t *testing.T) {
 	req = NewRequest(t, "DELETE", uri+"/"+strconv.FormatInt(user.ID, 10)).AddTokenAuth(validAT.Token)
 	MakeRequest(t, req, http.StatusNoContent)
 	unittest.AssertNotExistsBean(t, &user_model.User{Name: scimUserName})
+}
+
+func TestAPISCIMUserList(t *testing.T) {
+	defer tests.PrepareTestEnv(t)()
+
+	client, validAT, _ := createClientAndTokenAndUser(t)
+
+	uri := fmt.Sprintf("/api/scim/%s/v2/Users", client.Name)
+	for i := 0; i < 100; i++ {
+		scimUserName := fmt.Sprintf("scu%d", i)
+		scimUserFullName := fmt.Sprintf("scu scu%d", i)
+		scimUserMail := fmt.Sprintf("scu%d@example.com", i)
+		active := true
+
+		userBody := newUserResourceBody(scimUserName, scimUserFullName, scimUserMail, active)
+
+		// Endpoint defined by scim.ResourceType on creating a scim.Server
+		uri := fmt.Sprintf("/api/scim/%s/v2/Users", client.Name)
+		req := NewRequestWithJSON(t, "POST", uri, userBody).AddTokenAuth(validAT.Token)
+		MakeRequest(t, req, http.StatusCreated)
+	}
+
+	// Get User via scim
+	// Endpoint defined by scim.ResourceType on creating a scim.Server
+	req := NewRequest(t, "GET", uri).AddTokenAuth(validAT.Token)
+	resp := MakeRequest(t, req, http.StatusOK)
+	assert.Contains(t, resp.Body.String(), "scu0")
 }
