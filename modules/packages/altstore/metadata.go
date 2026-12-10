@@ -5,13 +5,12 @@ package altstore
 
 import (
 	"archive/zip"
+	"bufio"
 	"bytes"
 	"cmp"
 	"encoding/hex"
-	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"maps"
 	"math"
 	"net/url"
@@ -25,7 +24,6 @@ import (
 	"forgejo.org/modules/json"
 	"forgejo.org/modules/packages"
 	"forgejo.org/modules/util"
-	"forgejo.org/modules/util/filebuffer"
 	"forgejo.org/modules/validation"
 
 	"github.com/hashicorp/go-version"
@@ -391,20 +389,10 @@ func readExecutableEntitlements(f *zip.File, remainingPlistsSize *uint64) (map[s
 	}
 	defer rc.Close()
 
-	buf, err := filebuffer.New(packages.DefaultMemorySize)
-	if err != nil {
-		return nil, err
+	data, err := readEntitlements(&forwardReaderAt{r: bufio.NewReader(rc)}, int64(f.UncompressedSize64))
+	if err == nil {
+		_, err = io.Copy(io.Discard, rc)
 	}
-	defer buf.Close()
-
-	if _, err := io.Copy(buf, rc); err != nil {
-		if errors.As(err, new(*fs.PathError)) {
-			return nil, err
-		}
-		return nil, util.NewInvalidArgumentErrorf("%s is invalid: %v", f.Name, err)
-	}
-
-	data, err := readEntitlements(buf, buf.Size())
 	if err != nil {
 		return nil, util.NewInvalidArgumentErrorf("%s is invalid: %v", f.Name, err)
 	}

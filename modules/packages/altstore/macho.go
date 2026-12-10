@@ -4,6 +4,7 @@
 package altstore
 
 import (
+	"bufio"
 	"debug/macho"
 	"encoding/binary"
 	"errors"
@@ -24,6 +25,29 @@ const (
 )
 
 var errInvalidCodeSignature = errors.New("invalid code signature")
+
+type forwardReaderAt struct {
+	r      *bufio.Reader
+	offset int64
+}
+
+func (f *forwardReaderAt) ReadAt(p []byte, off int64) (int, error) {
+	if off < f.offset {
+		return 0, errors.New("parts are not in file order")
+	}
+	n, err := io.CopyN(io.Discard, f.r, off-f.offset)
+	f.offset += n
+	if err != nil {
+		return 0, err
+	}
+	if len(p) <= f.r.Size() {
+		data, err := f.r.Peek(len(p))
+		return copy(p, data), err
+	}
+	read, err := io.ReadFull(f.r, p)
+	f.offset += int64(read)
+	return read, err
+}
 
 func readEntitlements(r io.ReaderAt, size int64) ([]byte, error) {
 	var fat struct {

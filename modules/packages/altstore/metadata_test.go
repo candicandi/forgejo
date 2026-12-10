@@ -13,9 +13,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"hash/crc32"
-	"io/fs"
 	"maps"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -716,53 +714,48 @@ func TestParseIPA(t *testing.T) {
 				})
 			}
 		})
+	})
 
-		t.Run("LargeExecutable", func(t *testing.T) {
-			content := make([]byte, packages.DefaultMemorySize+1)
-			var compressed bytes.Buffer
-			fw, err := flate.NewWriter(&compressed, flate.BestSpeed)
-			require.NoError(t, err)
-			_, err = fw.Write(content)
-			require.NoError(t, err)
-			require.NoError(t, fw.Close())
+	t.Run("LargeExecutable", func(t *testing.T) {
+		t.Setenv("TMPDIR", filepath.Join(t.TempDir(), "missing"))
 
-			createLargeExecutableIPA := func(checksum uint32) []byte {
-				files := createApp(t, appInfo(), nil)
-				delete(files, "Payload/App.app/App")
-				return createIPA(t, files, rawFile{
-					header: &zip.FileHeader{
-						Name:               "Payload/App.app/App",
-						Method:             zip.Deflate,
-						CRC32:              checksum,
-						CompressedSize64:   uint64(compressed.Len()),
-						UncompressedSize64: uint64(len(content)),
-					},
-					content: compressed.Bytes(),
-				})
-			}
+		signature := createCodeSignature(createXMLPlist(t, appEntitlements()))
+		content := make([]byte, packages.DefaultMemorySize)
+		copy(content, encodeUint32s(binary.LittleEndian,
+			macho.Magic64, uint32(macho.CpuArm64), 0, uint32(macho.TypeExec), 1, 16, 0, 0,
+			uint32(loadCmdCodeSignature), 16, uint32(len(content)), uint32(len(signature)),
+		))
+		content = append(content, signature...)
+		var compressed bytes.Buffer
+		fw, err := flate.NewWriter(&compressed, flate.BestSpeed)
+		require.NoError(t, err)
+		_, err = fw.Write(content)
+		require.NoError(t, err)
+		require.NoError(t, fw.Close())
 
-			t.Run("Corrupt", func(t *testing.T) {
-				tempDir := t.TempDir()
-				t.Setenv("TMPDIR", tempDir)
+		parse := func(checksum uint32) (*Package, error) {
+			files := createApp(t, appInfo(), nil)
+			delete(files, "Payload/App.app/App")
+			return parseIPA(t, createIPA(t, files, rawFile{
+				header: &zip.FileHeader{
+					Name:               "Payload/App.app/App",
+					Method:             zip.Deflate,
+					CRC32:              checksum,
+					CompressedSize64:   uint64(compressed.Len()),
+					UncompressedSize64: uint64(len(content)),
+				},
+				content: compressed.Bytes(),
+			}), minimalMetadata)
+		}
 
-				p, err := parseIPA(t, createLargeExecutableIPA(crc32.ChecksumIEEE(content)^1), minimalMetadata)
-				assert.Nil(t, p)
-				require.ErrorIs(t, err, util.ErrInvalidArgument)
+		p, err := parse(crc32.ChecksumIEEE(content))
+		require.NoError(t, err)
+		assert.Equal(t, []string{"keychain-access-groups"}, p.Metadata.Entitlements)
 
-				entries, err := os.ReadDir(tempDir)
-				require.NoError(t, err)
-				assert.Empty(t, entries)
-			})
-
-			t.Run("TempStorageUnavailable", func(t *testing.T) {
-				t.Setenv("TMPDIR", filepath.Join(t.TempDir(), "missing"))
-
-				p, err := parseIPA(t, createLargeExecutableIPA(crc32.ChecksumIEEE(content)), minimalMetadata)
-				assert.Nil(t, p)
-				require.ErrorAs(t, err, new(*fs.PathError))
-				require.NotErrorIs(t, err, util.ErrInvalidArgument)
-			})
-		})
+		p, err = parse(crc32.ChecksumIEEE(content) ^ 1)
+		assert.Nil(t, p)
+		require.ErrorIs(t, err, util.ErrInvalidArgument)
+		require.ErrorContains(t, err, "checksum error")
 	})
 
 	t.Run("InvalidMetadata", func(t *testing.T) {

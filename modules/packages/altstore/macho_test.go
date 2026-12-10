@@ -4,6 +4,7 @@
 package altstore
 
 import (
+	"bufio"
 	"bytes"
 	"debug/macho"
 	"encoding/binary"
@@ -56,7 +57,7 @@ func TestReadEntitlements(t *testing.T) {
 		}
 		for _, c := range cases {
 			t.Run(c.name, func(t *testing.T) {
-				data, err := readEntitlements(bytes.NewReader(c.data), int64(len(c.data)))
+				data, err := readEntitlements(&forwardReaderAt{r: bufio.NewReader(bytes.NewReader(c.data))}, int64(len(c.data)))
 				require.NoError(t, err)
 				assert.Equal(t, c.expected, data)
 			})
@@ -84,6 +85,10 @@ func TestReadEntitlements(t *testing.T) {
 			{name: "TooManyArchitectures", data: encodeUint32s(binary.BigEndian, macho.MagicFat, maxFatArches+1), expected: "too many architectures"},
 			{name: "TruncatedFatHeader", data: encodeUint32s(binary.BigEndian, macho.MagicFat, 1, uint32(macho.CpuArm64)), expected: "unexpected EOF"},
 			{name: "ArchitectureOutOfBounds", data: encodeUint32s(binary.BigEndian, macho.MagicFat, 1, uint32(macho.CpuArm64), 0, 1000, 32, 0), expected: "EOF"},
+			{name: "ArchitecturesOutOfOrder", data: slices.Concat(encodeUint32s(binary.BigEndian, macho.MagicFat, 2,
+				uint32(macho.CpuArm64), 0, 80, 32, 0,
+				uint32(macho.CpuArm64), 0, 48, 32, 0,
+			), header(0, 0), header(0, 0)), expected: "parts are not in file order"},
 			{name: "TruncatedHeader", data: header(0, 0)[:20], expected: "unexpected EOF"},
 			{name: "LoadCommandsTooLarge", data: header(1, maxLoadCommandsSize+1), expected: "load commands are too large"},
 			{name: "LoadCommandsOutOfBounds", data: header(1, 16), expected: "EOF"},
@@ -103,7 +108,7 @@ func TestReadEntitlements(t *testing.T) {
 		}
 		for _, c := range cases {
 			t.Run(c.name, func(t *testing.T) {
-				data, err := readEntitlements(bytes.NewReader(c.data), int64(len(c.data)))
+				data, err := readEntitlements(&forwardReaderAt{r: bufio.NewReader(bytes.NewReader(c.data))}, int64(len(c.data)))
 				assert.Nil(t, data)
 				require.ErrorContains(t, err, c.expected)
 			})
