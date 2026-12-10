@@ -218,7 +218,7 @@ func DeleteIssue(ctx context.Context, doer *user_model.User, gitRepo *git.Reposi
 	return nil
 }
 
-// AddAssigneeIfNotAssigned adds an assignee only if they isn't already assigned to the issue.
+// AddAssigneeIfNotAssigned adds an assignee only if they are not already assigned to the issue.
 // Also checks for access of assigned user
 func AddAssigneeIfNotAssigned(ctx context.Context, issue *issues_model.Issue, doer *user_model.User, assigneeID int64, notify bool) (comment *issues_model.Comment, err error) {
 	assignee, err := user_model.GetUserByID(ctx, assigneeID)
