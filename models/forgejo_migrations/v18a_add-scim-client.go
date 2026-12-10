@@ -11,7 +11,7 @@ import (
 
 func init() {
 	registerMigration(&Migration{
-		Description: "add client_service_consumer table",
+		Description: "add client table",
 		Upgrade:     addSCIMClientTable,
 	})
 }
