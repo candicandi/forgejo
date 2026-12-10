@@ -296,45 +296,40 @@ func TestAppriseNotifyURL(t *testing.T) {
 	for _, x := range []struct {
 		serverURL string
 		configKey string
-		urls      []string
 		expected  string
 	}{
-		{"http://apprise:8000", "", nil, "http://apprise:8000/notify/"},
-		{"http://apprise:8000/", "", nil, "http://apprise:8000/notify/"},
-		{"https://example.com/apprise/", "", nil, "https://example.com/apprise/notify/"},
-		{"http://apprise:8000", "my_key-1", nil, "http://apprise:8000/notify/my_key-1"},
-		{"https://example.com/apprise", "my_key-1", nil, "https://example.com/apprise/notify/my_key-1"},
-		// URLs are notified directly, even when a saved configuration is set
-		{"http://apprise:8000", "my_key-1", []string{"json://localhost"}, "http://apprise:8000/notify/"},
+		{"http://apprise:8000", "my_key-1", "http://apprise:8000/notify/my_key-1"},
+		{"http://apprise:8000/", "my_key-1", "http://apprise:8000/notify/my_key-1"},
+		{"https://example.com/apprise", "my_key-1", "https://example.com/apprise/notify/my_key-1"},
+		{"https://example.com/apprise/", "my_key-1", "https://example.com/apprise/notify/my_key-1"},
 		// a query string stays at the end
-		{"https://example.com/apprise?tenant=one", "", nil, "https://example.com/apprise/notify/?tenant=one"},
-		{"https://example.com/apprise/?tenant=one", "my_key-1", nil, "https://example.com/apprise/notify/my_key-1?tenant=one"},
+		{"https://example.com/apprise/?tenant=one", "my_key-1", "https://example.com/apprise/notify/my_key-1?tenant=one"},
 		// an address that cannot be read is left as it is
-		{"http://[::1", "", nil, "http://[::1"},
+		{"http://[::1", "my_key-1", "http://[::1"},
 	} {
-		assert.Equal(t, x.expected, appriseNotifyURL(x.serverURL, x.configKey, x.urls))
+		assert.Equal(t, x.expected, appriseNotifyURL(x.serverURL, x.configKey))
 	}
 }
 
 func TestAppriseUnmarshalForm(t *testing.T) {
-	t.Run("URLs", func(t *testing.T) {
+	t.Run("ConfigKey", func(t *testing.T) {
 		fields := appriseHandler{}.UnmarshalForm(func(form any) {
 			f := form.(*appriseForm)
 			f.ServerURL = "https://example.com/apprise/"
-			f.URLs = []string{" discord://id/token ", "", "  ", "mailto://user:pass@example.com"}
+			f.ConfigKey = "my_key"
 		})
 
-		assert.Equal(t, "https://example.com/apprise/notify/", fields.URL)
+		assert.Equal(t, "https://example.com/apprise/notify/my_key", fields.URL)
 		assert.Equal(t, http.MethodPost, fields.HTTPMethod)
 		assert.Equal(t, webhook_model.ContentTypeJSON, fields.ContentType)
 		assert.Empty(t, fields.AuthorizationHeader)
 		assert.Equal(t, &AppriseMeta{
 			ServerURL: "https://example.com/apprise/",
-			URLs:      []string{"discord://id/token", "mailto://user:pass@example.com"},
+			ConfigKey: "my_key",
 		}, fields.Metadata)
 	})
 
-	t.Run("ConfigKey", func(t *testing.T) {
+	t.Run("TagAndLogin", func(t *testing.T) {
 		fields := appriseHandler{}.UnmarshalForm(func(form any) {
 			f := form.(*appriseForm)
 			f.ServerURL = "http://apprise:8000"
@@ -351,7 +346,6 @@ func TestAppriseUnmarshalForm(t *testing.T) {
 			ServerURL: "http://apprise:8000",
 			ConfigKey: "my_key",
 			Tag:       "devops, admin",
-			URLs:      []string{},
 			Username:  "john",
 			Password:  "s3cr3t",
 		}, fields.Metadata)
@@ -361,6 +355,7 @@ func TestAppriseUnmarshalForm(t *testing.T) {
 		fields := appriseHandler{}.UnmarshalForm(func(form any) {
 			f := form.(*appriseForm)
 			f.ServerURL = "http://apprise:8000"
+			f.ConfigKey = "my_key"
 			f.Password = "s3cr3t"
 		})
 
@@ -373,6 +368,7 @@ func TestAppriseUnmarshalForm(t *testing.T) {
 			f := form.(*appriseForm)
 			f.WebhookCoreForm = forms.WebhookCoreForm{Events: "push_only", Active: true, BranchFilter: "main"}
 			f.ServerURL = "http://apprise:8000"
+			f.ConfigKey = "my_key"
 		})
 
 		assert.True(t, fields.Active)
@@ -384,7 +380,7 @@ func TestAppriseUnmarshalForm(t *testing.T) {
 func TestAppriseMetadata(t *testing.T) {
 	t.Run("Login", func(t *testing.T) {
 		hook := &webhook_model.Webhook{
-			Meta: `{"server_url":"http://apprise:8000","config_key":"my_key","tag":"devops","urls":["json://localhost"]}`,
+			Meta: `{"server_url":"http://apprise:8000","config_key":"my_key","tag":"devops"}`,
 		}
 		hook.SetHeaderAuthorization("Basic am9objpzM2NyM3Q=")
 
@@ -392,7 +388,6 @@ func TestAppriseMetadata(t *testing.T) {
 			ServerURL: "http://apprise:8000",
 			ConfigKey: "my_key",
 			Tag:       "devops",
-			URLs:      []string{"json://localhost"},
 			Username:  "john",
 			Password:  "s3cr3t",
 		}, appriseHandler{}.Metadata(hook))
@@ -446,13 +441,13 @@ func TestAppriseJSONPayload(t *testing.T) {
 	data, err := p.JSONPayload()
 	require.NoError(t, err)
 
-	newRequest := func(t *testing.T, url, meta string, event webhook_module.HookEventType) (*http.Request, ApprisePayload, ApprisePayload) {
+	newRequest := func(t *testing.T, meta string, event webhook_module.HookEventType) (*http.Request, ApprisePayload, ApprisePayload) {
 		t.Helper()
 		hook := &webhook_model.Webhook{
 			RepoID:     3,
 			IsActive:   true,
 			Type:       webhook_module.APPRISE,
-			URL:        url,
+			URL:        "http://apprise:8000/notify/my_key",
 			Meta:       meta,
 			HTTPMethod: "POST",
 		}
@@ -474,70 +469,38 @@ func TestAppriseJSONPayload(t *testing.T) {
 		return req, sent, recorded
 	}
 
-	t.Run("URLs", func(t *testing.T) {
-		req, sent, recorded := newRequest(t, "http://apprise:8000/notify/",
-			`{"server_url":"http://apprise:8000","tag":"devops","urls":["discord://id/token","json://localhost"]}`,
+	t.Run("Tag", func(t *testing.T) {
+		req, sent, recorded := newRequest(t,
+			`{"server_url":"http://apprise:8000","config_key":"my_key","tag":"devops, admin"}`,
 			webhook_module.HookEventPush)
 
 		assert.Equal(t, "POST", req.Method)
-		assert.Equal(t, "http://apprise:8000/notify/", req.URL.String())
+		assert.Equal(t, "http://apprise:8000/notify/my_key", req.URL.String())
 		assert.Equal(t, "application/json", req.Header.Get("Content-Type"))
 		assert.Equal(t, "application/json", req.Header.Get("Accept"))
 		assert.Equal(t, "push", req.Header.Get("X-Forgejo-Event"))
-		assert.Empty(t, req.Header.Get("X-Apprise-Config-ID"))
+		assert.Equal(t, "my_key", req.Header.Get("X-Apprise-Config-ID"))
 
 		assert.Equal(t, "[test/repo:test] 2 new commits", sent.Title)
 		assert.Equal(t, "info", sent.Type)
 		assert.Equal(t, "markdown", sent.Format)
-		assert.Equal(t, []string{"discord://id/token", "json://localhost"}, sent.URLs)
-		// tags only apply to a saved configuration
-		assert.Empty(t, sent.Tag)
-
-		// the URLs are hidden in the recorded delivery, everything else is kept
-		assert.Equal(t, []string{"******", "******"}, recorded.URLs)
-		recorded.URLs = sent.URLs
-		assert.Equal(t, sent, recorded)
-	})
-
-	t.Run("ConfigKeyAndTag", func(t *testing.T) {
-		req, sent, recorded := newRequest(t, "http://apprise:8000/notify/my_key",
-			`{"server_url":"http://apprise:8000","config_key":"my_key","tag":"devops, admin"}`,
-			webhook_module.HookEventPush)
-
-		assert.Equal(t, "http://apprise:8000/notify/my_key", req.URL.String())
-		assert.Equal(t, "my_key", req.Header.Get("X-Apprise-Config-ID"))
 		assert.Equal(t, "devops, admin", sent.Tag)
-		assert.Empty(t, sent.URLs)
 		assert.Equal(t, sent, recorded)
 	})
 
-	t.Run("ConfigKeyAndURLs", func(t *testing.T) {
-		req, sent, _ := newRequest(t, "http://apprise:8000/notify/",
-			`{"server_url":"http://apprise:8000","config_key":"my_key","tag":"devops","urls":["json://localhost"]}`,
+	t.Run("NoTag", func(t *testing.T) {
+		_, sent, _ := newRequest(t,
+			`{"server_url":"http://apprise:8000","config_key":"my_key"}`,
 			webhook_module.HookEventPush)
 
-		// the key still lets the server check the login against that configuration
-		assert.Equal(t, "my_key", req.Header.Get("X-Apprise-Config-ID"))
-		assert.Equal(t, []string{"json://localhost"}, sent.URLs)
 		assert.Empty(t, sent.Tag)
-	})
-
-	t.Run("ServerDefaults", func(t *testing.T) {
-		req, sent, recorded := newRequest(t, "http://apprise:8000/notify/",
-			`{"server_url":"http://apprise:8000","tag":"devops"}`,
-			webhook_module.HookEventPush)
-
-		assert.Empty(t, req.Header.Get("X-Apprise-Config-ID"))
-		assert.Empty(t, sent.URLs)
-		assert.Empty(t, sent.Tag)
-		assert.Equal(t, sent, recorded)
 	})
 
 	t.Run("NotifyType", func(t *testing.T) {
 		data, err = ActionTestPayload().JSONPayload()
 		require.NoError(t, err)
 
-		_, sent, _ := newRequest(t, "http://apprise:8000/notify/", `{"server_url":"http://apprise:8000"}`,
+		_, sent, _ := newRequest(t, `{"server_url":"http://apprise:8000","config_key":"my_key"}`,
 			webhook_module.HookEventActionRunFailure)
 
 		assert.Equal(t, "failure", sent.Type)
@@ -561,7 +524,7 @@ func TestAppriseJSONPayloadErrors(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			hook := &webhook_model.Webhook{
 				Type: webhook_module.APPRISE,
-				URL:  "http://apprise:8000/notify/",
+				URL:  "http://apprise:8000/notify/my_key",
 				Meta: x.meta,
 			}
 			task := &webhook_model.HookTask{
@@ -584,7 +547,7 @@ func TestAppriseDeliver(t *testing.T) {
 	done := make(chan struct{}, 1)
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		assert.Equal(t, "POST", r.Method)
-		assert.Equal(t, "/apprise/notify/", r.URL.Path)
+		assert.Equal(t, "/apprise/notify/my_key", r.URL.Path)
 		assert.Equal(t, "Basic am9objpzM2NyM3Q=", r.Header.Get("Authorization"))
 		assert.Equal(t, "my_key", r.Header.Get("X-Apprise-Config-ID"))
 
@@ -592,8 +555,7 @@ func TestAppriseDeliver(t *testing.T) {
 		require.NoError(t, err)
 		var payload ApprisePayload
 		require.NoError(t, json.Unmarshal(body, &payload))
-		// the Apprise API server gets the real URLs
-		assert.Equal(t, []string{"discord://id/token"}, payload.URLs)
+		assert.Equal(t, "devops", payload.Tag)
 
 		w.WriteHeader(http.StatusOK)
 		done <- struct{}{}
@@ -605,12 +567,12 @@ func TestAppriseDeliver(t *testing.T) {
 
 	hook := &webhook_model.Webhook{
 		RepoID:      3,
-		URL:         s.URL + "/apprise/notify/",
+		URL:         s.URL + "/apprise/notify/my_key",
 		HTTPMethod:  http.MethodPost,
 		ContentType: webhook_model.ContentTypeJSON,
 		IsActive:    true,
 		Type:        webhook_module.APPRISE,
-		Meta:        `{"server_url":"` + s.URL + `/apprise","config_key":"my_key","urls":["discord://id/token"]}`,
+		Meta:        `{"server_url":"` + s.URL + `/apprise","config_key":"my_key","tag":"devops"}`,
 	}
 	require.NoError(t, webhook_model.CreateWebhook(t.Context(), hook, "Basic am9objpzM2NyM3Q="))
 
@@ -630,8 +592,6 @@ func TestAppriseDeliver(t *testing.T) {
 	}
 
 	assert.True(t, hookTask.IsSucceed)
-	// neither the login nor the URLs are kept in the delivery history
+	// the login is not kept in the delivery history
 	assert.Equal(t, "Basic ******", hookTask.RequestInfo.Headers["Authorization"])
-	assert.NotContains(t, hookTask.RequestInfo.Body, "discord://id/token")
-	assert.Contains(t, hookTask.RequestInfo.Body, `"******"`)
 }

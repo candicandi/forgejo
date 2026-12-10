@@ -37,9 +37,8 @@ func (appriseHandler) Icon(size int) template.HTML {
 type appriseForm struct {
 	forms.WebhookCoreForm
 	ServerURL string `binding:"Required;ValidUrl"`
-	ConfigKey string `binding:"AlphaDash;MaxSize(128)"`
+	ConfigKey string `binding:"Required;AlphaDash;MaxSize(128)"`
 	Tag       string
-	URLs      []string `form:"apprise_url"`
 	Username  string
 	Password  string
 }
@@ -47,14 +46,6 @@ type appriseForm struct {
 func (appriseHandler) UnmarshalForm(bind func(any)) forms.WebhookForm {
 	var form appriseForm
 	bind(&form)
-
-	// Empty rows in the URL list are left out
-	urls := make([]string, 0, len(form.URLs))
-	for _, u := range form.URLs {
-		if u = strings.TrimSpace(u); u != "" {
-			urls = append(urls, u)
-		}
-	}
 
 	// The Apprise API server only needs a login when it asks for one
 	form.Username = strings.TrimSpace(form.Username)
@@ -64,7 +55,7 @@ func (appriseHandler) UnmarshalForm(bind func(any)) forms.WebhookForm {
 
 	return forms.WebhookForm{
 		WebhookCoreForm: form.WebhookCoreForm,
-		URL:             appriseNotifyURL(form.ServerURL, form.ConfigKey, urls),
+		URL:             appriseNotifyURL(form.ServerURL, form.ConfigKey),
 		ContentType:     webhook_model.ContentTypeJSON,
 		Secret:          "",
 		HTTPMethod:      http.MethodPost,
@@ -72,16 +63,14 @@ func (appriseHandler) UnmarshalForm(bind func(any)) forms.WebhookForm {
 			ServerURL: form.ServerURL,
 			ConfigKey: form.ConfigKey,
 			Tag:       strings.TrimSpace(form.Tag),
-			URLs:      urls,
 			Username:  form.Username,
 			Password:  form.Password,
 		},
 	}
 }
 
-// appriseNotifyURL returns the Apprise API address that receives the notifications.
-// URLs given here are notified directly, otherwise the saved configuration is used.
-func appriseNotifyURL(serverURL, configKey string, urls []string) string {
+// appriseNotifyURL returns the Apprise API address that notifies the saved configuration.
+func appriseNotifyURL(serverURL, configKey string) string {
 	// The address is parsed so a query string stays after the path
 	u, err := url.Parse(serverURL)
 	if err != nil {
@@ -89,29 +78,24 @@ func appriseNotifyURL(serverURL, configKey string, urls []string) string {
 	}
 
 	// Keep any base path (such as a reverse proxy sub folder) of the server
-	if len(urls) > 0 || configKey == "" {
-		return u.JoinPath("notify/").String()
-	}
 	return u.JoinPath("notify", configKey).String()
 }
 
 type (
 	// ApprisePayload is the notification sent to an Apprise API server
 	ApprisePayload struct {
-		Title  string   `json:"title"`
-		Body   string   `json:"body"`
-		Type   string   `json:"type"`
-		Format string   `json:"format"`
-		Tag    string   `json:"tag,omitempty"`
-		URLs   []string `json:"urls,omitempty"`
+		Title  string `json:"title"`
+		Body   string `json:"body"`
+		Type   string `json:"type"`
+		Format string `json:"format"`
+		Tag    string `json:"tag,omitempty"`
 	}
 
 	// AppriseMeta contains the Apprise metadata
 	AppriseMeta struct {
-		ServerURL string   `json:"server_url"`
-		ConfigKey string   `json:"config_key"`
-		Tag       string   `json:"tag"`
-		URLs      []string `json:"urls"`
+		ServerURL string `json:"server_url"`
+		ConfigKey string `json:"config_key"`
+		Tag       string `json:"tag"`
 		// The login is kept in the encrypted Authorization header only
 		Username string `json:"-"`
 		Password string `json:"-"`
@@ -359,35 +343,16 @@ func (appriseHandler) NewRequest(ctx context.Context, w *webhook_model.Webhook, 
 		return nil, nil, err
 	}
 	payload.Type = appriseNotifyType(t.EventType)
-
-	// Apprise URLs are notified directly; tags only select services of a saved configuration
-	if len(meta.URLs) > 0 {
-		payload.URLs = meta.URLs
-	} else if meta.ConfigKey != "" {
-		payload.Tag = meta.Tag
-	}
+	// Tags select which services of the saved configuration are notified
+	payload.Tag = meta.Tag
 
 	req, body, err := shared.NewJSONRequestWithPayload(payload, w, t, true)
 	if err != nil {
 		return nil, nil, err
 	}
 	req.Header.Set("Accept", "application/json")
-	// The configuration key lets the Apprise API server check the login against that configuration
-	if meta.ConfigKey != "" {
-		req.Header.Set("X-Apprise-Config-ID", meta.ConfigKey)
-	}
-
-	// Apprise URLs often hold passwords or tokens, so they are hidden from the recorded delivery
-	if len(payload.URLs) > 0 {
-		redacted := payload
-		redacted.URLs = make([]string, len(payload.URLs))
-		for i := range redacted.URLs {
-			redacted.URLs[i] = "******"
-		}
-		if body, err = json.MarshalIndent(redacted, "", "  "); err != nil {
-			return nil, nil, err
-		}
-	}
+	// Newer Apprise API servers read the configuration from this header; older ones ignore it
+	req.Header.Set("X-Apprise-Config-ID", meta.ConfigKey)
 
 	return req, body, nil
 }

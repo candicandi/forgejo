@@ -16,33 +16,15 @@
 		<input id="password" name="password" type="password" value="{{.HookMetadata.Password}}" autocomplete="off">
 		<span class="help">{{ctx.Locale.Tr "webhooks.apprise.password.helper"}}</span>
 	</div>
-	<div class="field {{if .Err_ConfigKey}}error{{end}}">
+	<div class="required field {{if .Err_ConfigKey}}error{{end}}">
 		<label for="config_key">{{ctx.Locale.Tr "webhooks.apprise.config_key.label"}}</label>
-		<input id="config_key" name="config_key" value="{{.HookMetadata.ConfigKey}}" pattern="[\w\-]+" maxlength="128">
+		<input id="config_key" name="config_key" value="{{.HookMetadata.ConfigKey}}" pattern="[\w\-]+" maxlength="128" required>
 		<span class="help">{{ctx.Locale.Tr "webhooks.apprise.config_key.helper"}}</span>
 	</div>
 	<div class="field {{if .Err_Tag}}error{{end}}">
 		<label for="tag">{{ctx.Locale.Tr "webhooks.apprise.tag.label"}}</label>
 		<input id="tag" name="tag" value="{{.HookMetadata.Tag}}">
 		<span class="help">{{ctx.Locale.Tr "webhooks.apprise.tag.helper"}}</span>
-	</div>
-	<div class="field {{if .Err_URLs}}error{{end}}">
-		<label>{{ctx.Locale.Tr "webhooks.apprise.urls.label"}}</label>
-		<div id="apprise-urls">
-			{{range .HookMetadata.URLs}}
-				<div class="ui fluid action input tw-mb-2 apprise-url">
-					<input name="apprise_url" value="{{.}}" placeholder="discord://webhook_id/webhook_token" aria-label="{{ctx.Locale.Tr "webhooks.apprise.urls.label"}}" autocomplete="off">
-					<button class="ui small icon button apprise-remove-url" type="button" title="{{ctx.Locale.Tr "remove"}}" aria-label="{{ctx.Locale.Tr "remove"}}">{{svg "octicon-trash" 16}}</button>
-				</div>
-			{{else}}
-				<div class="ui fluid action input tw-mb-2 apprise-url">
-					<input name="apprise_url" placeholder="discord://webhook_id/webhook_token" aria-label="{{ctx.Locale.Tr "webhooks.apprise.urls.label"}}" autocomplete="off">
-					<button class="ui small icon button apprise-remove-url" type="button" title="{{ctx.Locale.Tr "remove"}}" aria-label="{{ctx.Locale.Tr "remove"}}">{{svg "octicon-trash" 16}}</button>
-				</div>
-			{{end}}
-		</div>
-		<button class="ui mini button" type="button" id="apprise-add-url">{{svg "octicon-plus" 14}} {{ctx.Locale.Tr "webhooks.apprise.urls.add"}}</button>
-		<span class="help">{{ctx.Locale.Tr "webhooks.apprise.urls.helper" ("<a target=\"_blank\" rel=\"noopener\" href=\"https://appriseit.com/url-builder/\">Apprise URL Builder</a>"|TrustHTML)}}</span>
 	</div>
 	{{template "webhook/shared-settings" .}}
 </form>

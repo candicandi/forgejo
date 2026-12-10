@@ -1334,11 +1334,8 @@
 	"webhooks.apprise.password.helper": "Optional. It can be used without a username.",
 	"webhooks.apprise.config_key.label": "Config ID",
 	"form.ConfigKey": "Config ID",
-	"webhooks.apprise.config_key.helper": "Optional. The ID of a configuration saved on your Apprise API server. If this and the Apprise URLs below are both empty, your server's default URLs are notified.",
+	"webhooks.apprise.config_key.helper": "The ID of a configuration saved on your Apprise API server.",
 	"webhooks.apprise.tag.label": "Tags",
 	"webhooks.apprise.tag.helper": "Optional. Only notify the services in the saved configuration with these tags. Use a comma for \"or\", a space for \"and\", or \"all\" for every service. Leave empty to notify the services that have no tags.",
-	"webhooks.apprise.urls.label": "Apprise URLs",
-	"webhooks.apprise.urls.add": "Add URL",
-	"webhooks.apprise.urls.helper": "Optional. Notify these URLs directly instead of the saved configuration. Tags are not used with them. The %[1]s can help you make one.",
 	"meta.last_line": "Thank you for translating Forgejo! This line isn't seen by the users but it serves other purposes in the translation management. You can place a fun fact in the translation instead of translating it."
 }
