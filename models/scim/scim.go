@@ -39,12 +39,6 @@ type ErrSCIMClientAlreadyExist struct {
 	Name string
 }
 
-// IsErrSourceAlreadyExist checks if an error is a ErrSourceAlreadyExist.
-func IsErrSCIMClientAlreadyExist(err error) bool {
-	_, ok := err.(ErrSCIMClientAlreadyExist)
-	return ok
-}
-
 func (err ErrSCIMClientAlreadyExist) Error() string {
 	return fmt.Sprintf("SCIMClient already exists [name: %s]", err.Name)
 }
