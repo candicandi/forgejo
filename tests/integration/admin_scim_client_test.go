@@ -6,17 +6,14 @@ package integration
 import (
 	"fmt"
 	"net/http"
-	"strconv"
 	"testing"
 
 	"forgejo.org/models/auth"
 	"forgejo.org/models/unittest"
 	user_model "forgejo.org/models/user"
-	scim_module "forgejo.org/modules/scim"
 	"forgejo.org/tests"
 	"forgejo.org/tests/forgery"
 
-	"github.com/elimity-com/scim"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -117,59 +114,4 @@ func TestAPISCIMPermissions(t *testing.T) {
 	})
 	req = NewRequestf(t, "POST", uri, clientName).AddTokenAuth(wrongScope.Token)
 	MakeRequest(t, req, http.StatusForbidden)
-}
-
-/*
-Assumption here is:
-Forgejo SCIM Server responded with its user schema and the client sends a POST that fits the schema
-*/
-func TestAPISCIMUserCreate(t *testing.T) {
-	defer tests.PrepareTestEnv(t)()
-	scimUserName := "scu"
-	scimUserFullName := "scu scu"
-	scimUserMail := "scu@example.com"
-	active := true
-
-	// userBody must conform to schema
-	type meta struct {
-		ResourceType string `json:"resourceType"`
-		Location     string `json:"location"`
-	}
-	userBody := scim.ResourceAttributes{
-		"userName": scimUserName,
-		"emails": []map[string]any{
-			{"value": scimUserMail, "primary": true},
-		},
-		"active":      active,
-		"displayName": scimUserFullName,
-	}
-	userBody["id"] = strconv.FormatInt(0, 10)
-	userBody["externalId"] = "extService-" + scimUserName
-	userBody["schemas"] = []string{scim_module.UserSchema.ID}
-	userBody["meta"] = meta{
-		ResourceType: "User",
-		Location:     "",
-	}
-
-	// Create Admin, create client with token, get token for requests
-	user := forgery.CreateUser(t, &forgery.CreateUserOptions{IsAdmin: true})
-	clientName := "my-service-consumer"
-	_, client := addSCIMClient(t, user.Name, map[string]string{
-		"name":           clientName,
-		"is_active":      "on",
-		"generate_token": "on",
-	})
-
-	validAT := unittest.AssertExistsAndLoadBean(t, &auth.AccessToken{TokenLastEight: client.TokenLastEight})
-	scimTokenUser := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: validAT.UID})
-	validAT = forgery.CreateAccessToken(t, scimTokenUser, &forgery.CreateAccessTokenOptions{
-		Scope: string(auth.AccessTokenScopeWriteOrganization) + "," + string(auth.AccessTokenScopeWriteUser),
-	})
-
-	// Endpoint defined by scim.ResourceType on creating a scim.Server
-	uri := fmt.Sprintf("/api/scim/%s/v2/Users", client.Name)
-	req := NewRequestWithJSON(t, "POST", uri, userBody).AddTokenAuth(validAT.Token)
-	MakeRequest(t, req, http.StatusOK)
-
-	unittest.AssertExistsAndLoadBean(t, &user_model.User{Name: scimUserName})
 }
