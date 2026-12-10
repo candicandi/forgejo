@@ -177,8 +177,8 @@ func TestExpandInstanceReusableWorkflows(t *testing.T) {
 		{
 			name: "non-public repo",
 			ref: &model.NonLocalReusableWorkflowReference{
-				Org:  "user2",
-				Repo: "repo2",
+				Org:  "user2", // public
+				Repo: "repo2", // private
 			},
 			hasExpose:     false,
 			errorContains: "repo2: repo does not exist",
@@ -186,13 +186,13 @@ func TestExpandInstanceReusableWorkflows(t *testing.T) {
 		{
 			name: "public repo",
 			ref: &model.NonLocalReusableWorkflowReference{
-				Org:         "user2",
-				Repo:        "repo1",
+				Org:         "user2", // public
+				Repo:        "repo1", // public
 				GitPlatform: "forgejo",
 				Filename:    "reusable-1.yml",
 				Ref:         "main",
 			},
-			// should still work as this repo is public
+			// shouldn't matter as user2/repo1 is public/public
 			hasExpose: false,
 			repo:      "./TestExpandLocalReusableWorkflows",
 		},
