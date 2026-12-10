@@ -52,7 +52,7 @@ func AddIssueSubscription(ctx *context.APIContext) {
 	//   "201":
 	//     description: Successfully Subscribed
 	//   "304":
-	//     description: User can only subscribe itself if he is no admin
+	//     description: Only site admins can change another user's subscription
 	//   "404":
 	//     "$ref": "#/responses/notFound"
 
@@ -87,7 +87,7 @@ func DelIssueSubscription(ctx *context.APIContext) {
 	//   required: true
 	// - name: user
 	//   in: path
-	//   description: user witch unsubscribe
+	//   description: user to unsubscribe
 	//   type: string
 	//   required: true
 	// responses:
@@ -96,7 +96,7 @@ func DelIssueSubscription(ctx *context.APIContext) {
 	//   "201":
 	//     description: Successfully Unsubscribed
 	//   "304":
-	//     description: User can only subscribe itself if he is no admin
+	//     description: Only site admins can change another user's subscription
 	//   "404":
 	//     "$ref": "#/responses/notFound"
 
@@ -120,7 +120,7 @@ func setIssueSubscription(ctx *context.APIContext, watch bool) {
 		return
 	}
 
-	// only admin and user for itself can change subscription
+	// only an admin or the user themself can change the subscription
 	if user.ID != ctx.Doer().ID && !ctx.IsUserSiteAdmin() {
 		ctx.Error(http.StatusForbidden, "User", fmt.Errorf("%s is not permitted to change subscriptions for %s", ctx.Doer().Name, user.Name))
 		return

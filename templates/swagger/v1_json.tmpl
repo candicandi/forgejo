@@ -13754,7 +13754,7 @@
             "description": "Successfully Subscribed"
           },
           "304": {
-            "description": "User can only subscribe itself if he is no admin"
+            "description": "Only site admins can change another user's subscription"
           },
           "404": {
             "$ref": "#/responses/notFound"
@@ -13798,7 +13798,7 @@
           },
           {
             "type": "string",
-            "description": "user witch unsubscribe",
+            "description": "user to unsubscribe",
             "name": "user",
             "in": "path",
             "required": true
@@ -13812,7 +13812,7 @@
             "description": "Successfully Unsubscribed"
           },
           "304": {
-            "description": "User can only subscribe itself if he is no admin"
+            "description": "Only site admins can change another user's subscription"
           },
           "404": {
             "$ref": "#/responses/notFound"
