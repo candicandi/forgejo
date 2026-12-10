@@ -408,10 +408,13 @@ func PackageSettings(ctx *context.Context) {
 	ctx.Data["IsPackagesPage"] = true
 	ctx.Data["PackageDescriptor"] = pd
 
-	repos, _, _ := repo_model.GetUserRepositories(ctx, &repo_model.SearchRepoOptions{
-		Actor:   pd.Owner,
-		Private: true,
-		OrderBy: db.SearchOrderByAlphabetically,
+	repos, _, _ := repo_model.SearchRepository(ctx, &repo_model.SearchRepoOptions{
+		ListOptions: db.ListOptionsAll,
+		Actor:       ctx.Doer,
+		OwnerID:     pd.Owner.ID,
+		Private:     true,
+		OrderBy:     db.SearchOrderByAlphabetically,
+		Collaborate: optional.Some(false),
 	})
 	ctx.Data["Repos"] = repos
 	ctx.Data["CanWritePackages"] = ctx.Package.AccessMode >= perm.AccessModeWrite || ctx.IsUserSiteAdmin()

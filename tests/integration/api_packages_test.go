@@ -16,6 +16,7 @@ import (
 	"forgejo.org/models/db"
 	packages_model "forgejo.org/models/packages"
 	container_model "forgejo.org/models/packages/container"
+	repo_model "forgejo.org/models/repo"
 	unit_model "forgejo.org/models/unit"
 	"forgejo.org/models/unittest"
 	user_model "forgejo.org/models/user"
@@ -30,6 +31,7 @@ import (
 	"forgejo.org/tests"
 	"forgejo.org/tests/forgery"
 
+	"github.com/PuerkitoBio/goquery"
 	"github.com/pquerna/otp/totp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -192,6 +194,55 @@ func TestPackageAPI(t *testing.T) {
 		req = NewRequest(t, "DELETE", fmt.Sprintf("/api/v1/packages/%s/generic/%s/%s", user.Name, packageName, packageVersion)).
 			AddTokenAuth(tokenWritePackage)
 		MakeRequest(t, req, http.StatusNoContent)
+	})
+}
+
+func TestPackageSettings(t *testing.T) {
+	defer tests.PrepareTestEnv(t)()
+	defer test.MockVariableValue(&setting.API.DefaultPagingNum, 1)()
+
+	admin := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 1})
+	org := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 23})
+	user := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 5}) // user has package write access but no access to the private repository
+	publicRepo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 40, OwnerID: org.ID, IsPrivate: false})
+	privateRepo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: 41, OwnerID: org.ID, IsPrivate: true})
+
+	req := NewRequestWithBody(t, "PUT", fmt.Sprintf("/api/packages/%s/generic/test-package/1.0.3/file.bin", org.Name), bytes.NewReader([]byte{})).
+		AddBasicAuth(user.Name)
+	MakeRequest(t, req, http.StatusCreated)
+
+	settingsURL := fmt.Sprintf("/%s/-/packages/generic/test-package/1.0.3/settings", org.Name)
+
+	t.Run("Repositories", func(t *testing.T) {
+		defer tests.PrintCurrentTest(t)()
+
+		for doer, expected := range map[*user_model.User][]string{
+			admin: {privateRepo.Name, publicRepo.Name},
+			user:  {publicRepo.Name},
+		} {
+			resp := loginUser(t, doer.Name).MakeRequest(t, NewRequest(t, "GET", settingsURL), http.StatusOK)
+			repos := NewHTMLParser(t, resp.Body).Find("form .menu .item").Map(func(_ int, s *goquery.Selection) string {
+				return s.Text()
+			})
+			assert.Equal(t, expected, repos, doer.Name)
+		}
+	})
+
+	t.Run("LinkedToInaccessibleRepository", func(t *testing.T) {
+		defer tests.PrintCurrentTest(t)()
+
+		p, err := packages_model.GetPackageByName(db.DefaultContext, org.ID, packages_model.TypeGeneric, "test-package")
+		require.NoError(t, err)
+		require.NoError(t, packages_model.SetRepositoryLink(db.DefaultContext, p.ID, privateRepo.ID))
+
+		session := loginUser(t, user.Name)
+		resp := session.MakeRequest(t, NewRequest(t, "GET", settingsURL), http.StatusOK)
+		assert.NotContains(t, resp.Body.String(), privateRepo.Name)
+
+		repoID, _ := NewHTMLParser(t, resp.Body).Find(`input[name="repo_id"]`).Attr("value")
+		req := NewRequestWithValues(t, "POST", settingsURL, map[string]string{"action": "link", "repo_id": repoID})
+		session.MakeRequest(t, req, http.StatusSeeOther)
+		unittest.AssertExistsAndLoadBean(t, &packages_model.Package{ID: p.ID, RepoID: privateRepo.ID})
 	})
 }
 
