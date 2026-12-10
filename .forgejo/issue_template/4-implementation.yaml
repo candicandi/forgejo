@@ -26,7 +26,7 @@ body:
         * The problem(s) this change fixes have been described and verified.
         * Potential solutions to the problem have been considered and this one was chosen.
         * The written details of this task have been agreed on. Details can be left open if you don't suggest they are "decided" in this task.
-      * Want to learn more? [→ Workflow documentation](), [→ Discussion issue](https://codeberg.org/forgejo/discussions/issues/415).
+      * Want to learn more? [→ Workflow documentation](https://forgejo.org/docs/next/contributor/issue_workflow/), [→ Discussion issue](https://codeberg.org/forgejo/discussions/issues/415).
       
       </details>
 - type: textarea

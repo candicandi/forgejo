@@ -24,7 +24,7 @@ body:
         * ... in the scope of interaction design / UX?
         * ... in the scope of visual / UI design?
         * ... in the scope of technical / architectural design?
-      * Want to learn more? [→ Workflow documentation](), [→ Discussion issue](https://codeberg.org/forgejo/discussions/issues/415).
+      * Want to learn more? [→ Workflow documentation](https://forgejo.org/docs/next/contributor/issue_workflow/), [→ Discussion issue](https://codeberg.org/forgejo/discussions/issues/415).
       
       </details>
 - type: textarea

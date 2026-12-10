@@ -9,9 +9,9 @@ body:
 - type: markdown
   attributes:
     value: |
-      ### New workflow
+      ### Our issue workflow
       
-      We are currently experimenting with a new workflow to manage issues and better understand your problems and needs.
+      Forgejo is using a **custom issue workflow** to manage issues and understand your problems and needs.
       
       You are currently following a template that is intended to users familiar with Forgejo's technology.
       Most users and Forgejo admins are asked to instead file a "problem report".

@@ -25,7 +25,7 @@ body:
       * Who is interested in working on ...
         * This research? (If no one, the user research team will consider to take over)
         * The next steps?
-      * Want to learn more? [→ Workflow documentation](), [→ Discussion issue](https://codeberg.org/forgejo/discussions/issues/415).
+      * Want to learn more? [→ Workflow documentation](https://forgejo.org/docs/next/contributor/issue_workflow/), [→ Discussion issue](https://codeberg.org/forgejo/discussions/issues/415).
       
       </details>
 - type: textarea
