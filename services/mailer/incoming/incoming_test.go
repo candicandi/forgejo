@@ -4,9 +4,17 @@
 package incoming
 
 import (
+	"bufio"
+	"context"
 	"encoding/base64"
+	"fmt"
+	"net"
 	"strings"
 	"testing"
+	"time"
+
+	"forgejo.org/modules/setting"
+	"forgejo.org/modules/test"
 
 	"github.com/emersion/go-imap"
 	"github.com/jhillyerd/enmime/v2"
@@ -384,4 +392,137 @@ func TestGetContentFromMailReader(t *testing.T) {
 	)
 	require.NoError(t, err)
 	assert.Equal(t, expectedAttachment, content.Attachments[0].Content)
+}
+
+func TestProcessIncomingEmailsShutdown(t *testing.T) {
+	start := func(t *testing.T, messages int, stopAnsweringAt string) (shutdown, hammer context.CancelFunc, received <-chan string, result <-chan error) {
+		listener, err := net.Listen("tcp", "127.0.0.1:0")
+		require.NoError(t, err)
+		t.Cleanup(func() { listener.Close() })
+
+		addr := listener.Addr().(*net.TCPAddr)
+		t.Cleanup(test.MockVariableValue(&setting.IncomingEmail.Host, addr.IP.String()))
+		t.Cleanup(test.MockVariableValue(&setting.IncomingEmail.Port, addr.Port))
+
+		ctx, shutdown := context.WithCancel(t.Context())
+		hammerCtx, hammer := context.WithCancel(t.Context())
+		commands := make(chan string, 20)
+		go func() {
+			conn, err := listener.Accept()
+			if err != nil {
+				return
+			}
+			defer conn.Close()
+
+			answering := true
+			answer := func(format string, args ...any) {
+				if answering {
+					fmt.Fprintf(conn, format+"\r\n", args...)
+				}
+			}
+			idleTag := ""
+			answering = stopAnsweringAt != "GREETING"
+			commands <- "GREETING"
+			answer("* OK ready")
+			for scanner := bufio.NewScanner(conn); scanner.Scan(); {
+				tag, command, _ := strings.Cut(scanner.Text(), " ")
+				if idleTag != "" {
+					tag, command = idleTag, scanner.Text()
+				}
+				name, _, _ := strings.Cut(command, " ")
+				answering = answering && name != stopAnsweringAt
+				switch {
+				case idleTag != "" && command != "DONE":
+					answer("%s BAD Expected DONE", tag)
+					idleTag = ""
+				case name == "IDLE":
+					answer("+ idling")
+					idleTag = tag
+				case name == "CAPABILITY":
+					answer("* CAPABILITY IMAP4rev1 IDLE")
+					answer("%s OK done", tag)
+				case name == "SEARCH" && messages > 0:
+					ids := "* SEARCH"
+					for i := range messages {
+						ids += fmt.Sprintf(" %d", i+1)
+					}
+					answer("%s", ids)
+					answer("%s OK done", tag)
+				case name == "FETCH":
+					shutdown()
+					for i := range messages {
+						answer("* %d FETCH (BODY[] {0}\r\n)", i+1)
+					}
+					answer("%s OK done", tag)
+				default:
+					answer("%s OK done", tag)
+					idleTag = ""
+				}
+				commands <- name
+			}
+		}()
+
+		errs := make(chan error, 1)
+		go func() { errs <- processIncomingEmails(ctx, hammerCtx) }()
+		return shutdown, hammer, commands, errs
+	}
+	waitFor := func(t *testing.T, received <-chan string, expected string) {
+		for {
+			select {
+			case command := <-received:
+				if command == expected {
+					return
+				}
+			case <-time.After(10 * time.Second):
+				require.FailNow(t, "command not received", expected)
+			}
+		}
+	}
+
+	t.Run("Idle", func(t *testing.T) {
+		shutdown, _, received, result := start(t, 0, "")
+		waitFor(t, received, "IDLE")
+		shutdown()
+
+		select {
+		case err := <-result:
+			require.NoError(t, err)
+		case <-time.After(10 * time.Second):
+			require.FailNow(t, "still running after shutdown")
+		}
+		assert.Equal(t, "DONE", <-received)
+		assert.Equal(t, "LOGOUT", <-received)
+	})
+
+	t.Run("Fetch", func(t *testing.T) {
+		_, _, received, result := start(t, 50, "")
+		waitFor(t, received, "FETCH")
+
+		select {
+		case err := <-result:
+			require.NoError(t, err)
+		case <-time.After(10 * time.Second):
+			require.FailNow(t, "still running after shutdown")
+		}
+		assert.Empty(t, received)
+	})
+
+	for _, command := range []string{"GREETING", "LOGIN", "DONE", "LOGOUT"} {
+		t.Run("NoResponseTo"+command, func(t *testing.T) {
+			shutdown, hammer, received, result := start(t, 0, command)
+			if command == "DONE" || command == "LOGOUT" {
+				waitFor(t, received, "IDLE")
+				shutdown()
+			}
+			waitFor(t, received, command)
+			shutdown()
+			hammer()
+
+			select {
+			case <-result:
+			case <-time.After(10 * time.Second):
+				require.FailNow(t, "still running after hammer time")
+			}
+		})
+	}
 }

@@ -6,8 +6,10 @@ package incoming
 import (
 	"context"
 	"crypto/tls"
+	"errors"
 	"fmt"
 	"mime"
+	"net"
 	net_mail "net/mail"
 	"regexp"
 	"slices"
@@ -74,7 +76,7 @@ func Init(ctx context.Context) error {
 						}
 					}()
 
-					if err := processIncomingEmails(ctx); err != nil {
+					if err := processIncomingEmails(ctx, graceful.GetManager().HammerContext()); err != nil {
 						log.Error("Error while processing incoming emails: %v", err)
 					}
 					select {
@@ -92,7 +94,7 @@ func Init(ctx context.Context) error {
 }
 
 // processIncomingEmails is the "main" method with the wait/process loop
-func processIncomingEmails(ctx context.Context) error {
+func processIncomingEmails(ctx, hammerCtx context.Context) error {
 	// Prevent any panic while handling the email from bubbling up to the worker loop and shutting down the server
 	defer func() {
 		if r := recover(); r != nil {
@@ -102,13 +104,17 @@ func processIncomingEmails(ctx context.Context) error {
 
 	server := fmt.Sprintf("%s:%d", setting.IncomingEmail.Host, setting.IncomingEmail.Port)
 
-	var c *client.Client
-	var err error
-	if setting.IncomingEmail.UseTLS {
-		c, err = client.DialTLS(server, &tls.Config{InsecureSkipVerify: setting.IncomingEmail.SkipTLSVerify})
-	} else {
-		c, err = client.Dial(server)
+	conn, err := new(net.Dialer).DialContext(ctx, "tcp", server)
+	if err != nil {
+		return fmt.Errorf("could not connect to server '%s': %w", server, err)
 	}
+	defer conn.Close()
+	// The server might never respond. Close the connection at hammer time to unblock any pending command.
+	defer context.AfterFunc(hammerCtx, func() { conn.Close() })()
+	if setting.IncomingEmail.UseTLS {
+		conn = tls.Client(conn, &tls.Config{ServerName: setting.IncomingEmail.Host, InsecureSkipVerify: setting.IncomingEmail.SkipTLSVerify})
+	}
+	c, err := client.New(conn)
 	if err != nil {
 		return fmt.Errorf("could not connect to server '%s': %w", server, err)
 	}
@@ -117,7 +123,7 @@ func processIncomingEmails(ctx context.Context) error {
 		return fmt.Errorf("could not login: %w", err)
 	}
 	defer func() {
-		if err := c.Logout(); err != nil {
+		if err := c.Logout(); err != nil && !errors.Is(err, net.ErrClosed) {
 			log.Error("Logout from incoming email server failed: %v", err)
 		}
 	}()
@@ -134,7 +140,11 @@ func processIncomingEmails(ctx context.Context) error {
 		case <-ctx.Done():
 			return nil
 		default:
-			if err := processMessages(ctx, c); err != nil {
+			err := processMessages(ctx, c)
+			if ctx.Err() != nil {
+				return nil
+			}
+			if err != nil {
 				return fmt.Errorf("could not process messages: %w", err)
 			}
 			if err := waitForUpdates(ctx, c); err != nil {
@@ -166,6 +176,7 @@ func waitForUpdates(ctx context.Context, c *client.Client) error {
 	})
 
 	stopped := false
+	done := ctx.Done()
 	for {
 		select {
 		case update := <-updates:
@@ -182,8 +193,13 @@ func waitForUpdates(ctx context.Context, c *client.Client) error {
 				return fmt.Errorf("imap idle failed: %w", err)
 			}
 			return nil
-		case <-ctx.Done():
-			return nil
+		case <-done:
+			// No other command can be sent until IDLE has ended.
+			done = nil
+			if !stopped {
+				close(stop)
+				stopped = true
+			}
 		}
 	}
 }
@@ -222,6 +238,8 @@ loop:
 	for {
 		select {
 		case <-ctx.Done():
+			// The server marks fetched messages as seen. Close the connection to keep the remaining ones for the next start.
+			_ = c.Terminate()
 			break loop
 		case msg, ok := <-messages:
 			if !ok {
@@ -299,6 +317,9 @@ loop:
 		}
 	}
 
+	// Fetch blocks until the messages it already received have been read.
+	for range messages {
+	}
 	if err := <-errs; err != nil {
 		return fmt.Errorf("imap fetch failed: %w", err)
 	}
