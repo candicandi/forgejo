@@ -26,6 +26,7 @@ type SearchUserOptions struct {
 	UID           int64
 	LoginName     string                 // this option should be used only for admin user
 	SourceID      optional.Option[int64] // this option should be used only for admin user
+	SCIMClientID  optional.Option[int64] // this option should be used only for admin user
 	OrderBy       db.SearchOrderBy
 	Visible       []structs.VisibleType
 	Actor         *User // The user doing the search
@@ -129,6 +130,10 @@ func (opts *SearchUserOptions) toSearchQueryBase(ctx context.Context) *xorm.Sess
 
 	if has, value := opts.AccountType.Get(); has {
 		cond = cond.And(builder.Eq{"type": value})
+	}
+
+	if has, value := opts.SCIMClientID.Get(); has {
+		cond = cond.And(builder.Eq{"scim_client_id": value})
 	}
 
 	e := db.GetEngine(ctx)

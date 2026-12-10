@@ -209,8 +209,8 @@ func (h userResourceHandler) GetAll(r *http.Request, params scim.ListRequestPara
 	ctx := r.Context()
 
 	opts := &user.SearchUserOptions{
-		SourceID: forgejo_optional.Some[int64](h.sourceID),
-		Actor:    &user.User{IsAdmin: true},
+		SCIMClientID: forgejo_optional.Some[int64](h.sourceID),
+		Actor:        &user.User{IsAdmin: true},
 	}
 
 	// count=0 means "return totalResults only, no resources" (RFC 7644 §3.4.2.4).
