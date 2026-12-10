@@ -39,8 +39,8 @@ func resolveUser(r *http.Request, id string, sourceID int64) (*user.User, error)
 		}
 		return nil, err
 	}
-	// Exclude orgs, remote users and bots
-	if u.Type != user.UserTypeIndividual || u.LoginSource != sourceID {
+	// Exclude orgs, remote users and bots and users that are not created by this SCIMClient
+	if u.Type != user.UserTypeIndividual || u.SCIMClientID != sourceID {
 		return nil, errors.ScimErrorResourceNotFound(id)
 	}
 	return u, nil
