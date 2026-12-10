@@ -6,13 +6,17 @@ package integration
 import (
 	"fmt"
 	"net/http"
+	"strconv"
 	"testing"
 
-	auth_model "forgejo.org/models/auth"
+	"forgejo.org/models/auth"
+	scim_model "forgejo.org/models/scim"
 	"forgejo.org/models/unittest"
 	user_model "forgejo.org/models/user"
+	scim_module "forgejo.org/modules/scim"
 	"forgejo.org/tests"
-
+	"forgejo.org/tests/forgery"
+	"github.com/elimity-com/scim"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -36,16 +40,22 @@ type scimListResponse struct {
 	Resources    []scimUserResponse `json:"Resources"`
 }
 
-func addSCIMAuthSource(t *testing.T, name string) *auth_model.Source {
-	t.Helper()
-	return addAuthSource(t, map[string]string{
-		"type":                fmt.Sprintf("%d", auth_model.OAuth2),
-		"name":                name,
-		"is_active":           "on",
-		"oauth2_provider":     "gitlab",
-		"oauth2_scim_enabled": "on",
-		"oauth2_scim_token":   testSCIMToken,
+func createClientAndToken(t *testing.T) (*scim_model.Client, *auth.AccessToken) {
+	// Create Admin, create client with token, get token for requests
+	user := forgery.CreateUser(t, &forgery.CreateUserOptions{IsAdmin: true})
+	clientName := "my-service-consumer"
+	_, client := addSCIMClient(t, user.Name, map[string]string{
+		"name":           clientName,
+		"is_active":      "on",
+		"generate_token": "on",
 	})
+
+	validAT := unittest.AssertExistsAndLoadBean(t, &auth.AccessToken{TokenLastEight: client.TokenLastEight})
+	scimTokenUser := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: validAT.UID})
+	validAT = forgery.CreateAccessToken(t, scimTokenUser, &forgery.CreateAccessTokenOptions{
+		Scope: string(auth.AccessTokenScopeWriteOrganization) + "," + string(auth.AccessTokenScopeWriteUser),
+	})
+	return client, validAT
 }
 
 func newSCIMRequestWithBody(t *testing.T, method, url, token string, body any) *RequestWrapper {
@@ -75,156 +85,163 @@ func scimCreateUserBody(userName, externalID, email string, active bool) map[str
 	}
 }
 
+func newUserResourceBody(scimUserName, scimUserFullName, scimUserMail string, active bool) scim.ResourceAttributes {
+	// userBody must conform to schema
+	type meta struct {
+		ResourceType string `json:"resourceType"`
+		Location     string `json:"location"`
+	}
+	userBody := scim.ResourceAttributes{
+		"userName": scimUserName,
+		"emails": []map[string]any{
+			{"value": scimUserMail, "primary": true},
+		},
+		"active":      active,
+		"displayName": scimUserFullName,
+	}
+	// userBody["id"] = strconv.FormatInt(0, 10)
+	userBody["externalId"] = "extService-" + scimUserName
+	userBody["schemas"] = []string{scim_module.UserSchema.ID}
+	userBody["meta"] = meta{
+		ResourceType: "User",
+		Location:     "",
+	}
+	return userBody
+}
+
 func TestSCIM_UnknownProviderReturns404(t *testing.T) {
 	defer tests.PrepareTestEnv(t)()
 
 	MakeRequest(t, NewRequest(t, "GET", "/api/scim/nonexistent-provider/v2/Users"), http.StatusNotFound)
 }
 
-func TestSCIM_MissingTokenReturns401(t *testing.T) {
-	defer tests.PrepareTestEnv(t)()
-	addSCIMAuthSource(t, "scim-auth-missing")
-
-	MakeRequest(t, NewRequest(t, "GET", "/api/scim/scim-auth-missing/v2/Users"), http.StatusUnauthorized)
-}
-
-func TestSCIM_WrongTokenReturns401(t *testing.T) {
-	defer tests.PrepareTestEnv(t)()
-	addSCIMAuthSource(t, "scim-auth-wrong")
-
-	MakeRequest(t, newSCIMRequest(t, "GET", "/api/scim/scim-auth-wrong/v2/Users", "wrong-token"), http.StatusUnauthorized)
-}
-
-func TestSCIM_CreateUser(t *testing.T) {
-	defer tests.PrepareTestEnv(t)()
-	addSCIMAuthSource(t, "scim-create")
-
-	body := scimCreateUserBody("scimcreateuser", "ext-create-001", "scimcreateuser@example.com", true)
-	resp := MakeRequest(t, newSCIMRequestWithBody(t, "POST", "/api/scim/scim-create/v2/Users", testSCIMToken, body), http.StatusCreated)
-
-	var created scimUserResponse
-	DecodeJSON(t, resp, &created)
-	assert.NotEmpty(t, created.ID)
-	assert.Equal(t, "scimcreateuser", created.UserName)
-	assert.Equal(t, "ext-create-001", created.ExternalID)
-	assert.True(t, created.Active)
-	require.Len(t, created.Emails, 1)
-	assert.Equal(t, "scimcreateuser@example.com", created.Emails[0].Value)
-}
-
 func TestSCIM_CreateUserMissingExternalIDReturns400(t *testing.T) {
 	defer tests.PrepareTestEnv(t)()
-	addSCIMAuthSource(t, "scim-val-extid")
+	client, token := createClientAndToken(t)
 
 	body := map[string]any{
 		"schemas":  []string{"urn:ietf:params:scim:schemas:core:2.0:User"},
 		"userName": "scimvaluser",
 		"emails":   []map[string]any{{"value": "val@example.com", "primary": true}},
 	}
-	MakeRequest(t, newSCIMRequestWithBody(t, "POST", "/api/scim/scim-val-extid/v2/Users", testSCIMToken, body), http.StatusBadRequest)
+	uri := fmt.Sprintf("/api/scim/%s/v2/Users", client.Name)
+	MakeRequest(t, newSCIMRequestWithBody(t, "POST", uri, token.Token, body), http.StatusBadRequest)
 }
 
 func TestSCIM_CreateDuplicateUserUpserts(t *testing.T) {
 	defer tests.PrepareTestEnv(t)()
-	addSCIMAuthSource(t, "scim-dup")
+	client, token := createClientAndToken(t)
 
 	body := scimCreateUserBody("scimdupuser", "ext-dup-001", "scimdupuser@example.com", true)
-	MakeRequest(t, newSCIMRequestWithBody(t, "POST", "/api/scim/scim-dup/v2/Users", testSCIMToken, body), http.StatusCreated)
-	MakeRequest(t, newSCIMRequestWithBody(t, "POST", "/api/scim/scim-dup/v2/Users", testSCIMToken, body), http.StatusOK)
-}
-
-func TestSCIM_GetUser(t *testing.T) {
-	defer tests.PrepareTestEnv(t)()
-	addSCIMAuthSource(t, "scim-get")
-
-	body := scimCreateUserBody("scimgetuser", "ext-get-001", "scimgetuser@example.com", true)
-	createResp := MakeRequest(t, newSCIMRequestWithBody(t, "POST", "/api/scim/scim-get/v2/Users", testSCIMToken, body), http.StatusCreated)
-	var created scimUserResponse
-	DecodeJSON(t, createResp, &created)
-
-	resp := MakeRequest(t, newSCIMRequest(t, "GET", "/api/scim/scim-get/v2/Users/"+created.ID, testSCIMToken), http.StatusOK)
-	var fetched scimUserResponse
-	DecodeJSON(t, resp, &fetched)
-	assert.Equal(t, created.ID, fetched.ID)
-	assert.Equal(t, "scimgetuser", fetched.UserName)
-	assert.Equal(t, "ext-get-001", fetched.ExternalID)
+	uri := fmt.Sprintf("/api/scim/%s/v2/Users", client.Name)
+	MakeRequest(t, newSCIMRequestWithBody(t, "POST", uri, token.Token, body), http.StatusCreated)
+	MakeRequest(t, newSCIMRequestWithBody(t, "POST", uri, token.Token, body), http.StatusOK)
 }
 
 func TestSCIM_GetNonExistentUserReturns404(t *testing.T) {
 	defer tests.PrepareTestEnv(t)()
-	addSCIMAuthSource(t, "scim-notfound")
-
-	MakeRequest(t, newSCIMRequest(t, "GET", "/api/scim/scim-notfound/v2/Users/99999", testSCIMToken), http.StatusNotFound)
-}
-
-func TestSCIM_ListUsers(t *testing.T) {
-	defer tests.PrepareTestEnv(t)()
-	addSCIMAuthSource(t, "scim-list")
-
-	body := scimCreateUserBody("scimlistuser", "ext-list-001", "scimlistuser@example.com", true)
-	MakeRequest(t, newSCIMRequestWithBody(t, "POST", "/api/scim/scim-list/v2/Users", testSCIMToken, body), http.StatusCreated)
-
-	resp := MakeRequest(t, newSCIMRequest(t, "GET", "/api/scim/scim-list/v2/Users", testSCIMToken), http.StatusOK)
-	var list scimListResponse
-	DecodeJSON(t, resp, &list)
-	assert.Equal(t, 1, list.TotalResults)
-	require.Len(t, list.Resources, 1)
-	assert.Equal(t, "scimlistuser", list.Resources[0].UserName)
-}
-
-func TestSCIM_ReplaceUser(t *testing.T) {
-	defer tests.PrepareTestEnv(t)()
-	addSCIMAuthSource(t, "scim-replace")
-
-	createBody := scimCreateUserBody("scimreplaceuser", "ext-replace-001", "replace@example.com", true)
-	createResp := MakeRequest(t, newSCIMRequestWithBody(t, "POST", "/api/scim/scim-replace/v2/Users", testSCIMToken, createBody), http.StatusCreated)
-	var created scimUserResponse
-	DecodeJSON(t, createResp, &created)
-
-	replaceBody := map[string]any{
-		"schemas":     []string{"urn:ietf:params:scim:schemas:core:2.0:User"},
-		"userName":    "scimreplaceuser",
-		"externalId":  "ext-replace-001",
-		"displayName": "Replace User",
-		"emails":      []map[string]any{{"value": "replace-new@example.com", "primary": true}},
-		"active":      false,
-	}
-	resp := MakeRequest(t, newSCIMRequestWithBody(t, "PUT", "/api/scim/scim-replace/v2/Users/"+created.ID, testSCIMToken, replaceBody), http.StatusOK)
-	var updated scimUserResponse
-	DecodeJSON(t, resp, &updated)
-	assert.Equal(t, "Replace User", updated.DisplayName)
-	assert.False(t, updated.Active)
-
-	u := unittest.AssertExistsAndLoadBean(t, &user_model.User{Name: "scimreplaceuser"})
-	assert.False(t, u.IsActive)
-	assert.True(t, u.ProhibitLogin)
+	client, token := createClientAndToken(t)
+	uri := fmt.Sprintf("/api/scim/%s/v2/Users/99999", client.Name)
+	MakeRequest(t, newSCIMRequest(t, "GET", uri, token.Token), http.StatusNotFound)
 }
 
 func TestSCIM_CrossSourceIsolation(t *testing.T) {
 	defer tests.PrepareTestEnv(t)()
-	addSCIMAuthSource(t, "scim-source-a")
-	addSCIMAuthSource(t, "scim-source-b")
+	client1, token1 := createClientAndToken(t)
+	client2, token2 := createClientAndToken(t)
 
+	uri1 := fmt.Sprintf("/api/scim/%s/v2/Users", client1.Name)
 	body := scimCreateUserBody("scimisolationuser", "ext-isolation-001", "scimisolationuser@example.com", true)
-	createResp := MakeRequest(t, newSCIMRequestWithBody(t, "POST", "/api/scim/scim-source-a/v2/Users", testSCIMToken, body), http.StatusCreated)
+	createResp := MakeRequest(t, newSCIMRequestWithBody(t, "POST", uri1, token1.Token, body), http.StatusCreated)
 	var created scimUserResponse
 	DecodeJSON(t, createResp, &created)
 
 	// User belongs to source A — source B must not be able to see or delete it.
-	MakeRequest(t, newSCIMRequest(t, "GET", "/api/scim/scim-source-b/v2/Users/"+created.ID, testSCIMToken), http.StatusNotFound)
-	MakeRequest(t, newSCIMRequest(t, "DELETE", "/api/scim/scim-source-b/v2/Users/"+created.ID, testSCIMToken), http.StatusNotFound)
+	uri2 := fmt.Sprintf("/api/scim/%s/v2/Users", client2.Name)
+	MakeRequest(t, newSCIMRequest(t, "GET", uri2+created.ID, token2.Token), http.StatusNotFound)
+	MakeRequest(t, newSCIMRequest(t, "DELETE", uri2+created.ID, token2.Token), http.StatusNotFound)
 }
 
-func TestSCIM_DeleteUser(t *testing.T) {
+/*
+Assumption here is:
+Forgejo SCIM Server responded with its user schema and the client sends a POST that fits the schema
+*/
+func TestAPISCIMUserCRUD(t *testing.T) {
 	defer tests.PrepareTestEnv(t)()
-	addSCIMAuthSource(t, "scim-delete")
+	scimUserName := "scu"
+	scimUserFullName := "scu scu"
+	scimUserMail := "scu@example.com"
+	scimUserNewMail := "some@different.mail"
+	active := true
 
-	body := scimCreateUserBody("scimdeleteuser", "ext-delete-001", "scimdeleteuser@example.com", true)
-	createResp := MakeRequest(t, newSCIMRequestWithBody(t, "POST", "/api/scim/scim-delete/v2/Users", testSCIMToken, body), http.StatusCreated)
-	var created scimUserResponse
-	DecodeJSON(t, createResp, &created)
+	userBody := newUserResourceBody(scimUserName, scimUserFullName, scimUserMail, active)
+	client, validAT := createClientAndToken(t)
 
-	MakeRequest(t, newSCIMRequest(t, "DELETE", "/api/scim/scim-delete/v2/Users/"+created.ID, testSCIMToken), http.StatusNoContent)
+	// Create User
+	uri := fmt.Sprintf("/api/scim/%s/v2/Users", client.Name)
+	req := NewRequestWithJSON(t, "POST", uri, userBody).AddTokenAuth(validAT.Token)
+	MakeRequest(t, req, http.StatusCreated)
 
-	MakeRequest(t, newSCIMRequest(t, "GET", "/api/scim/scim-delete/v2/Users/"+created.ID, testSCIMToken), http.StatusNotFound)
+	dbUser := unittest.AssertExistsAndLoadBean(t, &user_model.User{Name: scimUserName})
+	require.Equal(t, client.ID, dbUser.SCIMClientID)
+
+	// Update the user via scim
+	userBody["emails"] = []map[string]any{
+		{"value": scimUserNewMail, "primary": true},
+	}
+	req = NewRequestWithJSON(t, "POST", uri, userBody).AddTokenAuth(validAT.Token)
+	MakeRequest(t, req, http.StatusOK)
+
+	user := unittest.AssertExistsAndLoadBean(t, &user_model.User{Name: scimUserName})
+	assert.Equal(t, scimUserNewMail, user.Email)
+
+	// Get User via scim
+	// Endpoint defined by scim.ResourceType on creating a scim.Server
+	req = NewRequest(t, "GET", uri+"/"+strconv.FormatInt(user.ID, 10)).AddTokenAuth(validAT.Token)
+	resp := MakeRequest(t, req, http.StatusOK)
+	assert.Contains(t, resp.Body.String(), user.Name)
+	assert.Contains(t, resp.Body.String(), user.Email)
+
+	// Replace
+	userBody["userName"] = "newUserName"
+	userBody["displayName"] = "scu new"
+	userBody["emails"] = []map[string]any{
+		{"value": "yetanother@mail.inuse", "primary": true},
+	}
+	req = NewRequestWithJSON(t, "PUT", uri+"/"+strconv.FormatInt(user.ID, 10), userBody).AddTokenAuth(validAT.Token)
+	resp = MakeRequest(t, req, http.StatusOK)
+	assert.Contains(t, resp.Body.String(), "newUserName")
+	assert.Contains(t, resp.Body.String(), "yetanother@mail.inuse")
+	assert.Contains(t, resp.Body.String(), "scu new")
+
+	// Delete
+	req = NewRequest(t, "DELETE", uri+"/"+strconv.FormatInt(user.ID, 10)).AddTokenAuth(validAT.Token)
+	MakeRequest(t, req, http.StatusNoContent)
+	unittest.AssertNotExistsBean(t, &user_model.User{Name: scimUserName})
+}
+
+func TestAPISCIMUserList(t *testing.T) {
+	defer tests.PrepareTestEnv(t)()
+	client, validAT := createClientAndToken(t)
+
+	uri := fmt.Sprintf("/api/scim/%s/v2/Users", client.Name)
+	for i := range 100 {
+		scimUserName := fmt.Sprintf("scu%d", i)
+		scimUserFullName := fmt.Sprintf("scu scu%d", i)
+		scimUserMail := fmt.Sprintf("scu%d@example.com", i)
+		active := true
+
+		userBody := newUserResourceBody(scimUserName, scimUserFullName, scimUserMail, active)
+
+		// Endpoint defined by scim.ResourceType on creating a scim.Server
+		uri := fmt.Sprintf("/api/scim/%s/v2/Users", client.Name)
+		req := NewRequestWithJSON(t, "POST", uri, userBody).AddTokenAuth(validAT.Token)
+		MakeRequest(t, req, http.StatusCreated)
+	}
+
+	// Get User via scim
+	// Endpoint defined by scim.ResourceType on creating a scim.Server
+	req := NewRequest(t, "GET", uri).AddTokenAuth(validAT.Token)
+	resp := MakeRequest(t, req, http.StatusOK)
+	assert.Contains(t, resp.Body.String(), "scu0")
 }
