@@ -175,7 +175,21 @@ func TestExpandInstanceReusableWorkflows(t *testing.T) {
 			},
 			errorContains: "repo10000: repo does not exist",
 		},
-		// fully public repos should work, even as different private/private user/repo when not exposing
+		// fully public repos should work...
+		{
+			name: "exposing public/public from same/public",
+			ref: &model.NonLocalReusableWorkflowReference{
+				Org:         "user2", // public
+				Repo:        "repo1", // public
+				GitPlatform: "forgejo",
+				Filename:    "reusable-1.yml",
+				Ref:         "main",
+			},
+			hasExpose:  true,
+			thisRepoID: 33, // same/public
+			repo:       "./TestExpandLocalReusableWorkflows",
+		},
+		// ... even as different private/private user/repo when not exposing
 		{
 			name: "non-exposing public/public from private/private",
 			ref: &model.NonLocalReusableWorkflowReference{
