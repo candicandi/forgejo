@@ -180,7 +180,9 @@ func TestExpandInstanceReusableWorkflows(t *testing.T) {
 				Org:  "user2", // public
 				Repo: "repo2", // private
 			},
-			hasExpose:     false,
+			// should still fail as the repo is public and this should never work, as
+			// it leaks info from the private repo
+			hasExpose:     true,
 			errorContains: "repo2: repo does not exist",
 		},
 		{
