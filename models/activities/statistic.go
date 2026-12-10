@@ -18,6 +18,8 @@ import (
 	user_model "forgejo.org/models/user"
 	"forgejo.org/models/webhook"
 	"forgejo.org/modules/setting"
+	"forgejo.org/services/cgroup"
+	"github.com/containerd/cgroups/v3/cgroup2"
 )
 
 // Statistic contains the database statistics
@@ -34,6 +36,7 @@ type Statistic struct {
 		Branches, Tags, CommitStatus int64
 		IssueByLabel      []IssueByLabelCount
 		IssueByRepository []IssueByRepositoryCount
+		Cgroups           []Cgroup
 	}
 }
 
@@ -48,6 +51,12 @@ type IssueByRepositoryCount struct {
 	Count      int64
 	OwnerName  string
 	Repository string
+}
+
+type Cgroup struct {
+	Name        string
+	MaxPids     uint64
+	CurrentPids uint64
 }
 
 // GetStatistic returns the database statistics
@@ -97,6 +106,20 @@ func GetStatistic(ctx context.Context) (stats Statistic) {
 			stats.Counter.IssueClosed = c.Count
 		} else {
 			stats.Counter.IssueOpen = c.Count
+		}
+	}
+
+	if setting.Cgroup.Enabled {
+		gitCgManager := cgroup.GitProcManager.Load()
+		curr, err := gitCgManager.StatFiltered(cgroup2.StatPids)
+		if err == nil {
+			gitCgroup := Cgroup{
+				Name:        "git",
+				CurrentPids: curr.Pids.Current,
+				MaxPids:     curr.Pids.Limit,
+			}
+
+			stats.Counter.Cgroups = []Cgroup{gitCgroup}
 		}
 	}
 

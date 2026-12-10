@@ -28,7 +28,8 @@ func Init() error {
 		return err
 	}
 
-	rootManager, err := cgroup2.Load(currentCgroup)
+	initOpts := cgroup2.WithMountpoint(setting.Cgroup.FsMountpoint)
+	rootManager, err := cgroup2.Load(currentCgroup, initOpts)
 	if err != nil {
 		return err
 	}
@@ -47,9 +48,7 @@ func Init() error {
 	}
 
 	gitResources := &cgroup2.Resources{
-		CPU:    &cgroup2.CPU{},
-		Memory: &cgroup2.Memory{},
-		Pids:   &cgroup2.Pids{Max: setting.Cgroup.PidLimit},
+		Pids: &cgroup2.Pids{Max: setting.Cgroup.PidLimit},
 	}
 
 	gitProcManager, err := rootManager.NewChild("git", gitResources)
@@ -58,7 +57,7 @@ func Init() error {
 	}
 
 	GitProcManager.Store(gitProcManager)
-	GitProcPath = path.Join("/sys/fs/cgroup", currentCgroup, "git")
+	GitProcPath = path.Join(setting.Cgroup.FsMountpoint, currentCgroup, "git")
 
 	return err
 }
