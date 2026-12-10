@@ -245,6 +245,17 @@ func TestExpandInstanceReusableWorkflows(t *testing.T) {
 			hasExpose:     true,
 			errorContains: "repo2: repo does not exist",
 		},
+		// cases where repo isn't fully public, part 3: not exposing
+		{
+			name: "non-exposing limited/public from same/private",
+			ref: &model.NonLocalReusableWorkflowReference{
+				Org:  "limited_org",
+				Repo: "public_repo_on_limited_org",
+			},
+			hasExpose:     false,
+			thisRepoID:    39, // same/private
+			errorContains: "public_repo_on_limited_org: repo does not exist",
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
