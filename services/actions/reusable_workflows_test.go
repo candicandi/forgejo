@@ -175,17 +175,6 @@ func TestExpandInstanceReusableWorkflows(t *testing.T) {
 			errorContains: "repo10000: repo does not exist",
 		},
 		{
-			name: "exposing public/private from same/public",
-			ref: &model.NonLocalReusableWorkflowReference{
-				Org:  "user2", // public
-				Repo: "repo2", // private
-			},
-			// should still fail as the repo is public and this should never work, as
-			// it leaks info from the private repo
-			hasExpose:     true,
-			errorContains: "repo2: repo does not exist",
-		},
-		{
 			name: "non-exposing public/public from private/private",
 			ref: &model.NonLocalReusableWorkflowReference{
 				Org:         "user2", // public
@@ -198,6 +187,17 @@ func TestExpandInstanceReusableWorkflows(t *testing.T) {
 			hasExpose:  false,
 			thisRepoID: 41, // private/private
 			repo:       "./TestExpandLocalReusableWorkflows",
+		},
+		{
+			name: "exposing public/private from same/public",
+			ref: &model.NonLocalReusableWorkflowReference{
+				Org:  "user2", // public
+				Repo: "repo2", // private
+			},
+			// should still fail as the repo is public and this should never work, as
+			// it leaks info from the private repo
+			hasExpose:     true,
+			errorContains: "repo2: repo does not exist",
 		},
 	}
 	for _, tt := range tests {
