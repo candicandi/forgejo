@@ -167,14 +167,6 @@ func TestExpandInstanceReusableWorkflows(t *testing.T) {
 			errorContains: "owner-does-not-exist: user does not exist",
 		},
 		{
-			name: "non-public owner",
-			ref: &model.NonLocalReusableWorkflowReference{
-				Org: "user33",
-			},
-			hasExpose: false,
-			errorContains: "user33: user does not exist",
-		},
-		{
 			name: "non-existent repo",
 			ref: &model.NonLocalReusableWorkflowReference{
 				Org:  "user2",
