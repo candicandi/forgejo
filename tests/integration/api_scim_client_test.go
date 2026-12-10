@@ -16,12 +16,11 @@ import (
 	scim_module "forgejo.org/modules/scim"
 	"forgejo.org/tests"
 	"forgejo.org/tests/forgery"
+
 	"github.com/elimity-com/scim"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
-
-const testSCIMToken = "test-scim-bearer-token"
 
 type scimUserResponse struct {
 	ID          string `json:"id"`
@@ -33,11 +32,6 @@ type scimUserResponse struct {
 		Value   string `json:"value"`
 		Primary bool   `json:"primary"`
 	} `json:"emails"`
-}
-
-type scimListResponse struct {
-	TotalResults int                `json:"totalResults"`
-	Resources    []scimUserResponse `json:"Resources"`
 }
 
 func createClientAndToken(t *testing.T, name string) (*scim_model.Client, *auth.AccessToken) {
