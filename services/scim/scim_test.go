@@ -37,7 +37,7 @@ func TestCreateSCIMClient(t *testing.T) {
 
 	err = CreateSCIMClient(db.DefaultContext, client, &auth.AccessToken{})
 	require.NoError(t, err)
-	dbClient := unittest.AssertExistsAndLoadBean(t, &scim_model.ClientServiceConsumer{ID: client.ID})
+	dbClient := unittest.AssertExistsAndLoadBean(t, &scim_model.Client{ID: client.ID})
 	assert.Equal(t, opts.Name, dbClient.Name)
 	assert.Equal(t, opts.IsActive, dbClient.IsActive)
 
@@ -51,7 +51,7 @@ func TestCreateSCIMClient(t *testing.T) {
 	require.NoError(t, err)
 	err = CreateSCIMClient(db.DefaultContext, client, &auth.AccessToken{})
 	require.NoError(t, err)
-	dbClient = unittest.AssertExistsAndLoadBean(t, &scim_model.ClientServiceConsumer{ID: client.ID})
+	dbClient = unittest.AssertExistsAndLoadBean(t, &scim_model.Client{ID: client.ID})
 	assert.Equal(t, opts.Name, dbClient.Name)
 	assert.Equal(t, opts.IsActive, dbClient.IsActive)
 

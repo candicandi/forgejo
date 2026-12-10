@@ -22,7 +22,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func createClientAndToken(t *testing.T) (*scim_model.ClientServiceConsumer, *auth.AccessToken) {
+func createClientAndToken(t *testing.T) (*scim_model.Client, *auth.AccessToken) {
 	// Create Admin, create client with token, get token for requests
 	user := forgery.CreateUser(t, &forgery.CreateUserOptions{IsAdmin: true})
 	clientName := "my-service-consumer"

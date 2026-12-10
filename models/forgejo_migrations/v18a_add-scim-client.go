@@ -17,7 +17,7 @@ func init() {
 }
 
 func addSCIMClientTable(x *xorm.Engine) error {
-	type ClientServiceConsumer struct {
+	type Client struct {
 		ID             int64  `xorm:"pk autoincr"`
 		Name           string `xorm:"index varchar(255) unique"`
 		TokenID        int64
@@ -29,6 +29,6 @@ func addSCIMClientTable(x *xorm.Engine) error {
 		UpdatedUnix    timeutil.TimeStamp `xorm:"updated"`
 	}
 
-	_, err := x.SyncWithOptions(xorm.SyncOptions{IgnoreDropIndices: true}, &ClientServiceConsumer{})
+	_, err := x.SyncWithOptions(xorm.SyncOptions{IgnoreDropIndices: true}, &Client{})
 	return err
 }

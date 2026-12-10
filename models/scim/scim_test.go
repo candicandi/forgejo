@@ -27,7 +27,7 @@ func TestCRUDSCIMClient(t *testing.T) {
 	wantIsActive := true
 	wantToken := "someAccessToken"
 
-	sc := &ClientServiceConsumer{
+	sc := &Client{
 		Name:           wantName,
 		IsActive:       wantIsActive,
 		TokenLastEight: wantToken,
@@ -39,7 +39,7 @@ func TestCRUDSCIMClient(t *testing.T) {
 		require.NoError(t, err)
 
 		// check client in db
-		out := unittest.AssertExistsAndLoadBean(t, &ClientServiceConsumer{ID: sc.ID})
+		out := unittest.AssertExistsAndLoadBean(t, &Client{ID: sc.ID})
 		assert.Equal(t, wantName, out.Name)
 		assert.Equal(t, wantIsActive, out.IsActive)
 		assert.Equal(t, wantToken, out.TokenLastEight)
@@ -49,7 +49,7 @@ func TestCRUDSCIMClient(t *testing.T) {
 		require.ErrorContains(t, err, "already exist")
 
 		// update
-		updateSC := &ClientServiceConsumer{
+		updateSC := &Client{
 			ID:             sc.ID,
 			Name:           wantName,
 			IsActive:       false,
@@ -57,7 +57,7 @@ func TestCRUDSCIMClient(t *testing.T) {
 		}
 		err = UpdateSCIMClient(t.Context(), updateSC)
 		require.NoError(t, err)
-		out = unittest.AssertExistsAndLoadBean(t, &ClientServiceConsumer{ID: sc.ID})
+		out = unittest.AssertExistsAndLoadBean(t, &Client{ID: sc.ID})
 		assert.Equal(t, wantIsActive, !out.IsActive)
 
 		// delete client
@@ -70,7 +70,7 @@ func TestCRUDSCIMClient(t *testing.T) {
 		// Listing
 		numClients := 5
 		for i := range numClients {
-			client := &ClientServiceConsumer{
+			client := &Client{
 				Name:           wantName + " " + strconv.Itoa(i),
 				IsActive:       true,
 				TokenLastEight: wantToken,

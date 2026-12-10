@@ -18,7 +18,7 @@ import (
 	"xorm.io/builder"
 )
 
-type ClientServiceConsumer struct {
+type Client struct {
 	ID             int64  `xorm:"pk autoincr"`
 	Name           string `xorm:"index varchar(255) unique"`
 	TokenID        int64
@@ -31,7 +31,7 @@ type ClientServiceConsumer struct {
 }
 
 func init() {
-	db.RegisterModel(new(ClientServiceConsumer))
+	db.RegisterModel(new(Client))
 }
 
 // ErrSourceAlreadyExist represents a "SourceAlreadyExist" kind of error.
@@ -68,8 +68,8 @@ func (opts FindSCIMClientsOptions) ToConds() builder.Cond {
 }
 
 // CreateSCIMClient creates a new SCIMClient in DB, expects a valid SCIMClient which is generated in the respective service function
-func CreateSCIMClient(ctx context.Context, sc *ClientServiceConsumer) error {
-	has, err := db.GetEngine(ctx).Where("name=?", sc.Name).Exist(new(ClientServiceConsumer))
+func CreateSCIMClient(ctx context.Context, sc *Client) error {
+	has, err := db.GetEngine(ctx).Where("name=?", sc.Name).Exist(new(Client))
 	if err != nil {
 		return err
 	} else if has {
@@ -85,7 +85,7 @@ func CreateSCIMClient(ctx context.Context, sc *ClientServiceConsumer) error {
 	return nil
 }
 
-func CreateSCIMClientWithToken(ctx context.Context, sc *ClientServiceConsumer, token *auth_model.AccessToken) error {
+func CreateSCIMClientWithToken(ctx context.Context, sc *Client, token *auth_model.AccessToken) error {
 	return db.WithTx(ctx, func(ctx context.Context) error {
 		tokenUser := &user.User{
 			Name:          sc.TokenUserName,
@@ -112,8 +112,8 @@ func CreateSCIMClientWithToken(ctx context.Context, sc *ClientServiceConsumer, t
 }
 
 // GetSCIMClientByID gets a single SCIMClient by its ID
-func GetSCIMClientByID(ctx context.Context, id int64) (sc *ClientServiceConsumer, err error) {
-	sc, has, err := db.GetByID[ClientServiceConsumer](ctx, id)
+func GetSCIMClientByID(ctx context.Context, id int64) (sc *Client, err error) {
+	sc, has, err := db.GetByID[Client](ctx, id)
 	if err != nil {
 		return nil, err
 	} else if !has {
@@ -123,9 +123,9 @@ func GetSCIMClientByID(ctx context.Context, id int64) (sc *ClientServiceConsumer
 }
 
 // GetSCIMClientByID gets a single SCIMClient by its ID
-func GetSCIMClientByName(ctx context.Context, name string) (sc *ClientServiceConsumer, err error) {
+func GetSCIMClientByName(ctx context.Context, name string) (sc *Client, err error) {
 	// adding Type: UserTypeIndividual is a noop because it is zero and discarded
-	sc = &ClientServiceConsumer{Name: name}
+	sc = &Client{Name: name}
 	has, err := db.GetEngine(ctx).Get(sc)
 	if err != nil {
 		return nil, err
@@ -136,8 +136,8 @@ func GetSCIMClientByName(ctx context.Context, name string) (sc *ClientServiceCon
 }
 
 // ListSCIMClientsByOptions lists existing SCIMClients
-func ListSCIMClientsByOptions(ctx context.Context, opts *FindSCIMClientsOptions) (scs []*ClientServiceConsumer, total int64, err error) {
-	scs, total, err = db.FindAndCount[ClientServiceConsumer](ctx, opts)
+func ListSCIMClientsByOptions(ctx context.Context, opts *FindSCIMClientsOptions) (scs []*Client, total int64, err error) {
+	scs, total, err = db.FindAndCount[Client](ctx, opts)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -145,7 +145,7 @@ func ListSCIMClientsByOptions(ctx context.Context, opts *FindSCIMClientsOptions)
 }
 
 // UpdateSCIMClient updates the following properties: Name and IsActive
-func UpdateSCIMClient(ctx context.Context, sc *ClientServiceConsumer) error {
+func UpdateSCIMClient(ctx context.Context, sc *Client) error {
 	_, err := db.GetEngine(ctx).ID(sc.ID).Cols(
 		"name",
 		"is_active",
@@ -154,7 +154,7 @@ func UpdateSCIMClient(ctx context.Context, sc *ClientServiceConsumer) error {
 }
 
 // UpdateSCIMClient updates the following properties: Name, IsActive and Token
-func UpdateSCIMClientAndToken(ctx context.Context, sc *ClientServiceConsumer, token *auth_model.AccessToken) error {
+func UpdateSCIMClientAndToken(ctx context.Context, sc *Client, token *auth_model.AccessToken) error {
 	return db.WithTx(ctx, func(ctx context.Context) error {
 		t, err := auth_model.RegenerateAccessTokenByID(ctx, token.ID, token.UID)
 		if err != nil {
@@ -177,9 +177,9 @@ func UpdateSCIMClientAndToken(ctx context.Context, sc *ClientServiceConsumer, to
 }
 
 // DeleteSCIMClient deletes a SCIMClient along with its user and access token
-func DeleteSCIMClient(ctx context.Context, sc *ClientServiceConsumer) error {
+func DeleteSCIMClient(ctx context.Context, sc *Client) error {
 	return db.WithTx(ctx, func(ctx context.Context) error {
-		if _, err := db.GetEngine(ctx).ID(sc.ID).Delete(new(ClientServiceConsumer)); err != nil {
+		if _, err := db.GetEngine(ctx).ID(sc.ID).Delete(new(Client)); err != nil {
 			return err
 		}
 		if sc.TokenID != 0 {

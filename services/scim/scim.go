@@ -18,18 +18,18 @@ type ClientOpts struct {
 }
 
 // NewSCIMClient returns a valid client for insertion into the DB
-func NewSCIMClient(opts *ClientOpts) (*scim_model.ClientServiceConsumer, error) {
+func NewSCIMClient(opts *ClientOpts) (*scim_model.Client, error) {
 	// TODO Validate name to not be empty
 	name, err := user.NormalizeUserName(opts.Name)
 	if err != nil {
 		return nil, err
 	}
-	sc := &scim_model.ClientServiceConsumer{Name: name, IsActive: opts.IsActive}
+	sc := &scim_model.Client{Name: name, IsActive: opts.IsActive}
 	return sc, nil
 }
 
 // CreateSCIMClient takes care of creating TokenUser and Token
-func CreateSCIMClient(ctx context.Context, sc *scim_model.ClientServiceConsumer, token *auth_model.AccessToken) error {
+func CreateSCIMClient(ctx context.Context, sc *scim_model.Client, token *auth_model.AccessToken) error {
 	if token != nil {
 		rand := util.CryptoRandomString(8)
 		tokenUserName, err := user.NormalizeUserName(sc.Name + rand)
@@ -49,21 +49,21 @@ func CreateSCIMClient(ctx context.Context, sc *scim_model.ClientServiceConsumer,
 	return scim_model.CreateSCIMClient(ctx, sc)
 }
 
-func GetSCIMClientByID(ctx context.Context, id int64) (*scim_model.ClientServiceConsumer, error) {
+func GetSCIMClientByID(ctx context.Context, id int64) (*scim_model.Client, error) {
 	return scim_model.GetSCIMClientByID(ctx, id)
 }
 
-func GetSCIMClientByName(ctx context.Context, name string) (*scim_model.ClientServiceConsumer, error) {
+func GetSCIMClientByName(ctx context.Context, name string) (*scim_model.Client, error) {
 	// TODO validate name not empty
 	// TODO validate name is safe
 	return scim_model.GetSCIMClientByName(ctx, name)
 }
 
-func ListSCIMClientsByOptions(ctx context.Context, opts *scim_model.FindSCIMClientsOptions) ([]*scim_model.ClientServiceConsumer, int64, error) {
+func ListSCIMClientsByOptions(ctx context.Context, opts *scim_model.FindSCIMClientsOptions) ([]*scim_model.Client, int64, error) {
 	return scim_model.ListSCIMClientsByOptions(ctx, opts)
 }
 
-func UpdateSCIMClient(ctx context.Context, sc *scim_model.ClientServiceConsumer, token *auth_model.AccessToken) error {
+func UpdateSCIMClient(ctx context.Context, sc *scim_model.Client, token *auth_model.AccessToken) error {
 	var err error
 	if token != nil {
 		token.UID = sc.TokenUserID
@@ -76,6 +76,6 @@ func UpdateSCIMClient(ctx context.Context, sc *scim_model.ClientServiceConsumer,
 	return err
 }
 
-func DeleteSCIMClient(ctx context.Context, sc *scim_model.ClientServiceConsumer) error {
+func DeleteSCIMClient(ctx context.Context, sc *scim_model.Client) error {
 	return scim_model.DeleteSCIMClient(ctx, sc)
 }
