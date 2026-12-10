@@ -153,6 +153,7 @@ func TestExpandInstanceReusableWorkflows(t *testing.T) {
 		hasExpose     bool
 		thisRepoID    int64
 	}{
+		// basic prerequisites: expandable, owner and repo exist
 		{
 			name:      "hasRunsOn",
 			hasRunsOn: true,
@@ -174,6 +175,7 @@ func TestExpandInstanceReusableWorkflows(t *testing.T) {
 			},
 			errorContains: "repo10000: repo does not exist",
 		},
+		// fully public repos should work, even as different private/private user/repo when not exposing
 		{
 			name: "non-exposing public/public from private/private",
 			ref: &model.NonLocalReusableWorkflowReference{
@@ -188,6 +190,7 @@ func TestExpandInstanceReusableWorkflows(t *testing.T) {
 			thisRepoID: 41, // private/private
 			repo:       "./TestExpandLocalReusableWorkflows",
 		},
+		// cases where repo isn't fully public
 		{
 			name: "exposing public/private from same/public",
 			ref: &model.NonLocalReusableWorkflowReference{
