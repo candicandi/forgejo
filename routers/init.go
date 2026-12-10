@@ -106,14 +106,14 @@ func InitWebInstallPage(ctx context.Context) {
 
 // InitWebInstalled is for global installed configuration.
 func InitWebInstalled(ctx context.Context) {
-	setting.LoadSettings()
-	mustInit(cgroup_service.Init)
 	mustInitCtx(ctx, git.InitFull)
 	log.Info("Git version: %s (home: %s)", git.VersionInfo(), git.HomeDir())
 
 	// Setup i18n
 	translation.InitLocales(ctx)
 
+	setting.LoadSettings()
+	mustInit(cgroup_service.Init)
 	mustInit(storage.Init)
 
 	mailer.NewContext(ctx)

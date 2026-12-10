@@ -110,8 +110,7 @@ func GetStatistic(ctx context.Context) (stats Statistic) {
 	}
 
 	if setting.Cgroup.Enabled {
-		gitCgManager := cgroup.GitProcManager.Load()
-		curr, err := gitCgManager.StatFiltered(cgroup2.StatPids)
+		curr, err := cgroup.GitProcManager.StatFiltered(cgroup2.StatPids)
 		if err == nil {
 			gitCgroup := Cgroup{
 				Name:        "git",

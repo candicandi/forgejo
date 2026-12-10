@@ -6,16 +6,15 @@ package cgroup
 import (
 	"os"
 	"path"
-	"sync/atomic"
 
+	"forgejo.org/modules/optional"
 	"forgejo.org/modules/setting"
 	"github.com/containerd/cgroups/v3/cgroup2"
 )
 
 var (
-	RootManager    atomic.Pointer[cgroup2.Manager]
-	GitProcManager atomic.Pointer[cgroup2.Manager]
-	GitProcPath    string
+	GitProcManager *cgroup2.Manager
+	GitProcPath    optional.Option[string]
 )
 
 func Init() error {
@@ -33,8 +32,6 @@ func Init() error {
 	if err != nil {
 		return err
 	}
-
-	RootManager.Store(rootManager)
 
 	mainProcManager, err := rootManager.NewChild("forgejo", nil)
 	if err != nil {
@@ -56,8 +53,8 @@ func Init() error {
 		return err
 	}
 
-	GitProcManager.Store(gitProcManager)
-	GitProcPath = path.Join(setting.Cgroup.FsMountpoint, currentCgroup, "git")
+	GitProcManager = gitProcManager
+	GitProcPath = optional.Some(path.Join(setting.Cgroup.FsMountpoint, currentCgroup, "git"))
 
 	return err
 }

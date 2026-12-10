@@ -329,10 +329,7 @@ func (c *Command) Run(opts *RunOpts) error {
 	trace.Log(ctx, "command", desc)
 	startTime := time.Now()
 
-	prog := c.prog
-	args := c.args
-
-	cmd := exec.CommandContext(ctx, prog, args...)
+	cmd := exec.CommandContext(ctx, c.prog, c.args...)
 	if opts.Env == nil {
 		cmd.Env = os.Environ()
 	} else {
@@ -348,15 +345,20 @@ func (c *Command) Run(opts *RunOpts) error {
 
 	var err error
 	if setting.Cgroup.Enabled {
-		cgroupFile, err := os.Open(cgroup_service.GitProcPath)
-		if err != nil {
-			return err
+		has, path := cgroup_service.GitProcPath.Get()
+		if has {
+			cgroupFile, err := os.Open(path)
+			if err != nil {
+				return err
+			}
+
+			defer cgroupFile.Close()
+
+			cmd.SysProcAttr.UseCgroupFD = true
+			cmd.SysProcAttr.CgroupFD = int(cgroupFile.Fd())
+		} else {
+			log.Warn("cgroups are enabled but path is missing")
 		}
-
-		defer cgroupFile.Close()
-
-		cmd.SysProcAttr.UseCgroupFD = true
-		cmd.SysProcAttr.CgroupFD = int(cgroupFile.Fd())
 	}
 
 	err = cmd.Start()
