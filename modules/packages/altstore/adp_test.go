@@ -274,7 +274,11 @@ func TestParseADP(t *testing.T) {
 			},
 			"beta": true,
 			"versionDescription": "Bug fixes.",
-			"marketingVersion": "1.2"
+			"marketingVersion": "1.2",
+			"appPermissions": {
+				"entitlements": ["keychain-access-groups", "com.apple.developer.associated-domains", "keychain-access-groups"],
+				"privacy": {"NSCameraUsageDescription": "Scan documents."}
+			}
 		}`)
 		require.NoError(t, err)
 		assert.Equal(t, &Metadata{
@@ -298,6 +302,8 @@ func TestParseADP(t *testing.T) {
 			MarketingVersion:   "1.2",
 			MinOSVersion:       "17.4",
 			Size:               int64(len(variantContent)),
+			Entitlements:       []string{"com.apple.developer.associated-domains", "keychain-access-groups"},
+			Privacy:            map[string]string{"NSCameraUsageDescription": "Scan documents."},
 		}, p.Metadata)
 	})
 
@@ -323,7 +329,10 @@ func TestParseADP(t *testing.T) {
 			"MissingDeveloperName":        `{"name":"App","localizedDescription":"Package Description","iconURL":"https://example.com/icon.png"}`,
 			"MissingLocalizedDescription": `{"name":"App","developerName":"KN4CK3R","iconURL":"https://example.com/icon.png"}`,
 			"MissingIconURL":              `{"name":"App","developerName":"KN4CK3R","localizedDescription":"Package Description"}`,
-			"AppPermissions":              `{"name":"App","developerName":"KN4CK3R","localizedDescription":"Package Description","iconURL":"https://example.com/icon.png","appPermissions":{}}`,
+			"UnknownAppPermission":        `{"name":"App","developerName":"KN4CK3R","localizedDescription":"Package Description","iconURL":"https://example.com/icon.png","appPermissions":{"network":[]}}`,
+			"EmptyEntitlement":            `{"name":"App","developerName":"KN4CK3R","localizedDescription":"Package Description","iconURL":"https://example.com/icon.png","appPermissions":{"entitlements":[""]}}`,
+			"InvalidUsageDescriptionKey":  `{"name":"App","developerName":"KN4CK3R","localizedDescription":"Package Description","iconURL":"https://example.com/icon.png","appPermissions":{"privacy":{"Camera":"Scan documents."}}}`,
+			"EmptyUsageDescription":       `{"name":"App","developerName":"KN4CK3R","localizedDescription":"Package Description","iconURL":"https://example.com/icon.png","appPermissions":{"privacy":{"NSCameraUsageDescription":""}}}`,
 			"MaxOSVersion":                `{"name":"App","developerName":"KN4CK3R","localizedDescription":"Package Description","iconURL":"https://example.com/icon.png","maxOSVersion":"18.1"}`,
 			"UnknownKey":                  `{"name":"App","developerName":"KN4CK3R","localizedDescription":"Package Description","iconURL":"https://example.com/icon.png","marketplaceID":"6740000001"}`,
 			"InvalidTintColor":            `{"name":"App","developerName":"KN4CK3R","localizedDescription":"Package Description","iconURL":"https://example.com/icon.png","tintColor":"#FFF"}`,

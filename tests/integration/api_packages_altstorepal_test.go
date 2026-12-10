@@ -57,7 +57,7 @@ func TestPackageAltStorePAL(t *testing.T) {
 
 	url := fmt.Sprintf("/api/packages/%s/altstore", user.Name)
 
-	metadata := `{"name":"App","developerName":"` + packageAuthor + `","subtitle":"Package Subtitle","localizedDescription":"` + packageDescription + `","iconURL":"` + iconURL + `","category":"utilities","versionDescription":"Version Description","marketingVersion":"1.2"}`
+	metadata := `{"name":"App","developerName":"` + packageAuthor + `","subtitle":"Package Subtitle","localizedDescription":"` + packageDescription + `","iconURL":"` + iconURL + `","category":"utilities","versionDescription":"Version Description","marketingVersion":"1.2","appPermissions":{"entitlements":["keychain-access-groups"],"privacy":{"NSCameraUsageDescription":"Scan documents."}}}`
 
 	createManifest := func(appleItemID any, bundleID, shortVersion, bundleVersion string, variant, delta []byte) map[string]any {
 		return map[string]any{
@@ -197,7 +197,7 @@ func TestPackageAltStorePAL(t *testing.T) {
 			Metadata string
 		}{
 			"MissingName":            {newContent, strings.Replace(metadata, `"name":"App",`, "", 1)},
-			"AppPermissions":         {newContent, strings.Replace(metadata, "{", `{"appPermissions":{"privacy":{}},`, 1)},
+			"InvalidAppPermissions":  {newContent, strings.Replace(metadata, "NSCameraUsageDescription", "Camera", 1)},
 			"NotZip":                 {newVariant, metadata},
 			"NumericAppleItemID":     {withManifest(6740000001), metadata},
 			"LeadingZeroAppleItemID": {withManifest("0" + marketplaceID), metadata},
@@ -357,7 +357,7 @@ func TestPackageAltStorePAL(t *testing.T) {
 		assert.Equal(t, "application/json;charset=utf-8", resp.Header().Get("Content-Type"))
 		body := resp.Body.String()
 		assert.Contains(t, body, `"marketplaceID":"`+marketplaceID+`"`)
-		for _, key := range []string{"sha256", "appPermissions", "maxOSVersion"} {
+		for _, key := range []string{"sha256", "maxOSVersion"} {
 			assert.NotContains(t, body, key)
 		}
 
@@ -379,6 +379,10 @@ func TestPackageAltStorePAL(t *testing.T) {
 		assert.Equal(t, packageDescription, app.LocalizedDescription)
 		assert.Equal(t, iconURL, app.IconURL)
 		assert.Equal(t, "utilities", app.Category)
+		assert.Equal(t, &altstore_module.AppPermissions{
+			Entitlements: []string{"keychain-access-groups"},
+			Privacy:      map[string]string{"NSCameraUsageDescription": "Scan documents."},
+		}, app.AppPermissions)
 
 		require.Len(t, app.Versions, 2)
 		for i, c := range []struct {

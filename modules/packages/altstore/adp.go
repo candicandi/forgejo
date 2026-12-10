@@ -41,6 +41,11 @@ type ADPFile struct {
 	file   *zip.File
 }
 
+type adpUploadMetadata struct {
+	commonUploadMetadata
+	AppPermissions AppPermissions `json:"appPermissions"`
+}
+
 type adpManifest struct {
 	AppleItemID           string `json:"appleItemId"`
 	BundleID              string `json:"bundleId"`
@@ -65,7 +70,7 @@ type adpAssetDetails struct {
 
 // ParseADP parses the AltStore PAL package upload and lists manifest.json as the last file
 func ParseADP(r io.ReaderAt, size int64, metadata io.Reader) (*Package, error) {
-	var um commonUploadMetadata
+	var um adpUploadMetadata
 	if err := decodeJSON(metadata, &um); err != nil {
 		return nil, err
 	}
@@ -73,10 +78,16 @@ func ParseADP(r io.ReaderAt, size int64, metadata io.Reader) (*Package, error) {
 		return nil, util.NewInvalidArgumentErrorf("name, developerName and localizedDescription are required")
 	}
 
-	m, err := (&uploadMetadata{commonUploadMetadata: um}).toMetadata()
+	m, err := (&uploadMetadata{commonUploadMetadata: um.commonUploadMetadata}).toMetadata()
 	if err != nil {
 		return nil, err
 	}
+
+	if err := validateAppPermissions(&um.AppPermissions); err != nil {
+		return nil, err
+	}
+	m.Entitlements = slices.Sorted(container.SetOf(um.AppPermissions.Entitlements...).Seq())
+	m.Privacy = um.AppPermissions.Privacy
 
 	files, err := readADPFiles(r, size)
 	if err != nil {
@@ -178,6 +189,21 @@ func ParseADP(r io.ReaderAt, size int64, metadata io.Reader) (*Package, error) {
 	}
 
 	return pck, nil
+}
+
+func validateAppPermissions(permissions *AppPermissions) error {
+	if slices.Contains(permissions.Entitlements, "") {
+		return util.NewInvalidArgumentErrorf("appPermissions.entitlements must not contain empty values")
+	}
+	for key, description := range permissions.Privacy {
+		if !isUsageDescriptionKey(key) {
+			return util.NewInvalidArgumentErrorf("appPermissions.privacy: %s is not a usage description key", key)
+		}
+		if description == "" {
+			return util.NewInvalidArgumentErrorf("appPermissions.privacy: %s must not be empty", key)
+		}
+	}
+	return nil
 }
 
 func readADPFiles(r io.ReaderAt, size int64) (map[string]*zip.File, error) {
