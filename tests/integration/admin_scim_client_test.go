@@ -12,6 +12,7 @@ import (
 	"forgejo.org/models/auth"
 	"forgejo.org/models/unittest"
 	user_model "forgejo.org/models/user"
+	scim_module "forgejo.org/modules/scim"
 	"forgejo.org/tests"
 	"forgejo.org/tests/forgery"
 
@@ -99,7 +100,8 @@ func TestAPISCIMPermissions(t *testing.T) {
 	})
 	uri := "/api/scim/%s/v2/Schemas"
 	req := NewRequestf(t, "GET", uri, clientName).AddTokenAuth(validAT.Token)
-	MakeRequest(t, req, http.StatusOK)
+	resp := MakeRequest(t, req, http.StatusOK)
+	println(resp.Body.String())
 
 	// Request with invalid token - the client does not exist
 	detachedUser := forgery.CreateUser(t, &forgery.CreateUserOptions{IsAdmin: false})
@@ -128,17 +130,25 @@ func TestAPISCIMUserCreate(t *testing.T) {
 	scimUserMail := "scu@example.com"
 	active := true
 
-	// userResource must conform to schema
-	userResource := scim.Resource{
-		ID: strconv.FormatInt(0, 10),
-		Attributes: scim.ResourceAttributes{
-			"userName": scimUserName,
-			"emails": []map[string]any{
-				{"value": scimUserMail, "primary": true},
-			},
-			"active":      active,
-			"displayName": scimUserFullName,
+	// userBody must conform to schema
+	type meta struct {
+		ResourceType string `json:"resourceType"`
+		Location     string `json:"location"`
+	}
+	userBody := scim.ResourceAttributes{
+		"userName": scimUserName,
+		"emails": []map[string]any{
+			{"value": scimUserMail, "primary": true},
 		},
+		"active":      active,
+		"displayName": scimUserFullName,
+	}
+	userBody["id"] = strconv.FormatInt(0, 10)
+	userBody["externalId"] = "extService-" + scimUserName
+	userBody["schemas"] = []string{scim_module.UserSchema.ID}
+	userBody["meta"] = meta{
+		ResourceType: "User",
+		Location:     "",
 	}
 
 	// Create Admin, create client with token, get token for requests
@@ -150,9 +160,6 @@ func TestAPISCIMUserCreate(t *testing.T) {
 		"generate_token": "on",
 	})
 
-	//userSchemaJSON, err := json.Marshal(userSchema)
-	//require.NoError(t, err)
-
 	validAT := unittest.AssertExistsAndLoadBean(t, &auth.AccessToken{TokenLastEight: client.TokenLastEight})
 	scimTokenUser := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: validAT.UID})
 	validAT = forgery.CreateAccessToken(t, scimTokenUser, &forgery.CreateAccessTokenOptions{
@@ -161,7 +168,7 @@ func TestAPISCIMUserCreate(t *testing.T) {
 
 	// Endpoint defined by scim.ResourceType on creating a scim.Server
 	uri := fmt.Sprintf("/api/scim/%s/v2/Users", client.Name)
-	req := NewRequestWithJSON(t, "POST", uri, userResource).AddTokenAuth(validAT.Token)
+	req := NewRequestWithJSON(t, "POST", uri, userBody).AddTokenAuth(validAT.Token)
 	MakeRequest(t, req, http.StatusOK)
 
 	unittest.AssertExistsAndLoadBean(t, &user_model.User{Name: scimUserName})
