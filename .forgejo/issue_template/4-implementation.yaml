@@ -12,10 +12,10 @@ body:
 - type: markdown
   attributes:
     value: |
-      ### New workflow
+      ### Our issue workflow
       
-      We are introducing **a new workflow** to manage issues and understand your problems and needs.
-      Want to report a bug or request a feature? Please follow step 1 instead.
+      Forgejo is using a **custom issue workflow** to manage issues and understand your problems and needs.
+      Want to report a bug or request a feature? Please [follow stage 1 instead](https://codeberg.org/forgejo/forgejo/issues/new?template=.forgejo%2fissue_template%2f1-triaging.yaml).
       
       <details><summary><b>Instructions for implementation tasks</b></summary>
       
@@ -47,6 +47,6 @@ body:
 - type: textarea
   id: references
   attributes:
-    label: Reference problems or design and research units that are relevant for this change.
+    label: Reference relevant problem, design and research issues.
   validations:
     required: true

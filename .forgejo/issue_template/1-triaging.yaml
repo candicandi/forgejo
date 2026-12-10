@@ -17,9 +17,9 @@ body:
 - type: markdown
   attributes:
     value: |
-      ### New workflow
+      ### Our issue workflow
       
-      We are introducing **a new workflow** to manage issues and understand your problems and needs.
+      Forgejo is using a **custom issue workflow** to manage issues and understand your problems and needs.
       
       <details><summary><b>Instructions for your first problem report</b></summary>
       
@@ -51,7 +51,7 @@ body:
   attributes:
     label: About your usage of Forgejo
     description: |
-      A (brief) description of your Forgejo usage. You can be brief, but we value the insights you share. It helps us to understand your use case.
+      You can be brief, but we value the insights you share. It helps us to understand your use case.
       
       <details><summary>More about this field</summary>
       
@@ -62,8 +62,6 @@ body:
         * Project workflows / repo and user settings: How large is your project? How many team members? Which roles do you have in your project?
       
       </details>
-  validations:
-    required: true
 - type: textarea
   id: description
   attributes:
@@ -114,8 +112,6 @@ body:
         * Database engine and version
         * Deployment methods and relevant third-party packages (e.g. renderers, identity providers)
         * [For UI issues] Browser engine and version
-  validations:
-    required: true
 - type: textarea
   id: logs
   attributes:
