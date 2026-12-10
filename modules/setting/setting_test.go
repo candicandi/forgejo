@@ -177,33 +177,52 @@ func TestAppVersionDocsURL(t *testing.T) {
 	}
 }
 
-func TestIsRunUserMatchCurrentUserSSHDisabled(t *testing.T) {
+func TestIsRunUserMatchCurrentUser(t *testing.T) {
 	defer test.MockProtect(&SSH)()
 
-	cfgDisabled, err := NewConfigProviderFromData(`
+	t.Run("ssh_disabled", func(t *testing.T) {
+		cfg, err := NewConfigProviderFromData(`
 [server]
 DISABLE_SSH = true
 `)
-	require.NoError(t, err)
-	loadSSHFrom(cfgDisabled)
-	require.True(t, SSH.Disabled)
-	require.False(t, SSH.StartBuiltinServer)
+		require.NoError(t, err)
+		loadSSHFrom(cfg)
+		require.True(t, SSH.Disabled)
+		require.False(t, SSH.StartBuiltinServer)
 
-	_, match := IsRunUserMatchCurrentUser("forgejo-test-impossible-user-10362")
-	assert.True(t, match, "RUN_USER mismatch must not block startup when SSH is disabled")
+		_, match := IsRunUserMatchCurrentUser("forgejo-test-impossible-user-10362")
+		assert.True(t, match, "RUN_USER mismatch must not block startup when SSH is disabled")
+	})
 
-	cfgExternal, err := NewConfigProviderFromData(`
+	t.Run("builtin_ssh_server", func(t *testing.T) {
+		cfg, err := NewConfigProviderFromData(`
+[server]
+DISABLE_SSH = false
+START_SSH_SERVER = true
+`)
+		require.NoError(t, err)
+		loadSSHFrom(cfg)
+		require.False(t, SSH.Disabled)
+		require.True(t, SSH.StartBuiltinServer)
+
+		_, match := IsRunUserMatchCurrentUser("forgejo-test-impossible-user-10362")
+		assert.True(t, match, "RUN_USER mismatch must not block startup when the built-in SSH server is in use")
+	})
+
+	t.Run("external_ssh_server", func(t *testing.T) {
+		cfg, err := NewConfigProviderFromData(`
 [server]
 DISABLE_SSH = false
 START_SSH_SERVER = false
 `)
-	require.NoError(t, err)
-	loadSSHFrom(cfgExternal)
-	require.False(t, SSH.Disabled)
-	require.False(t, SSH.StartBuiltinServer)
+		require.NoError(t, err)
+		loadSSHFrom(cfg)
+		require.False(t, SSH.Disabled)
+		require.False(t, SSH.StartBuiltinServer)
 
-	_, match = IsRunUserMatchCurrentUser("forgejo-test-impossible-user-10362")
-	assert.False(t, match, "RUN_USER mismatch must still fail when an external SSH server is in use")
+		_, match := IsRunUserMatchCurrentUser("forgejo-test-impossible-user-10362")
+		assert.False(t, match, "RUN_USER mismatch must still fail when an external SSH server is in use")
+	})
 }
 
 func TestAppDocsURL(t *testing.T) {
