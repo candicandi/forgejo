@@ -193,8 +193,9 @@ func TestExpandInstanceReusableWorkflows(t *testing.T) {
 				Ref:         "main",
 			},
 			// shouldn't matter as user2/repo1 is public/public
-			hasExpose: false,
-			repo:      "./TestExpandLocalReusableWorkflows",
+			hasExpose:  false,
+			thisRepoID: 41, // private/private
+			repo:       "./TestExpandLocalReusableWorkflows",
 		},
 	}
 	for _, tt := range tests {
