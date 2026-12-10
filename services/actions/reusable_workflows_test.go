@@ -204,7 +204,36 @@ func TestExpandInstanceReusableWorkflows(t *testing.T) {
 			thisRepoID: 41, // private/private
 			repo:       "./TestExpandLocalReusableWorkflows",
 		},
-		// cases where repo isn't fully public
+		// cases where repo isn't fully public, part 1: different owner
+		{
+			name: "exposing public/private from public/private",
+			ref: &model.NonLocalReusableWorkflowReference{
+				Org:  "org3",  // public
+				Repo: "repo3", // private
+			},
+			hasExpose:     true,
+			thisRepoID:    2, // public/private
+			errorContains: "repo3: repo does not exist",
+		},
+		{
+			name: "exposing limited/public from public/public",
+			ref: &model.NonLocalReusableWorkflowReference{
+				Org:  "limited_org",
+				Repo: "public_repo_on_limited_org",
+			},
+			hasExpose:     true,
+			errorContains: "limited_org: user does not exist",
+		},
+		{
+			name: "exposing private/public from public/public",
+			ref: &model.NonLocalReusableWorkflowReference{
+				Org:  "privated_org",
+				Repo: "public_repo_on_private_org",
+			},
+			hasExpose:     true,
+			errorContains: "privated_org: user does not exist",
+		},
+		// cases where repo isn't fully public, part 2: relative visibility
 		{
 			name: "exposing public/private from same/public",
 			ref: &model.NonLocalReusableWorkflowReference{
