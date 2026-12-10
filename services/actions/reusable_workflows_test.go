@@ -234,6 +234,7 @@ func TestExpandInstanceReusableWorkflows(t *testing.T) {
 			errorContains: "privated_org: user does not exist",
 		},
 		// cases where repo isn't fully public, part 2: relative visibility
+		// cases where repo isn't fully public, part 2.1: public owner
 		{
 			name: "exposing public/private from same/public",
 			ref: &model.NonLocalReusableWorkflowReference{
@@ -244,6 +245,72 @@ func TestExpandInstanceReusableWorkflows(t *testing.T) {
 			// it leaks info from the private repo
 			hasExpose:     true,
 			errorContains: "repo2: repo does not exist",
+		},
+		{
+			name: "exposing public/private from same/private",
+			ref: &model.NonLocalReusableWorkflowReference{
+				Org:         "org3",  // public
+				Repo:        "repo3", // private
+				GitPlatform: "forgejo",
+				Filename:    "reusable-1.yml",
+				Ref:         "main",
+			},
+			hasExpose:  true,
+			thisRepoID: 5, // same/private
+			repo:       "./TestExpandLocalReusableWorkflows",
+		},
+		// cases where repo isn't fully public, part 2.2: private/limited owner
+		{
+			name: "exposing private/private from same/private",
+			ref: &model.NonLocalReusableWorkflowReference{
+				Org:         "privated_org",
+				Repo:        "private_repo_on_private_org",
+				GitPlatform: "forgejo",
+				Filename:    "reusable-1.yml",
+				Ref:         "main",
+			},
+			hasExpose:  true,
+			thisRepoID: 69, // same/private
+			repo:       "./TestExpandLocalReusableWorkflows",
+		},
+		{
+			name: "exposing limited/private from same/public",
+			ref: &model.NonLocalReusableWorkflowReference{
+				Org:         "limited_org",
+				Repo:        "private_repo_on_limited_org",
+				GitPlatform: "forgejo",
+				Filename:    "reusable-1.yml",
+				Ref:         "main",
+			},
+			hasExpose:     true,
+			thisRepoID:    38, // same/public
+			errorContains: "private_repo_on_limited_org: repo does not exist",
+		},
+		{
+			name: "exposing limited/public from same/private",
+			ref: &model.NonLocalReusableWorkflowReference{
+				Org:         "limited_org",
+				Repo:        "public_repo_on_limited_org",
+				GitPlatform: "forgejo",
+				Filename:    "reusable-1.yml",
+				Ref:         "main",
+			},
+			hasExpose:  true,
+			thisRepoID: 39, // same/private
+			repo:       "./TestExpandLocalReusableWorkflows",
+		},
+		{
+			name: "exposing private/public from same/public",
+			ref: &model.NonLocalReusableWorkflowReference{
+				Org:         "privated_org",
+				Repo:        "public_repo_on_private_org",
+				GitPlatform: "forgejo",
+				Filename:    "reusable-1.yml",
+				Ref:         "main",
+			},
+			hasExpose:  true,
+			thisRepoID: 67, // same/public
+			repo:       "./TestExpandLocalReusableWorkflows",
 		},
 		// cases where repo isn't fully public, part 3: not exposing
 		{
