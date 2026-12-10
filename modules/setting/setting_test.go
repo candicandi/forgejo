@@ -178,10 +178,7 @@ func TestAppVersionDocsURL(t *testing.T) {
 }
 
 func TestIsRunUserMatchCurrentUserSSHDisabled(t *testing.T) {
-	oldSSH := SSH
-	defer func() {
-		SSH = oldSSH
-	}()
+	defer test.MockProtect(&SSH)()
 
 	cfgDisabled, err := NewConfigProviderFromData(`
 [server]
