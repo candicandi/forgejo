@@ -51,8 +51,8 @@ func AddIssueSubscription(ctx *context.APIContext) {
 	//     description: Already subscribed
 	//   "201":
 	//     description: Successfully Subscribed
-	//   "304":
-	//     description: Only site admins can change another user's subscription
+	//   "403":
+	//     description: The user tried to change another user's subscription but they are not a site admin
 	//   "404":
 	//     "$ref": "#/responses/notFound"
 
@@ -95,8 +95,8 @@ func DelIssueSubscription(ctx *context.APIContext) {
 	//     description: Already unsubscribed
 	//   "201":
 	//     description: Successfully Unsubscribed
-	//   "304":
-	//     description: Only site admins can change another user's subscription
+	//   "403":
+	//     description: The user tried to change another user's subscription but they are not a site admin
 	//   "404":
 	//     "$ref": "#/responses/notFound"
 
