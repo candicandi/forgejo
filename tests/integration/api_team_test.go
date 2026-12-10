@@ -104,7 +104,10 @@ func TestAPITeam(t *testing.T) {
 	}
 	req = NewRequestWithJSON(t, "POST", fmt.Sprintf("/api/v1/orgs/%s/teams", org.Name), teamToCreate).
 		AddTokenAuth(token)
-	MakeRequest(t, req, http.StatusUnprocessableEntity)
+	resp = MakeRequest(t, req, http.StatusUnprocessableEntity)
+	var apiErr api.APIError
+	DecodeJSON(t, resp, &apiErr)
+	assert.Equal(t, "units permission should not be empty", apiErr.Message)
 	unittest.AssertNotExistsBean(t, &organization.Team{OrgID: org.ID, Name: "team-no-units"})
 
 	// Edit team.
