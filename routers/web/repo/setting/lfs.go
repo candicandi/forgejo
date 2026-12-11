@@ -28,6 +28,7 @@ import (
 	"forgejo.org/modules/storage"
 	"forgejo.org/modules/typesniffer"
 	"forgejo.org/modules/util"
+	"forgejo.org/modules/util/donotpanic"
 	"forgejo.org/services/context"
 )
 
@@ -85,7 +86,7 @@ func LFSLocks(ctx *context.Context) {
 	pager := context.NewPagination(int(total), setting.UI.ExplorePagingNum, page, 5)
 	ctx.Data["Title"] = ctx.Tr("repo.settings.lfs_locks")
 	ctx.Data["PageIsSettingsLFS"] = true
-	lfsLocks, err := git_model.GetLFSLockByRepoID(ctx, ctx.Repo.Repository.ID, pager.Paginater.Current(), setting.UI.ExplorePagingNum)
+	lfsLocks, err := git_model.GetLFSLockListByRepoID(ctx, ctx.Repo.Repository.ID, pager.Paginater.Current(), setting.UI.ExplorePagingNum)
 	if err != nil {
 		ctx.ServerError("LFSLocks", err)
 		return
@@ -286,7 +287,7 @@ func LFSFileGet(ctx *context.Context) {
 
 	fileSize := meta.Size
 	ctx.Data["FileSize"] = meta.Size
-	ctx.Data["RawFileLink"] = fmt.Sprintf(
+	ctx.Data["TargetFileLink"] = fmt.Sprintf(
 		"%s%s/%s.git/info/lfs/objects/%s/%s",
 		setting.AppURL,
 		url.PathEscape(ctx.Repo.Repository.OwnerName),
@@ -451,11 +452,16 @@ func LFSPointerFiles(ctx *context.Context) {
 	ctx.Data["PageIsSettingsLFS"] = true
 	ctx.Data["LFSFilesLink"] = ctx.Repo.RepoLink + "/settings/lfs"
 
+	if ctx.Repo.GitRepo == nil {
+		ctx.NotFound("LFSPointerFiles", nil)
+		return
+	}
+
 	var err error
 	err = func() error {
 		pointerChan := make(chan lfs.PointerBlob)
 		errChan := make(chan error, 1)
-		go lfs.SearchPointerBlobs(ctx, ctx.Repo.GitRepo, pointerChan, errChan)
+		go donotpanic.SafeFunc(func() { lfs.SearchPointerBlobs(ctx, ctx.Repo.GitRepo, pointerChan, errChan) })
 
 		numPointers := 0
 		var numAssociated, numNoExist, numAssociatable int
