@@ -1,0 +1,46 @@
+// Copyright 2026 The Forgejo Authors. All rights reserved.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package forgejo_migrations
+
+import (
+	"context"
+
+	"forgejo.org/models/db"
+
+	"code.forgejo.org/xorm/xorm"
+	"xorm.io/builder"
+)
+
+func init() {
+	registerMigration(&Migration{
+		Description: "add is_bot column to user table",
+		Upgrade:     addUserIsBot,
+	})
+}
+
+func addUserIsBot(x *xorm.Engine) error {
+	return db.WithTx(db.DefaultContext, func(ctx context.Context) error {
+		type UserType int
+		const (
+			UserTypeIndividual UserType = 0
+			UserTypeBot        UserType = 4
+		)
+		type User struct {
+			ID    int64 `xorm:"pk autoincr"`
+			Type  UserType
+			IsBot bool
+		}
+
+		_, err := x.SyncWithOptions(xorm.SyncOptions{IgnoreDropIndices: true}, new(User))
+		if err != nil {
+			return err
+		}
+
+		_, err = db.GetEngine(ctx).Where(builder.Eq{
+			"type": UserTypeBot,
+		}).Cols("is_bot", "type").Update(&User{IsBot: true, Type: UserTypeIndividual})
+
+		return err
+	})
+}
