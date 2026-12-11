@@ -62,6 +62,8 @@ const (
 	UserTypeOrganizationReserved // 3
 
 	// UserTypeBot defines a bot user
+	//
+	// Deprecated: Use the IsBot field to check whether the user is a bot.
 	UserTypeBot // 4
 
 	// UserTypeRemoteUser defines a remote user for users created from f3
@@ -130,6 +132,8 @@ type User struct {
 	// true: the user is only allowed to see organizations/repositories that they has explicit rights to.
 	// (ex: in private Gitea instances user won't be allowed to see even organizations/repositories that are set as public)
 	IsRestricted bool `xorm:"NOT NULL DEFAULT false"`
+	// IsBot indicates that the user is a bot. When IsBot is true, the badge “Bot” is displayed next to the user.
+	IsBot bool `xorm:"NOT NULL DEFAULT false"`
 
 	AllowGitHook            bool
 	AllowImportLocal        bool // Allow migrate repository by local path
@@ -224,7 +228,7 @@ func (u *User) GetPlaceholderEmail() string {
 	return fmt.Sprintf("%s@%s", u.LowerName, setting.Service.NoReplyAddress)
 }
 
-// GetEmail returns an noreply email, if the user has set to keep his
+// GetEmail returns an noreply email, if the user has set to keep their
 // email address private, otherwise the primary email address.
 func (u *User) GetEmail() string {
 	if u.KeepEmailPrivate {
@@ -500,12 +504,7 @@ func (u *User) IsIndividual() bool {
 }
 
 func (u *User) IsUser() bool {
-	return u.Type == UserTypeIndividual || u.Type == UserTypeBot
-}
-
-// IsBot returns whether or not the user is of type bot
-func (u *User) IsBot() bool {
-	return u.Type == UserTypeBot
+	return u.IsIndividual()
 }
 
 func (u *User) IsRemote() bool {
@@ -581,7 +580,7 @@ func (u *User) GetCompleteName() string {
 	return u.Name
 }
 
-// GetPronouns returns an empty string, if the user has set to keep his
+// GetPronouns returns an empty string, if the user has set to keep their
 // pronouns private from non-logged in users, otherwise the pronouns
 // are returned.
 func (u *User) GetPronouns(signed bool) string {
@@ -1242,6 +1241,21 @@ func ValidateCommitWithEmail(ctx context.Context, c *git.Commit) *User {
 		return nil
 	}
 	return u
+}
+
+// GetCoAuthorUsers returns the users matching the co-authors of a commit, by co-author e-mail.
+func GetCoAuthorUsers(ctx context.Context, c *git.Commit) (map[string]*User, error) {
+	users := make(map[string]*User)
+	for _, coAuthor := range c.CoAuthors() {
+		u, err := GetUserByEmail(ctx, coAuthor.Email)
+		if IsErrUserNotExist(err) {
+			continue
+		} else if err != nil {
+			return nil, err
+		}
+		users[coAuthor.Email] = u
+	}
+	return users, nil
 }
 
 // ValidateCommitsWithEmails checks if authors' e-mails of commits are corresponding to users.

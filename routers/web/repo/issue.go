@@ -1210,7 +1210,11 @@ func updateIssueProject(ctx *context.Context, issue *issues_model.Issue, project
 	if ctx.Written() {
 		return
 	}
-	if err := issues_model.IssueAssignOrRemoveProject(ctx, issue, ctx.Doer, projectID, 0); err != nil {
+	projectIssue := &project_model.ProjectIssue{
+		ProjectID:       projectID,
+		ProjectColumnID: 0,
+	}
+	if err := issues_model.IssueAssignOrRemoveProject(ctx, issue, ctx.Doer, projectIssue); err != nil {
 		ctx.ServerError("IssueAssignOrRemoveProject", err)
 		return
 	}
@@ -1658,21 +1662,6 @@ func ViewIssue(ctx *context.Context) {
 
 	// Render comments and fetch participants.
 	participants[0] = issue.Poster
-
-	if err := issue.Comments.LoadAttachmentsByIssue(ctx); err != nil {
-		ctx.ServerError("LoadAttachmentsByIssue", err)
-		return
-	}
-
-	if err := issue.Comments.LoadPosters(ctx); err != nil {
-		ctx.ServerError("LoadPosters", err)
-		return
-	}
-
-	if err := issue.Comments.LoadReviews(ctx); err != nil {
-		ctx.ServerError("LoadReviews", err)
-		return
-	}
 
 	if err := issue.Comments.LoadResolveDoers(ctx); err != nil {
 		ctx.ServerError("LoadResolveDoers", err)
