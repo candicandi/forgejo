@@ -238,7 +238,7 @@ func TestWebQuotaEnforcementRepoReleases(t *testing.T) {
 			"tag_name":   "quota",
 			"tag_target": "main",
 			"title":      "test release",
-		}, http.StatusSeeOther)
+		}, http.StatusOK)
 
 		t.Run("attachments", func(t *testing.T) {
 			defer tests.PrintCurrentTest(t)()

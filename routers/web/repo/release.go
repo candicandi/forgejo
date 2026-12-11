@@ -498,18 +498,9 @@ func NewRelease(ctx *context.Context) {
 // NewReleasePost response for creating a release
 func NewReleasePost(ctx *context.Context) {
 	form := web.GetForm(ctx).(*forms.NewReleaseForm)
-	ctx.Data["Title"] = ctx.Tr("repo.release.new_release")
-	ctx.Data["PageIsReleaseList"] = true
-
-	tags, err := repo_model.GetTagNamesByRepoID(ctx, ctx.Repo.Repository.ID)
-	if err != nil {
-		ctx.ServerError("GetTagNamesByRepoID", err)
-		return
-	}
-	ctx.Data["Tags"] = tags
 
 	if ctx.HasError() {
-		ctx.HTML(http.StatusOK, tplReleaseNew)
+		ctx.JSONError(ctx.GetErrMsg())
 		return
 	}
 
@@ -518,13 +509,13 @@ func NewReleasePost(ctx *context.Context) {
 	// form.Target can be a branch name or a full commitID.
 	if !ctx.Repo.GitRepo.IsBranchExist(form.Target) &&
 		len(form.Target) == objectFormat.FullLength() && !ctx.Repo.GitRepo.IsCommitExist(form.Target) {
-		ctx.RenderWithErr(ctx.Tr("form.target_branch_not_exist"), tplReleaseNew, &form)
+		ctx.JSONError(ctx.Tr("form.target_branch_not_exist"))
 		return
 	}
 
 	// Title of release cannot be empty
 	if len(form.TagOnly) == 0 && len(form.Title) == 0 {
-		ctx.RenderWithErr(ctx.Tr("repo.release.title_empty"), tplReleaseNew, &form)
+		ctx.JSONError(ctx.Tr("repo.release.title_empty"))
 		return
 	}
 
@@ -582,31 +573,21 @@ func NewReleasePost(ctx *context.Context) {
 
 		if len(form.TagOnly) > 0 {
 			if err = release_service.CreateNewTag(ctx, ctx.Doer, ctx.Repo.Repository, form.Target, form.TagName, msg); err != nil {
-				if models.IsErrTagAlreadyExists(err) {
-					e := err.(models.ErrTagAlreadyExists)
-					ctx.Flash.Error(ctx.Tr("repo.branch.tag_collision", e.TagName))
-					ctx.Redirect(ctx.Repo.RepoLink + "/src/" + ctx.Repo.BranchNameSubURL())
-					return
+				switch {
+				case models.IsErrTagAlreadyExists(err):
+					ctx.JSONError(ctx.Tr("repo.branch.tag_collision", err.(models.ErrTagAlreadyExists).TagName))
+				case models.IsErrInvalidTagName(err):
+					ctx.JSONError(ctx.Tr("repo.release.tag_name_invalid"))
+				case models.IsErrProtectedTagName(err):
+					ctx.JSONError(ctx.Tr("repo.release.tag_name_protected"))
+				default:
+					ctx.ServerError("releaseservice.CreateNewTag", err)
 				}
-
-				if models.IsErrInvalidTagName(err) {
-					ctx.Flash.Error(ctx.Tr("repo.release.tag_name_invalid"))
-					ctx.Redirect(ctx.Repo.RepoLink + "/src/" + ctx.Repo.BranchNameSubURL())
-					return
-				}
-
-				if models.IsErrProtectedTagName(err) {
-					ctx.Flash.Error(ctx.Tr("repo.release.tag_name_protected"))
-					ctx.Redirect(ctx.Repo.RepoLink + "/src/" + ctx.Repo.BranchNameSubURL())
-					return
-				}
-
-				ctx.ServerError("releaseservice.CreateNewTag", err)
 				return
 			}
 
 			ctx.Flash.Success(ctx.Tr("repo.tag.create_success", form.TagName))
-			ctx.Redirect(ctx.Repo.RepoLink + "/src/tag/" + util.PathEscapeSegments(form.TagName))
+			ctx.JSONRedirect(ctx.Repo.RepoLink + "/src/tag/" + util.PathEscapeSegments(form.TagName))
 			return
 		}
 
@@ -626,16 +607,15 @@ func NewReleasePost(ctx *context.Context) {
 		}
 
 		if err = release_service.CreateRelease(ctx.Repo.GitRepo, rel, msg, attachmentChanges.Values()); err != nil {
-			ctx.Data["Err_TagName"] = true
 			switch {
 			case repo_model.IsErrReleaseAlreadyExist(err):
-				ctx.RenderWithErr(ctx.Tr("repo.release.tag_name_already_exist"), tplReleaseNew, &form)
+				ctx.JSONError(ctx.Tr("repo.release.tag_name_already_exist"))
 			case models.IsErrInvalidTagName(err):
-				ctx.RenderWithErr(ctx.Tr("repo.release.tag_name_invalid"), tplReleaseNew, &form)
+				ctx.JSONError(ctx.Tr("repo.release.tag_name_invalid"))
 			case models.IsErrProtectedTagName(err):
-				ctx.RenderWithErr(ctx.Tr("repo.release.tag_name_protected"), tplReleaseNew, &form)
+				ctx.JSONError(ctx.Tr("repo.release.tag_name_protected"))
 			case repo_model.IsErrInvalidExternalURL(err):
-				ctx.RenderWithErr(ctx.Tr("repo.release.invalid_external_url", err.(repo_model.ErrInvalidExternalURL).ExternalURL), tplReleaseNew, &form)
+				ctx.JSONError(ctx.Tr("repo.release.invalid_external_url", err.(repo_model.ErrInvalidExternalURL).ExternalURL))
 			default:
 				ctx.ServerError("CreateRelease", err)
 			}
@@ -643,8 +623,7 @@ func NewReleasePost(ctx *context.Context) {
 		}
 	} else {
 		if !rel.IsTag {
-			ctx.Data["Err_TagName"] = true
-			ctx.RenderWithErr(ctx.Tr("repo.release.tag_name_already_exist"), tplReleaseNew, &form)
+			ctx.JSONError(ctx.Tr("repo.release.tag_name_already_exist"))
 			return
 		}
 
@@ -658,10 +637,9 @@ func NewReleasePost(ctx *context.Context) {
 		rel.IsTag = false
 
 		if err = release_service.UpdateRelease(ctx, ctx.Doer, ctx.Repo.GitRepo, rel, true, attachmentChanges.Values()); err != nil {
-			ctx.Data["Err_TagName"] = true
 			switch {
 			case repo_model.IsErrInvalidExternalURL(err):
-				ctx.RenderWithErr(ctx.Tr("repo.release.invalid_external_url", err.(repo_model.ErrInvalidExternalURL).ExternalURL), tplReleaseNew, &form)
+				ctx.JSONError(ctx.Tr("repo.release.invalid_external_url", err.(repo_model.ErrInvalidExternalURL).ExternalURL))
 			default:
 				ctx.ServerError("UpdateRelease", err)
 			}
@@ -670,7 +648,7 @@ func NewReleasePost(ctx *context.Context) {
 	}
 	log.Trace("Release created: %s/%s:%s", ctx.Doer.LowerName, ctx.Repo.Repository.Name, form.TagName)
 
-	ctx.Redirect(ctx.Repo.RepoLink + "/releases")
+	ctx.JSONRedirect(ctx.Repo.RepoLink + "/releases")
 }
 
 // EditRelease render release edit page
@@ -721,9 +699,6 @@ func EditRelease(ctx *context.Context) {
 // EditReleasePost response for edit release
 func EditReleasePost(ctx *context.Context) {
 	form := web.GetForm(ctx).(*forms.EditReleaseForm)
-	ctx.Data["Title"] = ctx.Tr("repo.release.edit_release")
-	ctx.Data["PageIsReleaseList"] = true
-	ctx.Data["PageIsEditRelease"] = true
 
 	tagName := ctx.Params("*")
 	rel, err := repo_model.GetRelease(ctx, ctx.Repo.Repository.ID, tagName)
@@ -739,24 +714,15 @@ func EditReleasePost(ctx *context.Context) {
 		ctx.NotFound("GetRelease", err)
 		return
 	}
-	ctx.Data["tag_name"] = rel.TagName
-	ctx.Data["tag_target"] = rel.Target
-	ctx.Data["title"] = rel.Title
-	ctx.Data["content"] = rel.Note
-	ctx.Data["prerelease"] = rel.IsPrerelease
-	ctx.Data["hide_archive_links"] = rel.HideArchiveLinks
 
 	rel.Repo = ctx.Repo.Repository
 	if err := rel.LoadAttributes(ctx); err != nil {
 		ctx.ServerError("LoadAttributes", err)
 		return
 	}
-	// TODO: If an error occurs, do not forget the attachment edits the user made
-	// when displaying the error message.
-	ctx.Data["attachments"] = rel.Attachments
 
 	if ctx.HasError() {
-		ctx.HTML(http.StatusOK, tplReleaseNew)
+		ctx.JSONError(ctx.GetErrMsg())
 		return
 	}
 
@@ -835,13 +801,13 @@ func EditReleasePost(ctx *context.Context) {
 	if err = release_service.UpdateRelease(ctx, ctx.Doer, ctx.Repo.GitRepo, rel, false, attachmentChanges.Values()); err != nil {
 		switch {
 		case repo_model.IsErrInvalidExternalURL(err):
-			ctx.RenderWithErr(ctx.Tr("repo.release.invalid_external_url", err.(repo_model.ErrInvalidExternalURL).ExternalURL), tplReleaseNew, &form)
+			ctx.JSONError(ctx.Tr("repo.release.invalid_external_url", err.(repo_model.ErrInvalidExternalURL).ExternalURL))
 		default:
 			ctx.ServerError("UpdateRelease", err)
 		}
 		return
 	}
-	ctx.Redirect(ctx.Repo.RepoLink + "/releases")
+	ctx.JSONRedirect(ctx.Repo.RepoLink + "/releases")
 }
 
 // DeleteRelease deletes a release

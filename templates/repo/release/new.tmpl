@@ -12,7 +12,7 @@
 			{{end}}
 		</div>
 		{{template "base/alert" .}}
-		<form class="ui form" action="{{.Link}}" method="post">
+		<form class="ui form form-fetch-action" action="{{.Link}}" method="post">
 			<div class="ui seven wide target">
 				<div class="inline field {{if .Err_TagName}}error{{end}}">
 					{{if .PageIsEditRelease}}

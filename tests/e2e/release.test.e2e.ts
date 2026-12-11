@@ -95,6 +95,23 @@ test.describe('Releases', () => {
     await page.locator('.octicon-pencil').first().click();
   });
 
+  test('Uploads are kept when publishing fails', async ({page}) => {
+    await page.goto('/user2/repo1/releases/new');
+    await page.locator('input[name=tag_name]').pressSequentially('v1.1');
+
+    const fileChooser = page.waitForEvent('filechooser');
+    await page.locator('.dropzone').click();
+    await (await fileChooser).setFiles({name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('release notes')});
+    await expect(page.locator('.dropzone .dz-preview.dz-success')).toHaveCount(1);
+
+    // Mobile Chrome can't press the button in Playwright, see "UI reaction to lengthy UGC"
+    await page.getByRole('button', {name: 'Publish release'}).press('Enter');
+    await expect(page.getByText('A release with this tag name already exists.')).toBeVisible();
+    await expect(page).toHaveURL('/user2/repo1/releases/new');
+    await expect(page.locator('.dropzone .dz-preview')).toHaveCount(1);
+    await expect(page.locator('.dropzone input[name=files]')).toHaveCount(1);
+  });
+
   test('Release name equals tag name if created from tag', async ({page}) => {
     await page.goto('/user2/repo2/releases/new?tag=v1.1');
 
@@ -109,6 +126,7 @@ test.describe('Releases', () => {
     await page.locator('input[name=title]').pressSequentially('v2.0');
     await page.locator('input[name=tag_name]').pressSequentially('2.0');
     await page.getByRole('button', {name: 'Publish release'}).click();
+    await expect(page).toHaveURL('/user2/repo2/releases');
 
     await page.goto('/user2/repo2/releases/edit/2.0');
 
@@ -125,6 +143,7 @@ test.describe('Releases', () => {
     // Submit form. Mobile Chrome can't press the button in Playwright (not a Forgejo
     // bug). Work around this by pressing Enter on submit button
     await page.getByRole('button', {name: 'Publish release'}).press('Enter');
+    await expect(page).toHaveURL('/user2/repo2/releases');
 
     // Check widths of UI elements
     await page.goto('/user2/repo2/releases');
