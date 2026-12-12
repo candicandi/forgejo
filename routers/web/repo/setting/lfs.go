@@ -5,6 +5,7 @@ package setting
 
 import (
 	"bytes"
+	"encoding/base64"
 	"fmt"
 	gotemplate "html/template"
 	"io"
@@ -27,6 +28,7 @@ import (
 	"forgejo.org/modules/storage"
 	"forgejo.org/modules/typesniffer"
 	"forgejo.org/modules/util"
+	"forgejo.org/modules/util/donotpanic"
 	"forgejo.org/services/context"
 )
 
@@ -84,7 +86,7 @@ func LFSLocks(ctx *context.Context) {
 	pager := context.NewPagination(int(total), setting.UI.ExplorePagingNum, page, 5)
 	ctx.Data["Title"] = ctx.Tr("repo.settings.lfs_locks")
 	ctx.Data["PageIsSettingsLFS"] = true
-	lfsLocks, err := git_model.GetLFSLockByRepoID(ctx, ctx.Repo.Repository.ID, pager.Paginater.Current(), setting.UI.ExplorePagingNum)
+	lfsLocks, err := git_model.GetLFSLockListByRepoID(ctx, ctx.Repo.Repository.ID, pager.Paginater.Current(), setting.UI.ExplorePagingNum)
 	if err != nil {
 		ctx.ServerError("LFSLocks", err)
 		return
@@ -285,7 +287,14 @@ func LFSFileGet(ctx *context.Context) {
 
 	fileSize := meta.Size
 	ctx.Data["FileSize"] = meta.Size
-	ctx.Data["RawFileLink"] = fmt.Sprintf("%s%s/%s.git/info/lfs/objects/%s/%s", setting.AppURL, url.PathEscape(ctx.Repo.Repository.OwnerName), url.PathEscape(ctx.Repo.Repository.Name), url.PathEscape(meta.Oid), "direct")
+	ctx.Data["TargetFileLink"] = fmt.Sprintf(
+		"%s%s/%s.git/info/lfs/objects/%s/%s",
+		setting.AppURL,
+		url.PathEscape(ctx.Repo.Repository.OwnerName),
+		url.PathEscape(ctx.Repo.Repository.Name),
+		url.PathEscape(meta.Oid),
+		base64.RawURLEncoding.EncodeToString([]byte("direct")),
+	)
 	switch {
 	case isRepresentableAsText:
 		if st.IsSvgImage() {
@@ -356,26 +365,40 @@ func LFSDelete(ctx *context.Context) {
 		ctx.NotFound("LFSDelete", nil)
 		return
 	}
-	oid := ctx.Params("oid")
-	p := lfs.Pointer{Oid: oid}
-	if err := p.Validate(); err != nil {
-		ctx.NotFound("LFSDelete", err)
-		return
+
+	oids := ctx.FormStrings("oid")
+
+	// For backwards compatibility, also support receiving one oid via path (/delete/oid-here)
+	pathOid := ctx.Params("oid")
+	if pathOid != "" {
+		oids = append(oids, pathOid)
 	}
 
-	count, err := git_model.RemoveLFSMetaObjectByOid(ctx, ctx.Repo.Repository.ID, oid)
-	if err != nil {
-		ctx.ServerError("LFSDelete", err)
-		return
+	for _, oid := range oids {
+		// First, validate that all oids are found before starting the removal
+
+		p := lfs.Pointer{Oid: oid}
+		if !p.IsOIDValid() {
+			ctx.NotFound("LFSDelete", lfs.ErrInvalidOIDFormat)
+			return
+		}
 	}
-	// FIXME: Warning: the LFS store is not locked - and can't be locked - there could be a race condition here
-	// Please note a similar condition happens in models/repo.go DeleteRepository
-	if count == 0 {
-		oidPath := path.Join(oid[0:2], oid[2:4], oid[4:])
-		err = storage.LFS.Delete(oidPath)
+
+	for _, oid := range oids {
+		count, err := git_model.RemoveLFSMetaObjectByOid(ctx, ctx.Repo.Repository.ID, oid)
 		if err != nil {
 			ctx.ServerError("LFSDelete", err)
 			return
+		}
+		// FIXME: Warning: the LFS store is not locked - and can't be locked - there could be a race condition here
+		// Please note a similar condition happens in models/repo.go DeleteRepository
+		if count == 0 {
+			oidPath := path.Join(oid[0:2], oid[2:4], oid[4:])
+			err = storage.LFS.Delete(oidPath)
+			if err != nil {
+				ctx.ServerError("LFSDelete", err)
+				return
+			}
 		}
 	}
 	ctx.Redirect(ctx.Repo.RepoLink + "/settings/lfs")
@@ -389,9 +412,7 @@ func LFSFileFind(ctx *context.Context) {
 	}
 	size := ctx.FormInt64("size")
 	pointer := lfs.Pointer{Oid: ctx.FormString("oid"), Size: size}
-	// TODO: size == 0 should be handled elsewhere, ErrInvalidPointerTarget size isn't
-	// the same.
-	if err := pointer.Validate(); err != nil || size == 0 {
+	if err := pointer.Validate(); err != nil {
 		ctx.NotFound("LFSFileFind", err)
 		return
 	}
@@ -431,11 +452,16 @@ func LFSPointerFiles(ctx *context.Context) {
 	ctx.Data["PageIsSettingsLFS"] = true
 	ctx.Data["LFSFilesLink"] = ctx.Repo.RepoLink + "/settings/lfs"
 
+	if ctx.Repo.GitRepo == nil {
+		ctx.NotFound("LFSPointerFiles", nil)
+		return
+	}
+
 	var err error
 	err = func() error {
 		pointerChan := make(chan lfs.PointerBlob)
 		errChan := make(chan error, 1)
-		go lfs.SearchPointerBlobs(ctx, ctx.Repo.GitRepo, pointerChan, errChan)
+		go donotpanic.SafeFunc(func() { lfs.SearchPointerBlobs(ctx, ctx.Repo.GitRepo, pointerChan, errChan) })
 
 		numPointers := 0
 		var numAssociated, numNoExist, numAssociatable int

@@ -5,12 +5,13 @@ import {initRepoActivityTopAuthorsChart} from './features/repo-activity-top-auth
 import {initDashboardRepoList} from './features/dashboard-repo-list.ts';
 
 import {initGlobalCopyToClipboardListener} from './features/clipboard.js';
+import {initGlobalFormDirtyLeaveConfirm} from './features/leave-confirm.ts';
 import {initContextPopups} from './features/contextpopup.js';
 import {initRepoGraphGit} from './features/repo-graph.js';
 import {initHeatmap} from './features/heatmap.js';
 import {initImageDiff} from './features/imagediff.js';
 import {initRepoMigration} from './features/repo-migration.js';
-import {initRepoProject} from './features/repo-projects.js';
+import {initRepoProject} from './features/repo-projects.ts';
 import {initTableSort} from './features/tablesort.js';
 import {initAutoFocusEnd} from './features/autofocus-end.js';
 import {initAdminUserListSearchForm} from './features/admin/users.js';
@@ -42,7 +43,6 @@ import {
   initDisabledInputs,
   initGlobalDropzone,
   initGlobalEnterQuickSubmit,
-  initGlobalFormDirtyLeaveConfirm,
   initGlobalLinkActions,
   initHeadNavbarContentToggle,
 } from './features/common-global.js';

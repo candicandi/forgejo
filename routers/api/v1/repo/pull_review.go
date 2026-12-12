@@ -15,6 +15,7 @@ import (
 	user_model "forgejo.org/models/user"
 	"forgejo.org/modules/gitrepo"
 	api "forgejo.org/modules/structs"
+	"forgejo.org/modules/util"
 	"forgejo.org/modules/web"
 	"forgejo.org/routers/api/v1/utils"
 	"forgejo.org/services/context"
@@ -84,6 +85,10 @@ func ListPullReviews(ctx *context.APIContext) {
 	opts := issues_model.FindReviewOptions{
 		ListOptions: utils.GetListOptions(ctx),
 		IssueID:     pr.IssueID,
+		PendingVisibleByUser: &issues_model.FindReviewPendingVisibleByUser{
+			Doer:    ctx.Doer(),
+			Reducer: ctx.Reducer(),
+		},
 	}
 
 	allReviews, err := issues_model.FindReviews(ctx, opts)
@@ -267,6 +272,11 @@ func GetPullReviewComment(ctx *context.APIContext) {
 		return
 	}
 
+	if err := (issues_model.CommentList{comment}).LoadResolveDoers(ctx); err != nil {
+		ctx.InternalServerError(err)
+		return
+	}
+
 	apiComment, err := convert.ToPullReviewComment(ctx, review, comment, ctx.Doer())
 	if err != nil {
 		ctx.InternalServerError(err)
@@ -373,6 +383,125 @@ func CreatePullReviewComment(ctx *context.APIContext) {
 	ctx.JSON(http.StatusOK, apiComment)
 }
 
+// CreatePullReviewCommentReply adds a reply to a pull request review comment
+func CreatePullReviewCommentReply(ctx *context.APIContext) {
+	// swagger:operation POST /repos/{owner}/{repo}/pulls/{index}/comments/{id}/replies repository repoCreatePullReviewCommentReply
+	// ---
+	// summary: Reply to a pull review comment
+	// produces:
+	// - application/json
+	// parameters:
+	// - name: owner
+	//   in: path
+	//   description: owner of the repository
+	//   type: string
+	//   required: true
+	// - name: repo
+	//   in: path
+	//   description: name of the repository
+	//   type: string
+	//   required: true
+	// - name: index
+	//   in: path
+	//   description: index of the pull request
+	//   type: integer
+	//   format: int64
+	//   required: true
+	// - name: id
+	//   in: path
+	//   description: ID of the review comment
+	//   type: integer
+	//   format: int64
+	//   required: true
+	// - name: body
+	//   in: body
+	//   required: true
+	//   schema:
+	//     "$ref": "#/definitions/CreatePullReviewCommentReplyOptions"
+	// responses:
+	//   "201":
+	//     "$ref": "#/responses/PullReviewComment"
+	//   "400":
+	//     "$ref": "#/responses/error"
+	//   "404":
+	//     "$ref": "#/responses/notFound"
+	//   "422":
+	//     "$ref": "#/responses/validationError"
+
+	opts := web.GetForm(ctx).(*api.CreatePullReviewCommentReplyOptions)
+	parent := ctx.LoadComment("id")
+	if ctx.Written() {
+		return
+	}
+
+	pr, err := issues_model.GetPullRequestByIndex(ctx, ctx.Repo().Repository.ID, ctx.ParamsInt64(":index"))
+	if err != nil {
+		if issues_model.IsErrPullRequestNotExist(err) {
+			ctx.NotFound("GetPullRequestByIndex", err)
+		} else {
+			ctx.Error(http.StatusInternalServerError, "GetPullRequestByIndex", err)
+		}
+		return
+	}
+
+	if parent.IssueID != pr.IssueID {
+		ctx.NotFound("CommentNotInPR")
+		return
+	}
+
+	if parent.Type != issues_model.CommentTypeCode || parent.ReviewID == 0 {
+		ctx.Error(http.StatusBadRequest, "CreatePullReviewCommentReply", errors.New("comment is not a pull review comment"))
+		return
+	}
+
+	review, err := issues_model.GetReviewByID(ctx, parent.ReviewID)
+	if err != nil {
+		if issues_model.IsErrReviewNotExist(err) {
+			ctx.NotFound("GetReviewByID", err)
+		} else {
+			ctx.Error(http.StatusInternalServerError, "GetReviewByID", err)
+		}
+		return
+	}
+	if !review.AcceptsCommentsFrom(ctx.Doer()) {
+		ctx.NotFound("GetReviewByID")
+		return
+	}
+	review.Issue = parent.Issue
+
+	comment, err := pull_service.CreateCodeComment(ctx,
+		ctx.Doer(),
+		ctx.Repo().GitRepo,
+		parent.Issue,
+		parent.Line,
+		parent.ExtraLinesCount,
+		opts.Body,
+		parent.TreePath,
+		false,
+		parent.ReviewID,
+		pr.MergeBase,
+		review.CommitID,
+		nil,
+	)
+	if err != nil {
+		ctx.InternalServerError(err)
+		return
+	}
+
+	if err := comment.LoadPoster(ctx); err != nil {
+		ctx.InternalServerError(err)
+		return
+	}
+
+	apiComment, err := convert.ToPullReviewComment(ctx, review, comment, ctx.Doer())
+	if err != nil {
+		ctx.InternalServerError(err)
+		return
+	}
+
+	ctx.JSON(http.StatusCreated, apiComment)
+}
+
 // DeletePullReview delete a specific review from a pull request
 func DeletePullReview(ctx *context.APIContext) {
 	// swagger:operation DELETE /repos/{owner}/{repo}/pulls/{index}/reviews/{id} repository repoDeletePullReview
@@ -421,7 +550,7 @@ func DeletePullReview(ctx *context.APIContext) {
 		return
 	}
 	if !ctx.IsUserSiteAdmin() && ctx.Doer().ID != review.ReviewerID {
-		ctx.Error(http.StatusForbidden, "only admin and user itself can delete a review", nil)
+		ctx.Error(http.StatusForbidden, "only admin and user themself can delete a review", nil)
 		return
 	}
 
@@ -1146,4 +1275,110 @@ func dismissReview(ctx *context.APIContext, msg string, isDismiss, dismissPriors
 		return
 	}
 	ctx.JSON(http.StatusOK, apiReview)
+}
+
+// ResolvePullReviewConversation marks the review conversation of a pull review comment as resolved
+func ResolvePullReviewConversation(ctx *context.APIContext) {
+	// swagger:operation POST /repos/{owner}/{repo}/pulls/comments/{id}/resolve repository repoResolvePullReviewConversation
+	// ---
+	// summary: Resolve the review conversation a pull review comment belongs to
+	// produces:
+	// - application/json
+	// parameters:
+	// - name: owner
+	//   in: path
+	//   description: owner of the repository
+	//   type: string
+	//   required: true
+	// - name: repo
+	//   in: path
+	//   description: name of the repository
+	//   type: string
+	//   required: true
+	// - name: id
+	//   in: path
+	//   description: ID of any comment in the conversation
+	//   type: integer
+	//   format: int64
+	//   required: true
+	// responses:
+	//   "200":
+	//     "$ref": "#/responses/PullReviewComment"
+	//   "403":
+	//     "$ref": "#/responses/forbidden"
+	//   "404":
+	//     "$ref": "#/responses/notFound"
+	//   "422":
+	//     "$ref": "#/responses/validationError"
+
+	markPullReviewConversation(ctx, true)
+}
+
+// UnresolvePullReviewConversation marks the review conversation of a pull review comment as unresolved
+func UnresolvePullReviewConversation(ctx *context.APIContext) {
+	// swagger:operation POST /repos/{owner}/{repo}/pulls/comments/{id}/unresolve repository repoUnresolvePullReviewConversation
+	// ---
+	// summary: Unresolve the review conversation a pull review comment belongs to
+	// produces:
+	// - application/json
+	// parameters:
+	// - name: owner
+	//   in: path
+	//   description: owner of the repository
+	//   type: string
+	//   required: true
+	// - name: repo
+	//   in: path
+	//   description: name of the repository
+	//   type: string
+	//   required: true
+	// - name: id
+	//   in: path
+	//   description: ID of any comment in the conversation
+	//   type: integer
+	//   format: int64
+	//   required: true
+	// responses:
+	//   "200":
+	//     "$ref": "#/responses/PullReviewComment"
+	//   "403":
+	//     "$ref": "#/responses/forbidden"
+	//   "404":
+	//     "$ref": "#/responses/notFound"
+	//   "422":
+	//     "$ref": "#/responses/validationError"
+
+	markPullReviewConversation(ctx, false)
+}
+
+func markPullReviewConversation(ctx *context.APIContext, isResolve bool) {
+	comment := ctx.LoadComment(":id")
+	if ctx.Written() {
+		return
+	}
+
+	root, err := pull_service.MarkConversation(ctx, comment, ctx.Doer(), isResolve)
+	switch {
+	case errors.Is(err, util.ErrNotExist):
+		ctx.NotFound()
+		return
+	case errors.Is(err, util.ErrInvalidArgument):
+		ctx.Error(http.StatusUnprocessableEntity, "", err)
+		return
+	case errors.Is(err, util.ErrPermissionDenied):
+		ctx.Error(http.StatusForbidden, "", err)
+		return
+	case err != nil:
+		ctx.InternalServerError(err)
+		return
+	}
+
+	root.Review.Issue = comment.Issue
+	apiComment, err := convert.ToPullReviewComment(ctx, root.Review, root, ctx.Doer())
+	if err != nil {
+		ctx.InternalServerError(err)
+		return
+	}
+
+	ctx.JSON(http.StatusOK, apiComment)
 }

@@ -3,7 +3,7 @@ import {nextTick} from 'vue';
 import $ from 'jquery';
 import {SvgIcon} from '../svg.ts';
 import {pathEscapeSegments} from '../utils/url.ts';
-import {showErrorToast} from '../modules/toast.js';
+import {showErrorToast} from '../modules/toast.ts';
 import {GET} from '../modules/fetch.ts';
 
 export default {
@@ -300,12 +300,13 @@ export default {
   border-top: none !important;
 }
 
+/* Only show RSS icon on hover */
 .menu .item .rss-icon {
-  display: none; /* only show RSS icon on hover */
+  visibility: hidden;
 }
 
 .menu .item:hover .rss-icon {
-  display: inline-block;
+  visibility: visible;
 }
 
 .scrolling.menu .loading-indicator {

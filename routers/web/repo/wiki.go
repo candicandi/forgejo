@@ -27,6 +27,7 @@ import (
 	"forgejo.org/modules/setting"
 	"forgejo.org/modules/timeutil"
 	"forgejo.org/modules/util"
+	"forgejo.org/modules/util/donotpanic"
 	"forgejo.org/modules/web"
 	"forgejo.org/routers/common"
 	"forgejo.org/services/context"
@@ -248,13 +249,13 @@ func renderViewPage(ctx *context.Context) (*git.Repository, *git.TreeEntry) {
 		markupRd, markupWr := io.Pipe()
 		defer markupWr.Close()
 		done := make(chan struct{})
-		go func() {
+		go donotpanic.SafeFunc(func() {
 			// We allow NBSP here this is rendered
 			escaped, _ = charset.EscapeControlReader(markupRd, buf, ctx.Locale, charset.WikiContext, charset.RuneNBSP)
 			output = buf.String()
 			buf.Reset()
 			close(done)
-		}()
+		})
 
 		err = markdown.Render(rctx, bytes.NewReader(data), markupWr)
 		_ = markupWr.CloseWithError(err)
@@ -676,8 +677,8 @@ func WikiRaw(ctx *context.Context) {
 	}
 
 	if entry != nil {
-		if err = common.ServeBlob(ctx.Base, ctx.Repo.TreePath, entry.Blob(), nil); err != nil {
-			ctx.ServerError("ServeBlob", err)
+		if err = common.ServeBlobRaw(ctx.Base, ctx.Repo, entry.Blob(), nil); err != nil {
+			ctx.ServerError("ServeBlobRaw", err)
 		}
 		return
 	}

@@ -24,10 +24,7 @@ import (
 	"xorm.io/builder"
 )
 
-var (
-	logger          = log.GetManager().GetLogger(log.DEFAULT)
-	jobEmitterQueue *queue.WorkerPoolQueue[*jobUpdate]
-)
+var logger = log.GetManager().GetLogger(log.DEFAULT)
 
 type jobUpdate struct {
 	RunID int64
@@ -720,10 +717,5 @@ func getRunInputs(run *actions_model.ActionRun) map[string]any {
 	if err != nil {
 		return nil
 	}
-	// transition from map[string]string to map[string]any...
-	inputs := make(map[string]any, len(dispatchPayload.Inputs))
-	for k, v := range dispatchPayload.Inputs {
-		inputs[k] = v
-	}
-	return inputs
+	return dispatchPayload.Inputs
 }

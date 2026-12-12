@@ -84,6 +84,8 @@ func Deliver(ctx context.Context, t *webhook_model.HookTask) error {
 			redacted = "Bearer " + redacted
 		} else if strings.HasPrefix(authorization, "Basic ") {
 			redacted = "Basic " + redacted
+		} else if strings.HasPrefix(authorization, "Pages ") {
+			redacted = "Pages " + redacted
 		}
 		t.RequestInfo.Headers["Authorization"] = redacted
 	}
@@ -221,9 +223,12 @@ func Init() error {
 	if hookQueue == nil {
 		return errors.New("unable to create webhook_sender queue")
 	}
+	// semgrep identifies this as an unsafe goroutine; it is safe because queue is a *queue.WorkerPoolQueue[T] which is
+	// exempt from this check, but, semgrep can only identify types if defined in the same file.
+	// nosemgrep: unsafe-goroutine
 	go graceful.GetManager().RunWithCancel(hookQueue)
 
-	go graceful.GetManager().RunWithShutdownContext(populateWebhookSendingQueue)
+	go graceful.GetManager().SafeRunWithShutdownContext(populateWebhookSendingQueue)
 
 	return nil
 }
