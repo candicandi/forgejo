@@ -833,6 +833,21 @@ func (n *actionsNotifier) MigrateRepository(ctx context.Context, doer, u *user_m
 	}).Notify(ctx)
 }
 
+func (n *actionsNotifier) NewWorkflowRunAttempt(ctx context.Context, run *actions_model.ActionRun) {
+	ctx = withMethod(ctx, "NewWorkflowRunAttempt")
+	notifyWorkflowRun(ctx, run)
+}
+
+func (n *actionsNotifier) WorkflowRunStatusChanged(ctx context.Context, run *actions_model.ActionRun, _ actions_model.Status) {
+	ctx = withMethod(ctx, "WorkflowRunStatusChanged")
+	notifyWorkflowRun(ctx, run)
+}
+
+func (n *actionsNotifier) WorkflowRunCompleted(ctx context.Context, run *actions_model.ActionRun, _ actions_model.Status) {
+	ctx = withMethod(ctx, "WorkflowRunCompleted")
+	notifyWorkflowRun(ctx, run)
+}
+
 func calculateWarnings(run *actions_model.ActionRun, swfs []*jobparser.SingleWorkflow) {
 	warnings := []actions_model.PreExecutionWarning{}
 	warningDetails := [][]any{}

@@ -436,3 +436,44 @@ func TestActionsNotifier_PermissionsWarning(t *testing.T) {
 	assert.Equal(t, []actions_model.PreExecutionWarning{1}, run.PreExecutionWarningCodes)
 	assert.Equal(t, [][]any{{"j1", "https://forgejo.org/docs/v0.0/user/api/authorized-integrations/"}}, run.PreExecutionWarningDetails) // derived from setting.AppDocsVer
 }
+
+func TestSkipWorkflows(t *testing.T) {
+	defer unittest.OverrideFixtures("services/actions/TestSkipWorkflows")()
+	require.NoError(t, unittest.PrepareTestDatabase())
+
+	t.Run("workflow_run not skipped", func(t *testing.T) {
+		assert.False(t, skipWorkflows(t.Context(), &NotifyInput{
+			Repo:  &repo_model.Repository{},
+			Doer:  &user_model.User{},
+			Event: webhook_module.HookEventWorkflowRun,
+			Payload: &api.ActionWorkflowRunPayload{
+				WorkflowRun: &api.ActionWorkflowRun{
+					ID:    901,
+					Event: "workflow_run",
+				},
+			},
+		}, &git.Commit{}))
+	})
+
+	t.Run("skip workflow_run events exceeding the maxiumum of 5 recursive events", func(t *testing.T) {
+		assert.True(t, skipWorkflows(t.Context(), &NotifyInput{
+			Repo:  &repo_model.Repository{},
+			Doer:  &user_model.User{},
+			Event: webhook_module.HookEventWorkflowRun,
+			Payload: &api.ActionWorkflowRunPayload{
+				WorkflowRun: &api.ActionWorkflowRun{
+					ID:    906,
+					Event: "workflow_run",
+				},
+			},
+		}, &git.Commit{}))
+	})
+}
+
+// func TestNotifyWorkflowRun(t *testing.T) {
+// 	require.NoError(t, unittest.PrepareTestDatabase())
+// 	run := unittest.AssertExistsAndLoadBean(t, &actions_model.ActionRun{ID: 791})
+// 	require.NoError(t, run.LoadAttributes(t.Context()))
+
+// 	notifyWorkflowRun(t.Context(), run)
+// }

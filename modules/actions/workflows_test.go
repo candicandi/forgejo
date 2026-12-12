@@ -181,6 +181,52 @@ func TestActionsWorkflowsDetectMatched(t *testing.T) {
 			yamlOn:   "on:\n  push:\n    paths:\n      - src/**",
 			expected: true,
 		},
+		{
+			desc:           "HookEventWorkflowRun(workflow_run) matches GithubEventWorkflowRun(workflow_run)",
+			triggeredEvent: webhook_module.HookEventWorkflowRun,
+			payload: &api.ActionWorkflowRunPayload{
+				Action:       "completed",
+				Workflow:     nil,
+				WorkflowRun:  nil,
+				Organization: nil,
+				Repo:         nil,
+				Sender:       nil,
+			},
+			yamlOn:   "on: workflow_run",
+			expected: true,
+		},
+		{
+			desc:           "HookEventWorkflowRun(workflow_run) `completed` action doesn't match GithubEventWorkflowRun(workflow_run) with `requested` type",
+			triggeredEvent: webhook_module.HookEventWorkflowRun,
+			payload: &api.ActionWorkflowRunPayload{
+				Action:       "completed",
+				Workflow:     nil,
+				WorkflowRun:  nil,
+				Organization: nil,
+				Repo:         nil,
+				Sender:       nil,
+			},
+			yamlOn:   "on:\n  workflow_run:\n    types: [requested]",
+			expected: false,
+		},
+		{
+			desc:           "HookEventWorkflowRun(workflow_run) matches GithubEventWorkflowRun(workflow_run) with conditions",
+			triggeredEvent: webhook_module.HookEventWorkflowRun,
+			payload: &api.ActionWorkflowRunPayload{
+				Action: "completed",
+				Workflow: &api.ActionWorkflow{
+					Name: "Hello world",
+				},
+				WorkflowRun: &api.ActionWorkflowRun{
+					HeadBranch: "release-v0.1",
+				},
+				Organization: nil,
+				Repo:         nil,
+				Sender:       nil,
+			},
+			yamlOn:   "on:\n  workflow_run:\n    types: [requestesd, completed]\n    workflows: [\"Test\", \"Hello world\"]\n    branches: [\"dev\", \"release-*\"]\n    branches-ignore: [\"test\"]",
+			expected: false,
+		},
 	}
 
 	for _, tc := range testCases {

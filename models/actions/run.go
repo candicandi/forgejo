@@ -218,6 +218,17 @@ func (run *ActionRun) GetPullRequestEventPayload() (*api.PullRequestPayload, err
 	return nil, fmt.Errorf("event %s is not a pull request event", run.Event)
 }
 
+func (run *ActionRun) GetWorkflowRunEventPayload() (*api.ActionWorkflowRunPayload, error) {
+	if run.Event == webhook_module.HookEventWorkflowRun {
+		var payload api.ActionWorkflowRunPayload
+		if err := json.Unmarshal([]byte(run.EventPayload), &payload); err != nil {
+			return nil, err
+		}
+		return &payload, nil
+	}
+	return nil, fmt.Errorf("event %s is not a workflow run event", run.Event)
+}
+
 func (run *ActionRun) SetConcurrencyGroup(concurrencyGroup string) {
 	// Concurrency groups are case insensitive identifiers, implemented by collapsing case here.  Unfortunately the
 	// `ConcurrencyGroup` field can't be made a private field because xorm doesn't map those fields -- using

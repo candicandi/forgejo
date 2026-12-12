@@ -36,6 +36,7 @@ const (
 	HookEventWorkflowDispatch          HookEventType = "workflow_dispatch"
 	HookEventActionRunFailure          HookEventType = "action_run_failure"
 	HookEventActionRunSuccess          HookEventType = "action_run_success"
+	HookEventWorkflowRun               HookEventType = "workflow_run"
 	HookEventWorkflowRunBlocked        HookEventType = "workflow_run_blocked"
 	HookEventWorkflowRunCancelled      HookEventType = "workflow_run_cancelled"
 	HookEventWorkflowRunFailure        HookEventType = "workflow_run_failure"

@@ -2605,3 +2605,178 @@ jobs:
 		}
 	})
 }
+
+func TestActionsWorkflowRun(t *testing.T) {
+	user2 := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
+
+	testCases := []struct {
+		name             string
+		workflowPreamble string
+		checks           func(t *testing.T, repo *repo_model.Repository, runnerMain, runnerWorkflowRun *mockRunner)
+	}{
+		{
+			name:             "workflow-run-requested",
+			workflowPreamble: "on: { workflow_run: { workflows: [main], types: [requested] } }\n",
+			checks: func(t *testing.T, repo *repo_model.Repository, runnerMain, runnerWorkflowRun *mockRunner) {
+				t.Helper()
+
+				// requested
+				mainRun := unittest.AssertExistsAndLoadBean(t, &actions_model.ActionRun{RepoID: repo.ID, WorkflowID: "main.yml"})
+				assert.Equal(t, actions_model.StatusWaiting, mainRun.Status)
+				run := unittest.AssertExistsAndLoadBean(t, &actions_model.ActionRun{RepoID: repo.ID, WorkflowID: "workflow-run.yml"})
+				assert.Equal(t, actions_model.StatusWaiting, run.Status)
+			},
+		},
+		{
+			name:             "workflow-run-in_progress",
+			workflowPreamble: "on: { workflow_run: { workflows: [main], types: [in_progress] } }\n",
+			checks: func(t *testing.T, repo *repo_model.Repository, runnerMain, runnerWorkflowRun *mockRunner) {
+				t.Helper()
+
+				// requested
+				mainRun := unittest.AssertExistsAndLoadBean(t, &actions_model.ActionRun{RepoID: repo.ID, WorkflowID: "main.yml"})
+				assert.Equal(t, actions_model.StatusWaiting, mainRun.Status)
+				unittest.AssertNotExistsBean(t, &actions_model.ActionRun{RepoID: repo.ID, WorkflowID: "workflow-run.yml"})
+
+				task := runnerWorkflowRun.maybeFetchSingleTask(t, nil)
+				require.Nil(t, task)
+				// in_progress
+				mainTask := runnerMain.maybeFetchSingleTask(t, nil)
+				require.NotNil(t, mainTask)
+
+				mainRun = unittest.AssertExistsAndLoadBean(t, &actions_model.ActionRun{RepoID: repo.ID, WorkflowID: "main.yml"})
+				assert.Equal(t, actions_model.StatusRunning, mainRun.Status)
+				run := unittest.AssertExistsAndLoadBean(t, &actions_model.ActionRun{RepoID: repo.ID, WorkflowID: "workflow-run.yml"})
+				assert.Equal(t, actions_model.StatusWaiting, run.Status)
+
+				task = runnerWorkflowRun.maybeFetchSingleTask(t, nil)
+				require.NotNil(t, task)
+			},
+		},
+		{
+			name:             "workflow-run-completed",
+			workflowPreamble: "on: { workflow_run: { workflows: [main], types: [completed] } }\n",
+			checks: func(t *testing.T, repo *repo_model.Repository, runnerMain, runnerWorkflowRun *mockRunner) {
+				t.Helper()
+
+				// requested
+				mainRun := unittest.AssertExistsAndLoadBean(t, &actions_model.ActionRun{RepoID: repo.ID, WorkflowID: "main.yml"})
+				assert.Equal(t, actions_model.StatusWaiting, mainRun.Status)
+				unittest.AssertNotExistsBean(t, &actions_model.ActionRun{RepoID: repo.ID, WorkflowID: "workflow-run.yml"})
+
+				task := runnerWorkflowRun.maybeFetchSingleTask(t, nil)
+				require.Nil(t, task)
+				// in_progress
+				task1 := runnerMain.maybeFetchSingleTask(t, nil)
+				require.NotNil(t, task1)
+
+				mainRun = unittest.AssertExistsAndLoadBean(t, &actions_model.ActionRun{RepoID: repo.ID, WorkflowID: "main.yml"})
+				assert.Equal(t, actions_model.StatusRunning, mainRun.Status)
+				unittest.AssertNotExistsBean(t, &actions_model.ActionRun{RepoID: repo.ID, WorkflowID: "workflow-run.yml"})
+
+				task = runnerWorkflowRun.maybeFetchSingleTask(t, nil)
+				require.Nil(t, task)
+				// completed
+				runnerMain.execTask(t, task1, &mockTaskOutcome{
+					result: runnerv1.Result_RESULT_SUCCESS,
+				})
+
+				run := unittest.AssertExistsAndLoadBean(t, &actions_model.ActionRun{RepoID: repo.ID, WorkflowID: "workflow-run.yml"})
+				assert.Equal(t, actions_model.StatusWaiting, run.Status)
+				task = runnerWorkflowRun.maybeFetchSingleTask(t, nil)
+				require.NotNil(t, task)
+			},
+		},
+		{
+			name:             "workflow-run-requested-branches-ignore",
+			workflowPreamble: "on: { workflow_run: { workflows: [main], types: [requested], branches-ignore: [main] } }\n",
+			checks: func(t *testing.T, repo *repo_model.Repository, runnerMain, runnerWorkflowRun *mockRunner) {
+				t.Helper()
+
+				// requested
+				mainRun := unittest.AssertExistsAndLoadBean(t, &actions_model.ActionRun{RepoID: repo.ID, WorkflowID: "main.yml"})
+				assert.Equal(t, actions_model.StatusWaiting, mainRun.Status)
+				unittest.AssertNotExistsBean(t, &actions_model.ActionRun{RepoID: repo.ID, WorkflowID: "workflow-run.yml"})
+			},
+		},
+		{
+			name:             "workflow-run-requested-branches",
+			workflowPreamble: "on: { workflow_run: { workflows: [main], types: [requested], branches: [dev] } }\n",
+			checks: func(t *testing.T, repo *repo_model.Repository, runnerMain, runnerWorkflowRun *mockRunner) {
+				t.Helper()
+
+				// requested
+				mainRun1 := unittest.AssertExistsAndLoadBean(t, &actions_model.ActionRun{RepoID: repo.ID, WorkflowID: "main.yml", Index: 0})
+				assert.Equal(t, actions_model.StatusWaiting, mainRun1.Status)
+				unittest.AssertNotExistsBean(t, &actions_model.ActionRun{RepoID: repo.ID, WorkflowID: "workflow-run.yml"})
+
+				opts := files_service.ChangeRepoFilesOptions{
+					Files: []*files_service.ChangeRepoFile{
+						{
+							Operation:     "create",
+							TreePath:      "README.md",
+							ContentReader: strings.NewReader("Hello world!"),
+						},
+					},
+					Message:   "add README.md",
+					NewBranch: "dev",
+				}
+				_, err := files_service.ChangeRepoFiles(t.Context(), repo, user2, &opts)
+				require.NoError(t, err)
+
+				mainRun2 := unittest.AssertExistsAndLoadBean(t, &actions_model.ActionRun{RepoID: repo.ID, WorkflowID: "main.yml", Index: 1})
+				assert.Equal(t, actions_model.StatusWaiting, mainRun2.Status)
+				run := unittest.AssertExistsAndLoadBean(t, &actions_model.ActionRun{RepoID: repo.ID, WorkflowID: "workflow-run.yml"})
+				assert.Equal(t, actions_model.StatusWaiting, run.Status)
+			},
+		},
+	}
+
+	makeWorkflowForEvent := func(preamble string) string {
+		return fmt.Sprintf(`
+name: workflow-run
+%s
+jobs:
+  job2:
+    runs-on: workflow-run-runner
+    steps:
+      - run: echo "Job contents go here."
+`, preamble)
+	}
+
+	onApplicationRun(t, func(t *testing.T, u *url.URL) {
+		for _, tc := range testCases {
+			t.Run(tc.name, func(t *testing.T) {
+				defer tests.PrintCurrentTest(t)()
+
+				var sha string
+				repo := forgery.CreateRepository(t, user2, &forgery.CreateRepositoryOptions{
+					Name:      fmt.Sprintf("repo-workflow-run-%s", tc.name),
+					LatestSha: &sha,
+					Files: forgery.MapFS{
+						".forgejo/workflows/main.yml": forgery.MapFile(`
+name: main
+on:
+  push:
+jobs:
+  job1:
+    runs-on: main-runner
+    steps:
+      - run: echo hello
+`),
+						".forgejo/workflows/workflow-run.yml": forgery.MapFile(makeWorkflowForEvent(tc.workflowPreamble)),
+					},
+				})
+				forgery.EnableRepoUnit(t, repo, unit_model.TypeActions, nil)
+
+				runnerMain := newMockRunner()
+				runnerMain.registerAsRepoRunner(t, user2.Name, repo.Name, "main-runner", []string{"main-runner"})
+
+				runnerWorkflowRun := newMockRunner()
+				runnerWorkflowRun.registerAsRepoRunner(t, user2.Name, repo.Name, "workflow-run-runner", []string{"workflow-run-runner"})
+
+				tc.checks(t, repo, runnerMain, runnerWorkflowRun)
+			})
+		}
+	})
+}

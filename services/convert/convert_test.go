@@ -4,6 +4,7 @@
 package convert
 
 import (
+	"fmt"
 	"testing"
 	"time"
 
@@ -277,4 +278,147 @@ func TestToActionRunner(t *testing.T) {
 			assert.Equal(t, testCase.runner.AgentLabels, actionRunner.Labels)
 		})
 	}
+}
+
+func TestToWorkflowRunAction(t *testing.T) {
+	testCases := []struct {
+		status actions_model.Status
+		action string
+	}{
+		{
+			status: actions_model.StatusUnknown,
+			action: "",
+		},
+		{
+			status: actions_model.StatusSuccess,
+			action: "completed",
+		},
+		{
+			status: actions_model.StatusFailure,
+			action: "completed",
+		},
+		{
+			status: actions_model.StatusCancelled,
+			action: "completed",
+		},
+		{
+			status: actions_model.StatusSkipped,
+			action: "completed",
+		},
+		{
+			status: actions_model.StatusWaiting,
+			action: "requested",
+		},
+		{
+			status: actions_model.StatusRunning,
+			action: "in_progress",
+		},
+		{
+			status: actions_model.StatusBlocked,
+			action: "requested",
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(fmt.Sprintf("status %q is %q action", testCase.status, testCase.action), func(t *testing.T) {
+			action := ToWorkflowRunAction(testCase.status)
+			assert.Equal(t, testCase.action, action)
+		})
+	}
+}
+
+func TestToActionsStatus(t *testing.T) {
+	testCases := []struct {
+		status     actions_model.Status
+		action     string
+		conclusion string
+	}{
+		{
+			status:     actions_model.StatusUnknown,
+			action:     "",
+			conclusion: "",
+		},
+		{
+			status:     actions_model.StatusSuccess,
+			action:     "completed",
+			conclusion: "success",
+		},
+		{
+			status:     actions_model.StatusFailure,
+			action:     "completed",
+			conclusion: "failure",
+		},
+		{
+			status:     actions_model.StatusCancelled,
+			action:     "completed",
+			conclusion: "cancelled",
+		},
+		{
+			status:     actions_model.StatusSkipped,
+			action:     "completed",
+			conclusion: "skipped",
+		},
+		{
+			status:     actions_model.StatusWaiting,
+			action:     "queued",
+			conclusion: "",
+		},
+		{
+			status:     actions_model.StatusRunning,
+			action:     "in_progress",
+			conclusion: "",
+		},
+		{
+			status:     actions_model.StatusBlocked,
+			action:     "waiting",
+			conclusion: "",
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(fmt.Sprintf("status %q is %q action and %q conclusion", testCase.status, testCase.action, testCase.conclusion), func(t *testing.T) {
+			action, conclusion := ToActionsStatus(testCase.status)
+			assert.Equal(t, testCase.action, action)
+			assert.Equal(t, testCase.conclusion, conclusion)
+		})
+	}
+}
+
+func TestToActionWorkflowRun(t *testing.T) {
+	require.NoError(t, unittest.PrepareTestDatabase())
+
+	run := unittest.AssertExistsAndLoadBean(t, &actions_model.ActionRun{ID: 791})
+
+	action, err := ToActionWorkflowRun(t.Context(), run)
+	require.NoError(t, err)
+
+	expected := &api.ActionWorkflowRun{
+		ID:           run.ID,
+		URL:          "https://try.gitea.io/api/v1/repos/user5/repo4/actions/runs/791",
+		HTMLURL:      "https://try.gitea.io/user5/repo4/actions/runs/187",
+		RunNumber:    run.Index,
+		StartedAt:    run.Started.AsLocalTime(),
+		CompletedAt:  run.Stopped.AsLocalTime(),
+		Event:        string(run.Event),
+		DisplayTitle: run.Title,
+		HeadBranch:   "master",
+		HeadSha:      run.CommitSHA,
+		Status:       "completed",
+		Conclusion:   "success",
+		Path:         fmt.Sprintf("%s@%s", run.WorkflowID, run.Ref),
+	}
+
+	assert.Equal(t, expected.ID, action.ID)
+	assert.Equal(t, expected.URL, action.URL)
+	assert.Equal(t, expected.HTMLURL, action.HTMLURL)
+	assert.Equal(t, expected.RunNumber, action.RunNumber)
+	assert.Equal(t, expected.StartedAt, action.StartedAt)
+	assert.Equal(t, expected.CompletedAt, action.CompletedAt)
+	assert.Equal(t, expected.Event, action.Event)
+	assert.Equal(t, expected.DisplayTitle, action.DisplayTitle)
+	assert.Equal(t, expected.HeadBranch, action.HeadBranch)
+	assert.Equal(t, expected.HeadSha, action.HeadSha)
+	assert.Equal(t, expected.Status, action.Status)
+	assert.Equal(t, expected.Conclusion, action.Conclusion)
+	assert.Equal(t, expected.Path, action.Path)
 }

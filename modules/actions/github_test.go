@@ -96,6 +96,13 @@ func TestCanGithubEventMatch(t *testing.T) {
 			webhook_module.HookEventPullRequestComment,
 			false,
 		},
+		// workflow_run event
+		{
+			"workflow_run matches",
+			GithubEventWorkflowRun,
+			webhook_module.HookEventWorkflowRun,
+			true,
+		},
 		// other events
 		{
 			"create event",

@@ -24,6 +24,7 @@ const (
 	GithubEventGollum                   = "gollum"
 	GithubEventSchedule                 = "schedule"
 	GithubEventWorkflowDispatch         = "workflow_dispatch"
+	GithubEventWorkflowRun              = "workflow_run"
 )
 
 // IsDefaultBranchWorkflow returns true if the event only triggers workflows on the default branch
@@ -126,6 +127,9 @@ func canGithubEventMatch(eventName string, triggedEvent webhook_module.HookEvent
 
 	case GithubEventSchedule:
 		return triggedEvent == webhook_module.HookEventSchedule
+
+	case GithubEventWorkflowRun:
+		return triggedEvent == webhook_module.HookEventWorkflowRun
 
 	default:
 		return eventName == string(triggedEvent)
