@@ -29,7 +29,7 @@ func addUserIsBot(x *xorm.Engine) error {
 		type User struct {
 			ID    int64 `xorm:"pk autoincr"`
 			Type  UserType
-			IsBot bool
+			IsBot bool `xorm:"NOT NULL DEFAULT false"`
 		}
 
 		_, err := x.SyncWithOptions(xorm.SyncOptions{IgnoreDropIndices: true}, new(User))

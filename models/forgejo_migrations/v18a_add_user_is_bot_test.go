@@ -18,7 +18,7 @@ func Test_addUserIsBot(t *testing.T) {
 	type User struct {
 		ID    int64 `xorm:"pk autoincr"`
 		Type  UserType
-		IsBot bool
+		IsBot bool `xorm:"NOT NULL DEFAULT false"`
 	}
 	x, deferable := migration_tests.PrepareTestEnv(t, 0, new(User))
 	defer deferable()
