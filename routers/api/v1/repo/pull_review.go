@@ -85,6 +85,10 @@ func ListPullReviews(ctx *context.APIContext) {
 	opts := issues_model.FindReviewOptions{
 		ListOptions: utils.GetListOptions(ctx),
 		IssueID:     pr.IssueID,
+		PendingVisibleByUser: &issues_model.FindReviewPendingVisibleByUser{
+			Doer:    ctx.Doer(),
+			Reducer: ctx.Reducer(),
+		},
 	}
 
 	allReviews, err := issues_model.FindReviews(ctx, opts)
@@ -546,7 +550,7 @@ func DeletePullReview(ctx *context.APIContext) {
 		return
 	}
 	if !ctx.IsUserSiteAdmin() && ctx.Doer().ID != review.ReviewerID {
-		ctx.Error(http.StatusForbidden, "only admin and user itself can delete a review", nil)
+		ctx.Error(http.StatusForbidden, "only admin and user themself can delete a review", nil)
 		return
 	}
 

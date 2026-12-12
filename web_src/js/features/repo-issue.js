@@ -8,6 +8,7 @@ import {toAbsoluteUrl} from '../utils.ts';
 import {initDropzone} from './common-global.js';
 import {POST, GET} from '../modules/fetch.ts';
 import {showErrorToast} from '../modules/toast.ts';
+import {initLeaveConfirm} from './leave-confirm.ts';
 
 const {appSubUrl} = window.config;
 
@@ -373,8 +374,9 @@ export async function handleReply($el) {
     // FIXME: the initialization of the dropzone is not consistent.
     // When the page is loaded, the dropzone is initialized by initGlobalDropzone, but the editor is not initialized.
     // When the form is submitted and partially reload, none of them is initialized.
+    // The dropzone is not rendered when attachments are disabled.
     const dropzone = $form.find('.dropzone')[0];
-    if (!dropzone.dropzone) await initDropzone(dropzone);
+    if (dropzone && !dropzone.dropzone) await initDropzone(dropzone);
     editor = await initComboMarkdownEditor($form.find('.combo-markdown-editor'));
   }
   editor.focus();
@@ -739,7 +741,7 @@ export function initRepoPullRequestReview() {
 
         await initDropzone($td.find('.dropzone')[0]);
         const editor = await initComboMarkdownEditor($td.find('.combo-markdown-editor'));
-        $('.conversation-holder form:not(.ignore-dirty)').areYouSure();
+        initLeaveConfirm($td.get(0).querySelectorAll('.conversation-holder form:not(.ignore-dirty)'));
         editor.focus();
       } catch (error) {
         console.error(error);

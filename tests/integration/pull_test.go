@@ -18,17 +18,24 @@ import (
 
 	"forgejo.org/models/db"
 	issues_model "forgejo.org/models/issues"
+	"forgejo.org/models/perm"
 	repo_model "forgejo.org/models/repo"
 	"forgejo.org/models/unit"
 	"forgejo.org/models/unittest"
 	user_model "forgejo.org/models/user"
 	"forgejo.org/modules/git"
+	"forgejo.org/modules/gitrepo"
 	"forgejo.org/modules/json"
+	repo_module "forgejo.org/modules/repository"
 	"forgejo.org/modules/setting"
 	"forgejo.org/modules/test"
+	pull_service "forgejo.org/services/pull"
+	repo_service "forgejo.org/services/repository"
+	files_service "forgejo.org/services/repository/files"
 	"forgejo.org/tests"
 	"forgejo.org/tests/forgery"
 
+	gouuid "github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -111,8 +118,10 @@ func TestPullViewConversation(t *testing.T) {
 		assert.Equal(t, "9b93963cf6", forcePush.Find("a.ui.sha[href='/user2/commitsonpr/commit/9b93963cf6de4dc33f915bb67f192d099c301f43'] code").Text())
 		assert.Contains(t, forcePush.Text(), "2025-06-")
 
-		// followed by a Compare button:
+		// followed by a Compare Tree button:
 		assert.Equal(t, 1, forcePush.Find("span.compare a[href='/user2/commitsonpr/compare/1978192d98bb1b65e11c2cf37da854fbf94bffd6..9b93963cf6de4dc33f915bb67f192d099c301f43']").Length())
+		// and a Compare Commits button too:
+		assert.Equal(t, 1, forcePush.Find("span.compare a[href='/user2/commitsonpr/range-diff/cbff181af4c9c7fee3cf6c106699e07d9a3f54e6..1978192d98bb1b65e11c2cf37da854fbf94bffd6/cbff181af4c9c7fee3cf6c106699e07d9a3f54e6..9b93963cf6de4dc33f915bb67f192d099c301f43']").Length())
 	})
 
 	t.Run("ForcePush GC'd Commits", func(t *testing.T) {
@@ -153,6 +162,47 @@ func TestPullViewConversation(t *testing.T) {
 		assert.Contains(t, forcePush.Text(), "2025-06-")
 		assert.NotContains(t, forcePush.Text(), "Compare") // no compare button as one of the commits is invalid
 	})
+
+	t.Run("ForcePush Commits wo/ Merge Base", func(t *testing.T) {
+		// https://codeberg.org/forgejo/forgejo/pulls/15252 added the storage of merge base information into force-push
+		// comments on a PR, but the data doesn't exist on the old comments.  This test ensures that old comments from
+		// before that PR don't get the "Compare Commits" button rendered, but otherwise appear correctly in the
+		// timeline.  To do that, we remove the merge base data from the stored comment #17:
+		c17 := unittest.AssertExistsAndLoadBean(t, &issues_model.Comment{ID: 17})
+		var data issues_model.PushActionContent
+		require.NoError(t, json.Unmarshal([]byte(c17.Content), &data))
+		require.True(t, data.IsForcePush)
+		require.Len(t, data.CommitIDs, 2)
+		data.CommitIDs[0] = "1978192d98bb1b65e11c2cf37da854fbf94bffd6" // revert fixture change made by "ForcePush GC'd Commits" test, if it was run
+		data.ForcePush = nil                                           // remove merge-base data
+		updated, err := json.Marshal(data)
+		require.NoError(t, err)
+		c17.Content = string(updated)
+		_, err = db.GetEngine(t.Context()).ID(c17.ID).Cols("content").Update(c17)
+		require.NoError(t, err)
+
+		// Re-request the PR page after the modified comment:
+		req := NewRequest(t, "GET", "/user2/commitsonpr/pulls/1")
+		resp := MakeRequest(t, req, http.StatusOK)
+		htmlDoc := NewHTMLParser(t, resp.Body)
+
+		// Similar to the "ForcePush" test above, but the markup will vary due to the invalid commit:
+		forcePush := htmlDoc.Find("#issuecomment-17")
+		require.Equal(t, 1, forcePush.Length())
+		html, err := forcePush.Html()
+		require.NoError(t, err)
+		t.Logf("issuecomment-17 HTML = %s", html) // useful for figuring out errors in the assertions
+
+		// match sections of the markup "user2 force-pushed branch 1 from 1978192d98 to 9b93963cf6 2025-06-...
+		assert.Equal(t, 1, forcePush.Find("svg.octicon-repo-push").Length())
+		assert.Equal(t, "user2", forcePush.Find("a.author").Text())
+		assert.Contains(t, forcePush.Text(), "force-pushed branch1 from")
+		assert.Equal(t, "1978192d98", forcePush.Find("a.ui.sha[href='/user2/commitsonpr/commit/1978192d98bb1b65e11c2cf37da854fbf94bffd6'] code").Text())
+		assert.Equal(t, "9b93963cf6", forcePush.Find("a.ui.sha[href='/user2/commitsonpr/commit/9b93963cf6de4dc33f915bb67f192d099c301f43'] code").Text())
+		assert.Contains(t, forcePush.Text(), "2025-06-")
+		assert.Contains(t, forcePush.Text(), "Compare Tree")      // direct comparison between the two commits is still possible
+		assert.NotContains(t, forcePush.Text(), "Compare Branch") // but range-diff link should be missing
+	})
 }
 
 func TestPullManuallyMergeWarning(t *testing.T) {
@@ -162,6 +212,7 @@ func TestPullManuallyMergeWarning(t *testing.T) {
 	session := loginUser(t, user2.Name)
 
 	warningMessage := `Warning: The "Autodetect manual merge" setting is not enabled for this repository, you will have to mark this pull request as manually merged afterwards.`
+	warningSelector := ".merge.box .markup"
 	t.Run("Autodetect disabled", func(t *testing.T) {
 		defer tests.PrintCurrentTest(t)()
 
@@ -169,7 +220,7 @@ func TestPullManuallyMergeWarning(t *testing.T) {
 		resp := session.MakeRequest(t, req, http.StatusOK)
 
 		htmlDoc := NewHTMLParser(t, resp.Body)
-		mergeInstructions := htmlDoc.Find("#merge-instructions").Text()
+		mergeInstructions := htmlDoc.Find(warningSelector).Text()
 		assert.Contains(t, mergeInstructions, warningMessage)
 	})
 
@@ -186,7 +237,7 @@ func TestPullManuallyMergeWarning(t *testing.T) {
 		resp := session.MakeRequest(t, req, http.StatusOK)
 
 		htmlDoc := NewHTMLParser(t, resp.Body)
-		mergeInstructions := htmlDoc.Find("#merge-instructions").Text()
+		mergeInstructions := htmlDoc.Find(warningSelector).Text()
 		assert.NotContains(t, mergeInstructions, warningMessage)
 	})
 }
@@ -337,6 +388,8 @@ func TestPullForcePushRef(t *testing.T) {
 		firstCommit := forcePushRefFirstCommit
 		amendCommit := forcePushRefAmendCommit
 
+		baseCommitID := revParse(t, baseRepo.RepoPath(), baseRepo.DefaultBranch)
+
 		testCases := []struct {
 			name                   string
 			inputKeepForcePushRefs bool
@@ -440,6 +493,12 @@ func TestPullForcePushRef(t *testing.T) {
 				forcePushComment := forcePushRefGetSingleComment(t, pr)
 				assert.Equal(t, firstCommitID, forcePushComment.OldCommit)
 				assert.Equal(t, secondCommitID, forcePushComment.NewCommit)
+
+				// Incidental to TestPullForcePushRef, when a force push occurs the `git merge-base` for the commits is
+				// recorded in the comment.  As we're testing all the necessary cases (inline repo, fork repo, AGit PR)
+				// + force-push here already, we confirm that the merge base is recorded:
+				assert.Equal(t, baseCommitID, forcePushComment.OldCommitMergeBase)
+				assert.Equal(t, baseCommitID, forcePushComment.NewCommitMergeBase)
 
 				if tc.outcomeRefsPresent {
 					// firstCommitID is probably an orphan in the base repo, except that w/
@@ -653,4 +712,185 @@ func forcePushRefGetSingleComment(t *testing.T, pr *issues_model.PullRequest) *i
 		require.NotNil(t, forcePushComment, "must have one comment flagged as a force push")
 	}, 30*time.Second, 200*time.Millisecond)
 	return forcePushComment
+}
+
+// TestPullForcePushInvalidMergeBase verifies that a force push to an open PR, which no longer has a valid merge-base
+// relative to the PR's base branch, does not cause errors, and still generates a force push comment.
+func TestPullForcePushInvalidMergeBase(t *testing.T) {
+	onApplicationRun(t, func(t *testing.T, u *url.URL) {
+		user2 := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
+		session := loginUser(t, user2.Name)
+
+		baseRepo := forgery.CreateRepository(t, user2, &forgery.CreateRepositoryOptions{
+			Files: forgery.MapFS{
+				"FUNFACT": forgery.MapFile("Smithy was the runner up to be Forgejo's name"),
+			},
+		})
+		forgery.EnableRepoUnits(t, baseRepo, unit.TypePullRequests)
+
+		baseCommitID := forcePushRefRevParse(t, baseRepo.RepoPath(), baseRepo.DefaultBranch)
+		repoName := baseRepo.FullName()
+
+		// Local clone with a working directory:
+		clonePath := forcePushRefClone(t, fmt.Sprintf("%s%s.git", u.String(), repoName), "user2")
+		branch := "my-branch"
+		require.NoError(t, git.NewCommand(t.Context(), "checkout", "-b").AddDynamicArguments(branch).Run(&git.RunOpts{Dir: clonePath}))
+
+		// Create first commit in PR:
+		firstCommitID := forcePushRefFirstCommit(t, clonePath)
+		t.Logf("firstCommitID = %s", firstCommitID)
+
+		// Create PR:
+		require.NoError(t, git.NewCommand(t.Context(), "push", "origin").AddDynamicArguments(branch).Run(&git.RunOpts{Dir: clonePath}))
+		resp := session.MakeRequest(t, NewRequestWithValues(t, "POST", fmt.Sprintf("%s/compare/main...%s:%s", baseRepo.FullName(), repoName, branch), map[string]string{
+			"title": "pull request",
+		}), http.StatusOK)
+		jsonBody := make(map[string]string)
+		require.NoError(t, json.NewDecoder(resp.Body).Decode(&jsonBody)) // {"redirect":"/user2/repo-TestPullForcePushRef-a16d140/pulls/2"}
+		prIndex, err := strconv.Atoi(strings.Split(jsonBody["redirect"], "/")[4])
+		require.NoError(t, err)
+		pr := unittest.AssertExistsAndLoadBean(t, &issues_model.PullRequest{Index: int64(prIndex), BaseRepoID: baseRepo.ID})
+
+		// We're going to reset the branch to a new commit with no relation to the base commit, so that `git merge-base`
+		// would fail.
+		require.NoError(t, git.NewCommand(t.Context(), "checkout", "main").Run(&git.RunOpts{Dir: clonePath}))
+		require.NoError(t, git.NewCommand(t.Context(), "branch", "-D").AddDynamicArguments(branch).Run(&git.RunOpts{Dir: clonePath}))
+		require.NoError(t, git.NewCommand(t.Context(), "checkout", "--orphan").AddDynamicArguments(branch).Run(&git.RunOpts{Dir: clonePath}))
+		secondCommitID := forcePushRefFirstCommit(t, clonePath)
+		t.Logf("secondCommitID = %s", secondCommitID)
+		require.NoError(t, git.NewCommand(t.Context(), "push", "--force", "origin").AddDynamicArguments(branch).Run(&git.RunOpts{Dir: clonePath}))
+
+		// Find the internal PR comment marked IsForcePush created from the force push:
+		forcePushComment := forcePushRefGetSingleComment(t, pr)
+		assert.Equal(t, firstCommitID, forcePushComment.OldCommit)
+		assert.Equal(t, secondCommitID, forcePushComment.NewCommit)
+
+		// When a force push occurs the `git merge-base` for the commits is recorded in the comment.  The new commit
+		// won't have a merge base because it has no relation to the base branch, so should be omitted.
+		assert.Equal(t, baseCommitID, forcePushComment.OldCommitMergeBase)
+		assert.Empty(t, forcePushComment.NewCommitMergeBase)
+
+		// Verify the existence of the force push refs in the base repo:
+		oldRefRevParse := forcePushRefRevParse(t, baseRepo.RepoPath(), forcePushComment.ForcePushOldCommitGitRefName())
+		assert.Equal(t, firstCommitID, oldRefRevParse)
+		newRefRevParse := forcePushRefRevParse(t, baseRepo.RepoPath(), forcePushComment.ForcePushNewCommitGitRefName())
+		assert.Equal(t, secondCommitID, newRefRevParse)
+	})
+}
+
+func TestPullRequestRequiresHeadVisibility(t *testing.T) {
+	var origRepo *repo_model.Repository
+	var forkRepo *repo_model.Repository
+	var forkUser *user_model.User
+	var err error
+
+	makeChange := func(t *testing.T) string {
+		require.NoError(t, origRepo.LoadOwner(t.Context()))
+		resp, err := files_service.ChangeRepoFiles(git.DefaultContext, origRepo, origRepo.Owner, &files_service.ChangeRepoFilesOptions{
+			Files: []*files_service.ChangeRepoFile{
+				{
+					Operation:     "create",
+					TreePath:      gouuid.New().String(),
+					ContentReader: strings.NewReader("File contents"),
+				},
+			},
+			Message:   "Add File on branch main",
+			OldBranch: "main",
+			NewBranch: "main",
+			Author: &files_service.IdentityOptions{
+				Name:  origRepo.Owner.Name,
+				Email: origRepo.Owner.Email,
+			},
+			Committer: &files_service.IdentityOptions{
+				Name:  origRepo.Owner.Name,
+				Email: origRepo.Owner.Email,
+			},
+			Dates: &files_service.CommitDateOptions{
+				Author:    time.Now(),
+				Committer: time.Now(),
+			},
+		})
+		require.NoError(t, err)
+		return resp.Commit.SHA
+	}
+
+	onApplicationRun(t, func(t *testing.T, giteaURL *url.URL) {
+		origRepo = forgery.CreateRepository(t, nil, &forgery.CreateRepositoryOptions{
+			Files:     forgery.FilesInit{}, // ensure an initial commit is present
+			IsPrivate: true,
+		})
+
+		forkUser = unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
+
+		// Allow forkUser read access to the private origRepo:
+		require.NoError(t, repo_module.AddCollaborator(t.Context(), origRepo, forkUser))
+		require.NoError(t, repo_module.ChangeCollaborationAccessMode(t.Context(), origRepo, forkUser.ID, perm.AccessModeRead))
+
+		// Fork origRepo as user2:
+		forkRepo, err = repo_service.ForkRepositoryAndUpdates(t.Context(), forkUser, forkUser, repo_service.ForkRepoOptions{
+			BaseRepo:    origRepo,
+			Name:        "repo-pr-update",
+			Description: "desc",
+		})
+		require.NoError(t, err)
+		assert.NotNil(t, forkRepo)
+
+		// Create a pull request that would update the fork's `main` branch from the orig's `main` branch.  This makes
+		// the fork the base, and the orig the head of the PR.  The PR is a bit backwards from a normal process, but
+		// aside from being atypical this is permitted:
+		pullIssue := &issues_model.Issue{
+			RepoID:   forkRepo.ID,
+			Title:    "Pull OrigRepo:main into Fork:main",
+			PosterID: forkUser.ID,
+			Poster:   forkUser,
+			IsPull:   true,
+		}
+		pullRequest := &issues_model.PullRequest{
+			HeadRepoID:          origRepo.ID,
+			BaseRepoID:          forkRepo.ID,
+			HeadBranch:          "main",
+			BaseBranch:          "main",
+			HeadRepo:            origRepo,
+			BaseRepo:            forkRepo,
+			Type:                issues_model.PullRequestGitea,
+			AllowMaintainerEdit: true,
+		}
+		err = pull_service.NewPullRequest(git.DefaultContext, forkRepo, pullIssue, nil, nil, pullRequest, nil)
+		require.NoError(t, err)
+
+		// Now theoretically pushing to origRepo:main will update the pull request, and push the contents of the head
+		// (orig repo) into the fork:
+		origSHA1 := makeChange(t)
+		// Note: Forgejo's TestPullRequest is async and doesn't use a queue, so we need Eventually...
+		testPullRequestStart := time.Now()
+		require.EventuallyWithT(t, func(t *assert.CollectT) {
+			forkGitRepo, err := gitrepo.OpenRepository(git.DefaultContext, forkRepo)
+			require.NoError(t, err)
+			defer forkGitRepo.Close()
+			sha, err := forkGitRepo.GetRefCommitID(pullRequest.GetGitRefName())
+			require.NoError(t, err)
+			assert.Equal(t, origSHA1, sha)
+		}, 10*time.Second, 50*time.Millisecond)
+		testPullRequestEnd := time.Now()
+
+		// But if forkUser, the creator of pullRequest, loses read access to origRepo...
+		require.NoError(t, repo_module.DeleteCollaboration(t.Context(), origRepo, forkUser.ID))
+
+		// Then an update to origRepo:main should no longer appear in the fork repository or the PR from origRepo:main to fork:main.
+		origSHA2 := makeChange(t)
+		// Note: Forgejo's TestPullRequest is async and doesn't use a queue, and we're trying to prove a negative
+		// impact, so we need to wait a reasonable amount of time that TestPullRequest usually takes and then ensure
+		// nothing occurred.  We wait 2x the time it took to pass earlier.  Typically this is just a few ms anyway.
+		duration := testPullRequestEnd.Sub(testPullRequestStart) * 2
+		t.Logf("waiting %s", duration.String())
+		time.Sleep(duration)
+		func() {
+			forkGitRepo, err := gitrepo.OpenRepository(git.DefaultContext, forkRepo)
+			require.NoError(t, err)
+			defer forkGitRepo.Close()
+			sha, err := forkGitRepo.GetRefCommitID(pullRequest.GetGitRefName())
+			require.NoError(t, err)
+			assert.Equal(t, origSHA1, sha, "especially must not be origSHA2, which is %q", origSHA2)
+		}()
+	})
 }
