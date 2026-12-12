@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"strings"
 	"time"
@@ -256,6 +257,20 @@ func doArchive(ctx context.Context, r *ArchiveRequest) (*repo_model.RepoArchiver
 	}
 
 	return archiver, nil
+}
+
+// AddImmutableLink fulfills the Lockable HTTP Tarball Protocol as specified in
+// https://nix.dev/manual/nix/2.25/protocols/tarball-fetcher
+func AddImmutableLink(header http.Header, repo *repo_model.Repository, archiver *repo_model.RepoArchiver) {
+	// Only tarballs are supported by Nix
+	if archiver.Type == git.TARGZ {
+		header.Add("Link", fmt.Sprintf(`<%s/archive/%s.%s?rev=%s>; rel="immutable"`,
+			repo.APIURL(),
+			archiver.CommitID,
+			archiver.Type.String(),
+			archiver.CommitID,
+		))
+	}
 }
 
 var archiverQueue *queue.WorkerPoolQueue[*ArchiveRequest]
