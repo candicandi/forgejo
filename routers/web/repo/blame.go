@@ -1,4 +1,5 @@
 // Copyright 2019 The Gitea Authors. All rights reserved.
+// Copyright 2026 The Forgejo Authors. All rights reserved.
 // SPDX-License-Identifier: MIT
 
 package repo
@@ -14,6 +15,7 @@ import (
 	"forgejo.org/modules/charset"
 	"forgejo.org/modules/git"
 	"forgejo.org/modules/highlight"
+	lfs_reader "forgejo.org/modules/lfs/reader"
 	"forgejo.org/modules/log"
 	"forgejo.org/modules/setting"
 	"forgejo.org/modules/templates"
@@ -69,7 +71,11 @@ func RefBlame(ctx *context.Context) {
 	ctx.Data["BranchLink"] = ctx.Repo.RepoLink + "/src/" + ctx.Repo.BranchNameSubURL()
 	// Blame doesn't "support" Git LFS; it makes sense to show the "raw" version of
 	// the content that is otherwise visible as-is to the user.
-	ctx.Data["RawFileLink"] = ctx.Repo.RepoLink + "/raw/" + ctx.Repo.BranchNameSubURL() + "/" + util.PathEscapeSegments(ctx.Repo.TreePath)
+	//
+	// Inevitably, this means that we treat "TargetFileLink" as if it were a
+	// "RawFileLink" (as we do in e.g. routers/web/repo/view.go), but that's
+	// alright.
+	ctx.Data["TargetFileLink"] = ctx.Repo.RepoLink + "/raw/" + ctx.Repo.BranchNameSubURL() + "/" + util.PathEscapeSegments(ctx.Repo.TreePath)
 	ctx.Data["Paths"] = paths
 	ctx.Data["TreeNames"] = treeNames
 
@@ -77,12 +83,12 @@ func RefBlame(ctx *context.Context) {
 	ctx.Data["FileName"] = blob.Name()
 
 	if setting.LFS.StartServer {
-		_, dataRc, fileInfo, err := getFileReader(ctx.Req.Context(), ctx.Repo.Repository.ID, blob)
+		dataRc, fileInfo, err := lfs_reader.OpenReaderFromMaybeLFSBlob(ctx.Req.Context(), ctx.Repo.Repository.ID, blob)
 		if err != nil {
-			ctx.ServerError("getFileReader", err)
+			ctx.ServerError("OpenReaderFromMaybeLFSBlob", err)
 			return
 		}
-		ctx.Data["IsLFSFile"] = fileInfo.isLFSFile
+		ctx.Data["IsLFSFile"] = fileInfo.IsLFSFile
 		dataRc.Close()
 	}
 

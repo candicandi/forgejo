@@ -1,10 +1,12 @@
 // Copyright 2019 The Gitea Authors. All rights reserved.
+// Copyright 2026 The Forgejo Authors. All rights reserved.
 // SPDX-License-Identifier: MIT
 
 package repo
 
 import (
 	"bufio"
+	"bytes"
 	gocontext "context"
 	"encoding/csv"
 	"errors"
@@ -28,6 +30,7 @@ import (
 	csv_module "forgejo.org/modules/csv"
 	"forgejo.org/modules/git"
 	"forgejo.org/modules/gitrepo"
+	lfs_reader "forgejo.org/modules/lfs/reader"
 	"forgejo.org/modules/log"
 	"forgejo.org/modules/markup"
 	"forgejo.org/modules/optional"
@@ -47,6 +50,7 @@ const (
 	tplCompare     base.TplName = "repo/diff/compare"
 	tplBlobExcerpt base.TplName = "repo/diff/blob_excerpt"
 	tplDiffBox     base.TplName = "repo/diff/box"
+	tplRangeDiff   base.TplName = "repo/diff/range_diff"
 )
 
 // setCompareContext sets context data.
@@ -55,7 +59,7 @@ func setCompareContext(ctx *context.Context, before, head *git.Commit, headOwner
 	ctx.Data["HeadCommit"] = head
 	ctx.Data["SignInLink"] = setting.AppSubURL + "/user/login?redirect_to=" + url.QueryEscape(ctx.Data["Link"].(string))
 
-	ctx.Data["GetBlobByPathForCommit"] = func(commit *git.Commit, path string) *git.Blob {
+	ctx.Data["GetDataByPathForCommit"] = func(commit *git.Commit, path string) *git.Blob {
 		if commit == nil {
 			return nil
 		}
@@ -67,19 +71,19 @@ func setCompareContext(ctx *context.Context, before, head *git.Commit, headOwner
 		return blob
 	}
 
-	ctx.Data["GetSniffedTypeForBlob"] = func(blob *git.Blob) typesniffer.SniffedType {
-		st := typesniffer.SniffedType{}
-
+	ctx.Data["GetFileInfoForBlob"] = func(blob *git.Blob) lfs_reader.FileInfo {
 		if blob == nil {
-			return st
+			return lfs_reader.FileInfo{}
 		}
 
-		st, err := blob.GuessContentType()
+		reader, fileInfo, err := lfs_reader.OpenReaderFromMaybeLFSBlob(ctx, ctx.Repo.Repository.ID, blob)
 		if err != nil {
-			log.Error("GuessContentType failed: %v", err)
-			return st
+			log.Error("OpenReaderFromMaybeLFSBlob failed: %v", err)
+			return lfs_reader.FileInfo{}
 		}
-		return st
+		// We don't need the reader here
+		reader.Close()
+		return *fileInfo
 	}
 
 	setPathsCompareContext(ctx, before, head, headOwner, headName)
@@ -97,13 +101,19 @@ func RawCommitURL(owner, name string, commit *git.Commit) string {
 	return setting.AppSubURL + "/" + url.PathEscape(owner) + "/" + url.PathEscape(name) + "/raw/commit/" + url.PathEscape(commit.ID.String())
 }
 
+// MediaCommitURL gets the relative URL for the commit in the given repository
+// (with LFS support where necessary)
+func MediaCommitURL(owner, name string, commit *git.Commit) string {
+	return setting.AppSubURL + "/" + url.PathEscape(owner) + "/" + url.PathEscape(name) + "/media/commit/" + url.PathEscape(commit.ID.String())
+}
+
 // setPathsCompareContext sets context data for source and raw paths
 func setPathsCompareContext(ctx *context.Context, base, head *git.Commit, headOwner, headName string) {
 	ctx.Data["SourcePath"] = SourceCommitURL(headOwner, headName, head)
-	ctx.Data["RawPath"] = RawCommitURL(headOwner, headName, head)
+	ctx.Data["MediaPath"] = MediaCommitURL(headOwner, headName, head)
 	if base != nil {
 		ctx.Data["BeforeSourcePath"] = SourceCommitURL(headOwner, headName, base)
-		ctx.Data["BeforeRawPath"] = RawCommitURL(headOwner, headName, base)
+		ctx.Data["BeforeMediaPath"] = MediaCommitURL(headOwner, headName, base)
 	}
 }
 
@@ -1012,4 +1022,119 @@ func getExcerptLines(commit *git.Commit, filePath string, idxLeft, idxRight, chu
 		return nil, fmt.Errorf("getExcerptLines scan: %w", err)
 	}
 	return diffLines, nil
+}
+
+func RangeDiff(ctx *context.Context) {
+	old := ctx.Params("old")
+	oldCommits := strings.SplitN(old, "..", 2)
+	if len(oldCommits) != 2 {
+		ctx.Error(http.StatusBadRequest, "Must have two commits specified in old position")
+		return
+	}
+	oldBaseInput := oldCommits[0]
+	oldHeadInput := oldCommits[1]
+	ctx.Data["OldBaseInput"] = oldBaseInput
+	ctx.Data["OldHeadInput"] = oldHeadInput
+
+	new := ctx.Params("new")
+	newCommits := strings.SplitN(new, "..", 2)
+	if len(newCommits) != 2 {
+		ctx.Error(http.StatusBadRequest, "Must have two commits specified in new position")
+		return
+	}
+	newBaseInput := newCommits[0]
+	newHeadInput := newCommits[1]
+	ctx.Data["NewBaseInput"] = newBaseInput
+	ctx.Data["NewHeadInput"] = newHeadInput
+
+	commits := ctx.Repo.GitRepo.GetCommitsFromIDs([]string{oldBaseInput, oldHeadInput, newBaseInput, newHeadInput}, false)
+	if len(commits) != 4 {
+		ctx.NotFound("commits not found", nil)
+		return
+	}
+
+	oldBase := commits[0]
+	oldHead := commits[1]
+	newBase := commits[2]
+	newHead := commits[3]
+	ctx.Data["OldBase"] = oldBase.ID.String()
+	ctx.Data["OldHead"] = oldHead.ID.String()
+	ctx.Data["NewBase"] = newBase.ID.String()
+	ctx.Data["NewHead"] = newHead.ID.String()
+
+	// Minimize risk of resource utilization parsing and comparing commitsets by checking size of the commitset:
+	maxCommits := int64(setting.Git.MaxGitRangeDiffCommits)
+	if baseCommitSetCount, err := ctx.Repo.GitRepo.CommitsCountBetween(oldBase.ID.String(), oldHead.ID.String()); err != nil {
+		ctx.ServerError("range-diff CommitsCountBetween on base had error", err)
+		return
+	} else if baseCommitSetCount > maxCommits {
+		ctx.Error(http.StatusBadRequest, fmt.Sprintf("Maximum %d commits in range-diff, found %d commits in base range", maxCommits, baseCommitSetCount))
+		return
+	}
+	if headCommitSetCount, err := ctx.Repo.GitRepo.CommitsCountBetween(newBase.ID.String(), newHead.ID.String()); err != nil {
+		ctx.ServerError("range-diff CommitsCountBetween on head had error", err)
+		return
+	} else if headCommitSetCount > maxCommits {
+		ctx.Error(http.StatusBadRequest, fmt.Sprintf("Maximum %d commits in range-diff, found %d commits in head range", maxCommits, headCommitSetCount))
+		return
+	}
+
+	cmd := git.NewCommand(ctx,
+		"range-diff",
+		"--no-patch",  // patch content is not displayed, and PargeRangeDiff does not support it
+		"--no-color",  // ParseRangeDiff requires no color output
+		"--abbrev=64", // full length commit IDs, even for sha256 repos
+	).AddDynamicArguments(
+		fmt.Sprintf("%s..%s", oldBase.ID.String(), oldHead.ID.String()),
+		fmt.Sprintf("%s..%s", newBase.ID.String(), newHead.ID.String()),
+	)
+	stdout := bytes.Buffer{}
+	stderr := bytes.Buffer{}
+	err := cmd.Run(&git.RunOpts{
+		Dir:    ctx.Repo.GitRepo.Path,
+		Stdout: &stdout,
+		Stderr: &stderr,
+	})
+	if err != nil {
+		// Failure can be easily triggered by providing an invalid set of commits, such as base..head where base isn't
+		// an ancestor of head.  Treat these as 400 Bad Requests, but provide more information in the server logs (not
+		// at error level).
+		log.Warn("git range-diff failed: %s", stderr.String())
+		ctx.Error(http.StatusBadRequest, "git range-diff failed; if this is unexpected, more information is in the server logs")
+		return
+	}
+
+	parsedOutput, err := git.ParseRangeDiff(&stdout)
+	if err != nil {
+		ctx.ServerError("failed to parse range-diff", err)
+		return
+	}
+
+	ctx.Data["RangeDiff"] = parsedOutput
+
+	ctx.Data["CommitEqual"] = git.CommitEqual
+	ctx.Data["CommitChanged"] = git.CommitChanged
+	ctx.Data["CommitAdded"] = git.CommitAdded
+	ctx.Data["CommitRemoved"] = git.CommitRemoved
+
+	// A "clean rebase" here is defined that the author moved a commit-set from one merge-base to another merge-base
+	// without any modifications to the commits.  Typically when reviewing a PR, a clean rebase can be ignored, which is
+	// why it is worth highlighting.
+	cleanRebase := true
+	for _, c := range parsedOutput {
+		switch c.Status {
+		case git.CommitAdded, git.CommitRemoved, git.CommitChanged:
+			cleanRebase = false
+		case git.CommitEqual:
+			// Even with equal commits, if they were reordered then it isn't a clean rebase
+			cleanRebase = c.Old.ValueOrZeroValue().Index == c.New.ValueOrZeroValue().Index
+		}
+		if !cleanRebase {
+			break
+		}
+	}
+	ctx.Data["CleanRebase"] = cleanRebase
+
+	ctx.Data["Repo"] = ctx.Repo.Repository
+	ctx.HTML(http.StatusOK, tplRangeDiff)
 }

@@ -9,6 +9,7 @@ import (
 
 	activities_model "forgejo.org/models/activities"
 	asymkey_model "forgejo.org/models/asymkey"
+	access_model "forgejo.org/models/perm/access"
 	"forgejo.org/models/system"
 	user_model "forgejo.org/models/user"
 	"forgejo.org/modules/git"
@@ -130,10 +131,9 @@ func registerDeleteOldActions() {
 	})
 }
 
-func registerUpdateGiteaChecker() {
+func registerUpdateChecker() {
 	type UpdateCheckerConfig struct {
 		BaseConfig
-		HTTPEndpoint   string
 		DomainEndpoint string
 	}
 	RegisterTaskFatal("update_checker", &UpdateCheckerConfig{
@@ -142,11 +142,10 @@ func registerUpdateGiteaChecker() {
 			RunAtStart: false,
 			Schedule:   "@every 168h",
 		},
-		HTTPEndpoint:   "https://dl.gitea.com/gitea/version.json",
 		DomainEndpoint: "release.forgejo.org",
 	}, func(ctx context.Context, _ *user_model.User, config Config) error {
 		updateCheckerConfig := config.(*UpdateCheckerConfig)
-		return updatechecker.GiteaUpdateChecker(updateCheckerConfig.HTTPEndpoint, updateCheckerConfig.DomainEndpoint)
+		return updatechecker.UpdateChecker(updateCheckerConfig.DomainEndpoint)
 	})
 }
 
@@ -235,6 +234,16 @@ func registerRemoveResolvedReports() {
 	})
 }
 
+func registerRebuildAccessTable() {
+	RegisterTaskFatal("rebuild_access_table", &BaseConfig{
+		Enabled:    false,
+		RunAtStart: false,
+		Schedule:   "@annually",
+	}, func(ctx context.Context, _ *user_model.User, config Config) error {
+		return access_model.RecalculateAllAccesses(ctx)
+	})
+}
+
 func initExtendedTasks() {
 	registerDeleteInactiveUsers()
 	registerDeleteRepositoryArchives()
@@ -245,10 +254,11 @@ func initExtendedTasks() {
 	registerDeleteMissingRepositories()
 	registerRemoveRandomAvatars()
 	registerDeleteOldActions()
-	registerUpdateGiteaChecker()
+	registerUpdateChecker()
 	registerDeleteOldSystemNotices()
 	registerGCLFS()
 	registerRebuildIssueIndexer()
+	registerRebuildAccessTable()
 	if setting.Moderation.Enabled {
 		registerRemoveResolvedReports()
 	}
