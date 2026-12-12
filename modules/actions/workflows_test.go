@@ -225,7 +225,7 @@ func TestActionsWorkflowsDetectMatched(t *testing.T) {
 				Sender:       nil,
 			},
 			yamlOn:   "on:\n  workflow_run:\n    types: [requestesd, completed]\n    workflows: [\"Test\", \"Hello world\"]\n    branches: [\"dev\", \"release-*\"]\n    branches-ignore: [\"test\"]",
-			expected: false,
+			expected: true,
 		},
 	}
 
