@@ -111,7 +111,7 @@ func (repo *Repository) StreamGitBundle(ctx context.Context, commit string, out 
 }
 
 // CreateArchive generates a tar.gz, zip, or bundle archive in a new goroutine
-func (repo *Repository) CreateArchive(ctx context.Context, commitID string, archiveType ArchiveType, w *io.PipeWriter) (err chan error) {
+func (repo *Repository) CreateArchive(ctx context.Context, commitID string, archiveType ArchiveType, w io.Writer) (err chan error) {
 	done := make(chan error, 1)
 	go func() {
 		defer func() {
@@ -136,7 +136,9 @@ func (repo *Repository) CreateArchive(ctx context.Context, commitID string, arch
 				commitID,
 			)
 		}
-		_ = w.CloseWithError(err)
+		if pw, ok := w.(*io.PipeWriter); ok {
+			_ = pw.CloseWithError(err)
+		}
 		done <- err
 	}()
 	return done

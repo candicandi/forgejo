@@ -25,6 +25,12 @@ const (
 	RepoCreatingPublic             = "public"
 )
 
+// enumerates all the archive caching modes
+const (
+	RepoArchiveCacheAlways = "always"
+	RepoArchiveCacheNever  = "never"
+)
+
 // MaxUserCardsPerPage sets maximum amount of watchers and stargazers shown per page
 // those pages use 2 or 3 column layout, so the value should be divisible by 2 and 3
 var MaxUserCardsPerPage = 36
@@ -126,6 +132,7 @@ var (
 		Archive struct {
 			Enabled             bool
 			CreateRootDirectory bool
+			CacheBehavior       string
 		} `ini:"repository.archive"`
 
 		SettableFlags []string
@@ -294,9 +301,11 @@ var (
 		Archive: struct {
 			Enabled             bool
 			CreateRootDirectory bool
+			CacheBehavior       string
 		}{
 			Enabled:             true,
 			CreateRootDirectory: true,
+			CacheBehavior:       RepoArchiveCacheAlways,
 		},
 
 		EnableFlags: false,

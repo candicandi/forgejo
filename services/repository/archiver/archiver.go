@@ -140,6 +140,17 @@ func (aReq *ArchiveRequest) Await(ctx context.Context) (*repo_model.RepoArchiver
 		return nil, fmt.Errorf("repo_model.GetRepoArchiver: %w", err)
 	}
 
+	if setting.Repository.Archive.CacheBehavior == setting.RepoArchiveCacheNever {
+		// No archive is going to be generated for this request, stream it.
+		// (This instance isn't going to be committed.)
+		archiver = &repo_model.RepoArchiver{
+			RepoID:   aReq.RepoID,
+			Type:     aReq.Type,
+			CommitID: aReq.CommitID,
+			Status:   repo_model.ArchiverReady,
+		}
+	}
+
 	if archiver != nil {
 		if repo, err := repo_model.GetRepositoryByID(ctx, aReq.RepoID); err == nil {
 			archiver.DownloadName = repo.Name + "-" + aReq.GetArchiveName()
@@ -150,7 +161,7 @@ func (aReq *ArchiveRequest) Await(ctx context.Context) (*repo_model.RepoArchiver
 	}
 
 	if archiver != nil && archiver.Status == repo_model.ArchiverReady {
-		// Archive already generated, we're done.
+		// Archive already generated or will be streamed, we're done.
 		return archiver, nil
 	}
 
@@ -308,12 +319,36 @@ func ServeArchiveReader(w http.ResponseWriter, r *http.Request, archiver *repo_m
 	}
 
 	obj, err := storage.RepoArchives.Open(archiver.RelativePath())
-	if err != nil {
+	if err == nil {
+		httplib.ServeSetHeaders(w, opts)
+		http.ServeContent(w, r, opts.Filename, opts.LastModified, obj)
+		return nil
+	} else if !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
 
-	httplib.ServeSetHeaders(w, (*httplib.ServeHeaderOptions)(opts))
-	http.ServeContent(w, r, opts.Filename, opts.LastModified, obj)
+	repo, err := repo_model.GetRepositoryByID(r.Context(), archiver.RepoID)
+	if err != nil {
+		return fmt.Errorf("archiver.LoadRepo failed: %w", err)
+	}
+
+	gitRepo, err := gitrepo.OpenRepository(r.Context(), repo)
+	if err != nil {
+		return err
+	}
+	defer gitRepo.Close()
+
+	done := gitRepo.CreateArchive(r.Context(), archiver.CommitID, archiver.Type, w)
+	if err = <-done; err != nil {
+		// This error condition is problematic. This branch is reading data from `git archive` and
+		// writing it as the HTTP response body using `Transfer-Encoding: chunked` without buffering
+		// (to minimize server resource use). if `git archive` crashes, it's not possible to write
+		// an Internal Server Error (headers are already sent) nor just terminate the processing of
+		// the request (the user-agent will save a truncated file). The only way to abort the TCP
+		// connection underlying this HTTP request that Go allows is panicking with this specific
+		// error. It also has to be special-cased in all middleware.
+		panic(http.ErrAbortHandler)
+	}
 	return nil
 }
 
