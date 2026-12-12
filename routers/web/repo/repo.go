@@ -445,8 +445,8 @@ func acceptOrRejectRepoTransfer(ctx *context.Context, accept bool) (bool, error)
 	return true, nil
 }
 
-// RedirectDownload return a file based on the following infos:
-func RedirectDownload(ctx *context.Context) {
+// DownloadAttachment returns an attachment to a release (except for source archives)
+func DownloadAttachment(ctx *context.Context) {
 	var (
 		vTag     = ctx.Params("vTag")
 		fileName = ctx.Params("fileName")
@@ -459,7 +459,7 @@ func RedirectDownload(ctx *context.Context) {
 		TagNames:      tagNames,
 	})
 	if err != nil {
-		ctx.ServerError("RedirectDownload", err)
+		ctx.ServerError("DownloadAttachment", err)
 		return
 	}
 	if len(releases) == 1 {
@@ -494,8 +494,8 @@ func RedirectDownload(ctx *context.Context) {
 	ctx.Error(http.StatusNotFound)
 }
 
-// Download an archive of a repository
-func Download(ctx *context.Context) {
+// DownloadArchive exports git archive of a ref
+func DownloadArchive(ctx *context.Context) {
 	uri := ctx.Params("*")
 	ext, tp, err := archiver_service.ParseFileName(uri)
 	if err != nil {
@@ -521,10 +521,10 @@ func Download(ctx *context.Context) {
 		return
 	}
 
-	download(ctx, aReq.GetArchiveName(), archiver)
+	downloadArchive(ctx, aReq.GetArchiveName(), archiver)
 }
 
-func download(ctx *context.Context, archiveName string, archiver *repo_model.RepoArchiver) {
+func downloadArchive(ctx *context.Context, archiveName string, archiver *repo_model.RepoArchiver) {
 	downloadName := ctx.Repo.Repository.Name + "-" + archiveName
 
 	// Add nix format link header so tarballs lock correctly:
@@ -573,10 +573,10 @@ func download(ctx *context.Context, archiveName string, archiver *repo_model.Rep
 	})
 }
 
-// InitiateDownload will enqueue an archival request, as needed.  It may submit
+// QueueDownloadArchive will enqueue an archival request, as needed.  It may submit
 // a request that's already in-progress, but the archiver service will just
 // kind of drop it on the floor if this is the case.
-func InitiateDownload(ctx *context.Context) {
+func QueueDownloadArchive(ctx *context.Context) {
 	uri := ctx.Params("*")
 	ext, tp, err := archiver_service.ParseFileName(uri)
 	if err != nil {

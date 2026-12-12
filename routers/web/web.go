@@ -1967,13 +1967,13 @@ func registerMixedRoutes(m *web.Route) {
 		}, repo.MustBeNotEmpty, reqRepoCodeReader)
 
 		m.Group("/archive", func() {
-			m.Get("/*", repo.Download)
-			m.Post("/*", repo.InitiateDownload)
+			m.Get("/*", repo.DownloadArchive)
+			m.Post("/*", repo.QueueDownloadArchive)
 		}, repo.MustBeNotEmpty, dlSourceEnabled, reqRepoCodeReader)
 	}, ignSignIn, context.RepoAssignment, context.UnitTypes())
 
 	m.Group("/{username}/{reponame}", func() {
-		m.Get("/releases/download/{vTag}/{fileName}", repo.MustBeNotEmpty, repo.RedirectDownload)
+		m.Get("/releases/download/{vTag}/{fileName}", repo.MustBeNotEmpty, repo.DownloadAttachment)
 	}, ignSignIn, context.RepoAssignment, context.UnitTypes(), reqRepoReleaseReader)
 
 	// to maintain compatibility with old attachments
