@@ -19,13 +19,12 @@ import (
 	"forgejo.org/modules/git"
 	"forgejo.org/modules/gitrepo"
 	"forgejo.org/modules/graceful"
+	"forgejo.org/modules/httplib"
 	"forgejo.org/modules/log"
 	"forgejo.org/modules/process"
 	"forgejo.org/modules/queue"
 	"forgejo.org/modules/setting"
 	"forgejo.org/modules/storage"
-
-	context_service "forgejo.org/services/context"
 )
 
 // ArchiveRequest defines the parameters of an archive request, which notably
@@ -291,8 +290,8 @@ func GetDirectServeURL(archiver *repo_model.RepoArchiver) (*url.URL, error) {
 	return nil, nil
 }
 
-// ServeOptions returns the HTTP headers used for serving the archive
-func ServeOptions(archiver *repo_model.RepoArchiver) *context_service.ServeHeaderOptions {
+// ServeArchiveReader fulfills an HTTP request
+func ServeArchiveReader(w http.ResponseWriter, r *http.Request, archiver *repo_model.RepoArchiver) error {
 	contentType := ""
 	switch archiver.Type {
 	case git.ZIP:
@@ -302,11 +301,20 @@ func ServeOptions(archiver *repo_model.RepoArchiver) *context_service.ServeHeade
 		contentType = "application/gzip"
 	}
 
-	return &context_service.ServeHeaderOptions{
+	opts := &httplib.ServeHeaderOptions{
 		ContentType:  contentType,
 		Filename:     archiver.DownloadName,
 		LastModified: archiver.CreatedUnix.AsLocalTime(),
 	}
+
+	obj, err := storage.RepoArchives.Open(archiver.RelativePath())
+	if err != nil {
+		return err
+	}
+
+	httplib.ServeSetHeaders(w, (*httplib.ServeHeaderOptions)(opts))
+	http.ServeContent(w, r, opts.Filename, opts.LastModified, obj)
+	return nil
 }
 
 var archiverQueue *queue.WorkerPoolQueue[*ArchiveRequest]

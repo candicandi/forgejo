@@ -28,7 +28,6 @@ import (
 	"forgejo.org/modules/optional"
 	repo_module "forgejo.org/modules/repository"
 	"forgejo.org/modules/setting"
-	"forgejo.org/modules/storage"
 	api "forgejo.org/modules/structs"
 	"forgejo.org/modules/util"
 	"forgejo.org/modules/web"
@@ -527,36 +526,20 @@ func DownloadArchive(ctx *context.Context) {
 func downloadArchive(ctx *context.Context, archiver *repo_model.RepoArchiver) {
 	archiver_service.AddImmutableLink(ctx.Resp.Header(), ctx.Repo.Repository, archiver)
 
-	if url, err := archiver_service.GetDirectServeURL(archiver); url != nil && err == nil {
-		if archiver.ReleaseID != 0 {
-			err = repo_model.CountArchiveDownload(ctx, ctx.Repo.Repository.ID, archiver.ReleaseID, archiver.Type)
-			if err != nil {
-				ctx.ServerError("CountArchiveDownload", err)
-				return
-			}
-		}
-
-		ctx.Redirect(url.String())
-		return
-	}
-
-	// If we have matched and access to release or issue
-	fr, err := storage.RepoArchives.Open(archiver.RelativePath())
-	if err != nil {
-		ctx.ServerError("Open", err)
-		return
-	}
-	defer fr.Close()
-
 	if archiver.ReleaseID != 0 {
-		err = repo_model.CountArchiveDownload(ctx, ctx.Repo.Repository.ID, archiver.ReleaseID, archiver.Type)
-		if err != nil {
-			ctx.ServerError("CountArchiveDownload", err)
+		if err := repo_model.CountArchiveDownload(ctx, ctx.Repo.Repository.ID, archiver.ReleaseID, archiver.Type); err != nil {
+			ctx.ServerError("repo_model.CountArchiveDownload", err)
 			return
 		}
 	}
 
-	ctx.ServeContent(fr, archiver_service.ServeOptions(archiver))
+	if url, err := archiver_service.GetDirectServeURL(archiver); url != nil && err == nil {
+		ctx.Redirect(url.String())
+	} else {
+		if err := archiver_service.ServeArchiveReader(ctx.Resp, ctx.Req, archiver); err != nil {
+			ctx.ServerError("archiver_service.ServeArchiveReader", err)
+		}
+	}
 }
 
 // QueueDownloadArchive will enqueue an archival request, as needed.  It may submit

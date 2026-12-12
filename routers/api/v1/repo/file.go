@@ -19,7 +19,6 @@ import (
 	"forgejo.org/models/unit"
 	"forgejo.org/modules/git"
 	"forgejo.org/modules/gitrepo"
-	"forgejo.org/modules/storage"
 	api "forgejo.org/modules/structs"
 	"forgejo.org/modules/web"
 	"forgejo.org/routers/common"
@@ -235,18 +234,11 @@ func download(ctx *context.APIContext, archiver *repo_model.RepoArchiver) {
 
 	if url, err := archiver_service.GetDirectServeURL(archiver); url != nil && err == nil {
 		ctx.Redirect(url.String())
-		return
+	} else {
+		if err := archiver_service.ServeArchiveReader(ctx.Resp, ctx.Req, archiver); err != nil {
+			ctx.ServerError("archiver_service.ServeArchiveReader", err)
+		}
 	}
-
-	// If we have matched and access to release or issue
-	fr, err := storage.RepoArchives.Open(archiver.RelativePath())
-	if err != nil {
-		ctx.ServerError("Open", err)
-		return
-	}
-	defer fr.Close()
-
-	ctx.ServeContent(fr, archiver_service.ServeOptions(archiver))
 }
 
 // GetEditorconfig get editor config of a repository
