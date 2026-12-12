@@ -22,6 +22,8 @@ import (
 	"forgejo.org/modules/process"
 	"forgejo.org/modules/queue"
 	"forgejo.org/modules/storage"
+
+	context_service "forgejo.org/services/context"
 )
 
 // ArchiveRequest defines the parameters of an archive request, which notably
@@ -275,6 +277,24 @@ func AddImmutableLink(header http.Header, repo *repo_model.Repository, archiver 
 			archiver.Type.String(),
 			archiver.CommitID,
 		))
+	}
+}
+
+// ServeOptions returns the HTTP headers used for serving the archive
+func ServeOptions(archiver *repo_model.RepoArchiver) *context_service.ServeHeaderOptions {
+	contentType := ""
+	switch archiver.Type {
+	case git.ZIP:
+		contentType = "application/zip"
+	case git.TARGZ:
+		// Per RFC6713.
+		contentType = "application/gzip"
+	}
+
+	return &context_service.ServeHeaderOptions{
+		ContentType:  contentType,
+		Filename:     archiver.DownloadName,
+		LastModified: archiver.CreatedUnix.AsLocalTime(),
 	}
 }
 

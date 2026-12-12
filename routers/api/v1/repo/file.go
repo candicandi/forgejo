@@ -252,20 +252,7 @@ func download(ctx *context.APIContext, archiver *repo_model.RepoArchiver) {
 	}
 	defer fr.Close()
 
-	contentType := ""
-	switch archiver.Type {
-	case git.ZIP:
-		contentType = "application/zip"
-	case git.TARGZ:
-		// Per RFC6713.
-		contentType = "application/gzip"
-	}
-
-	ctx.ServeContent(fr, &context.ServeHeaderOptions{
-		ContentType:  contentType,
-		Filename:     archiver.DownloadName,
-		LastModified: archiver.CreatedUnix.AsLocalTime(),
-	})
+	ctx.ServeContent(fr, archiver_service.ServeOptions(archiver))
 }
 
 // GetEditorconfig get editor config of a repository

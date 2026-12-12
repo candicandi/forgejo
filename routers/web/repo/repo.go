@@ -561,10 +561,7 @@ func downloadArchive(ctx *context.Context, archiver *repo_model.RepoArchiver) {
 		}
 	}
 
-	ctx.ServeContent(fr, &context.ServeHeaderOptions{
-		Filename:     archiver.DownloadName,
-		LastModified: archiver.CreatedUnix.AsLocalTime(),
-	})
+	ctx.ServeContent(fr, archiver_service.ServeOptions(archiver))
 }
 
 // QueueDownloadArchive will enqueue an archival request, as needed.  It may submit
