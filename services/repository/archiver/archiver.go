@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -21,6 +22,7 @@ import (
 	"forgejo.org/modules/log"
 	"forgejo.org/modules/process"
 	"forgejo.org/modules/queue"
+	"forgejo.org/modules/setting"
 	"forgejo.org/modules/storage"
 
 	context_service "forgejo.org/services/context"
@@ -278,6 +280,15 @@ func AddImmutableLink(header http.Header, repo *repo_model.Repository, archiver 
 			archiver.CommitID,
 		))
 	}
+}
+
+// GetDirectServeURL returns a direct URL to the archive, if configured for S3 storage
+func GetDirectServeURL(archiver *repo_model.RepoArchiver) (*url.URL, error) {
+	if setting.RepoArchive.Storage.MinioConfig.ServeDirect {
+		// If we have a signed url (S3, object storage), redirect to this directly.
+		return storage.RepoArchives.URL(archiver.RelativePath(), archiver.DownloadName, nil)
+	}
+	return nil, nil
 }
 
 // ServeOptions returns the HTTP headers used for serving the archive

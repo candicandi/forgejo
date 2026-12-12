@@ -19,7 +19,6 @@ import (
 	"forgejo.org/models/unit"
 	"forgejo.org/modules/git"
 	"forgejo.org/modules/gitrepo"
-	"forgejo.org/modules/setting"
 	"forgejo.org/modules/storage"
 	api "forgejo.org/modules/structs"
 	"forgejo.org/modules/web"
@@ -234,18 +233,13 @@ func archiveDownload(ctx *context.APIContext) {
 func download(ctx *context.APIContext, archiver *repo_model.RepoArchiver) {
 	archiver_service.AddImmutableLink(ctx.Resp.Header(), ctx.Repo().Repository, archiver)
 
-	rPath := archiver.RelativePath()
-	if setting.RepoArchive.Storage.MinioConfig.ServeDirect {
-		// If we have a signed url (S3, object storage), redirect to this directly.
-		u, err := storage.RepoArchives.URL(rPath, archiver.DownloadName, nil)
-		if u != nil && err == nil {
-			ctx.Redirect(u.String())
-			return
-		}
+	if url, err := archiver_service.GetDirectServeURL(archiver); url != nil && err == nil {
+		ctx.Redirect(url.String())
+		return
 	}
 
 	// If we have matched and access to release or issue
-	fr, err := storage.RepoArchives.Open(rPath)
+	fr, err := storage.RepoArchives.Open(archiver.RelativePath())
 	if err != nil {
 		ctx.ServerError("Open", err)
 		return
