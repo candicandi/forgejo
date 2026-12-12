@@ -1950,7 +1950,7 @@ func registerGitRoutes(m *web.Route) {
 
 func registerMixedRoutes(m *web.Route) {
 	dlSourceEnabled := func(ctx *context.Context) {
-		if setting.Repository.DisableDownloadSourceArchives {
+		if !setting.Repository.Archive.Enabled {
 			ctx.Error(http.StatusNotFound)
 			return
 		}

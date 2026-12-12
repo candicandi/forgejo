@@ -56,14 +56,12 @@ var (
 		DefaultRepoUnits                        []string
 		DefaultForkRepoUnits                    []string
 		DefaultMirrorRepoUnits                  []string
-		PrefixArchiveFiles                      bool
 		DisableMigrations                       bool
 		DisableStars                            bool
 		DisableForks                            bool
 		DefaultBranch                           string
 		AllowAdoptionOfUnadoptedRepositories    bool
 		AllowDeleteOfUnadoptedRepositories      bool
-		DisableDownloadSourceArchives           bool
 		AllowForkWithoutMaximumLimit            bool
 
 		// Repository editor settings
@@ -125,6 +123,11 @@ var (
 			DefaultTrustModel string
 		} `ini:"repository.signing"`
 
+		Archive struct {
+			Enabled             bool
+			CreateRootDirectory bool
+		} `ini:"repository.archive"`
+
 		SettableFlags []string
 		EnableFlags   bool
 	}{
@@ -180,7 +183,6 @@ var (
 		DefaultRepoUnits:                        []string{},
 		DefaultForkRepoUnits:                    []string{},
 		DefaultMirrorRepoUnits:                  []string{},
-		PrefixArchiveFiles:                      true,
 		DisableMigrations:                       false,
 		DisableStars:                            false,
 		DisableForks:                            false,
@@ -289,6 +291,14 @@ var (
 			DefaultTrustModel: "collaborator",
 		},
 
+		Archive: struct {
+			Enabled             bool
+			CreateRootDirectory bool
+		}{
+			Enabled:             true,
+			CreateRootDirectory: true,
+		},
+
 		EnableFlags: false,
 	}
 	RepoRootPath string
@@ -393,6 +403,11 @@ func loadRepositoryFrom(rootCfg ConfigProvider) error {
 			return fmt.Errorf("parsing SSH signing key from [repository.signing].SIGNING_KEY failed: %w", err)
 		}
 	}
+
+	// Handle legacy archive settings
+	// DISABLE_DOWNLOAD_SOURCE_ARCHIVES is inverted
+	Repository.Archive.Enabled = !rootCfg.Section("repository").Key("DISABLE_DOWNLOAD_SOURCE_ARCHIVES").MustBool(!Repository.Archive.Enabled)
+	Repository.Archive.CreateRootDirectory = rootCfg.Section("repository").Key("PREFIX_ARCHIVE_FILES").MustBool(Repository.Archive.CreateRootDirectory)
 
 	return nil
 }

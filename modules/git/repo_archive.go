@@ -53,13 +53,13 @@ func ToArchiveType(s string) ArchiveType {
 }
 
 // StreamGitArchive pipes archive contents to the specified writer
-func (repo *Repository) StreamGitArchive(ctx context.Context, format ArchiveType, target io.Writer, usePrefix bool, commitID string) error {
+func (repo *Repository) StreamGitArchive(ctx context.Context, format ArchiveType, target io.Writer, createRoot bool, commitID string) error {
 	if format.String() == "unknown" {
 		return fmt.Errorf("unknown format: %v", format)
 	}
 
 	cmd := NewCommand(ctx, "archive")
-	if usePrefix {
+	if createRoot {
 		cmd.AddOptionFormat("--prefix=%s", filepath.Base(strings.TrimSuffix(repo.Path, ".git"))+"/")
 	}
 	cmd.AddOptionFormat("--format=%s", format.String())
@@ -132,7 +132,7 @@ func (repo *Repository) CreateArchive(ctx context.Context, commitID string, arch
 				ctx,
 				archiveType,
 				w,
-				setting.Repository.PrefixArchiveFiles,
+				setting.Repository.Archive.CreateRootDirectory,
 				commitID,
 			)
 		}
