@@ -20,7 +20,6 @@ import (
 	"forgejo.org/modules/log"
 	"forgejo.org/modules/process"
 	"forgejo.org/modules/queue"
-	"forgejo.org/modules/setting"
 	"forgejo.org/modules/storage"
 )
 
@@ -206,8 +205,8 @@ func doArchive(ctx context.Context, r *ArchiveRequest) (*repo_model.RepoArchiver
 		}
 	}
 
-	rPath := archiver.RelativePath()
-	_, err = storage.RepoArchives.Stat(rPath)
+	archiveRelPath := archiver.RelativePath()
+	_, err = storage.RepoArchives.Stat(archiveRelPath)
 	if err == nil {
 		if archiver.Status == repo_model.ArchiverGenerating {
 			archiver.Status = repo_model.ArchiverReady
@@ -222,12 +221,11 @@ func doArchive(ctx context.Context, r *ArchiveRequest) (*repo_model.RepoArchiver
 		return nil, fmt.Errorf("unable to stat archive: %w", err)
 	}
 
-	rd, w := io.Pipe()
+	rd, wr := io.Pipe()
 	defer func() {
-		w.Close()
+		wr.Close()
 		rd.Close()
 	}()
-	done := make(chan error, 1) // Ensure that there is some capacity which will ensure that the goroutine below can always finish
 	repo, err := repo_model.GetRepositoryByID(ctx, archiver.RepoID)
 	if err != nil {
 		return nil, fmt.Errorf("archiver.LoadRepo failed: %w", err)
@@ -239,36 +237,9 @@ func doArchive(ctx context.Context, r *ArchiveRequest) (*repo_model.RepoArchiver
 	}
 	defer gitRepo.Close()
 
-	go func(done chan error, w *io.PipeWriter, archiver *repo_model.RepoArchiver, gitRepo *git.Repository) {
-		defer func() {
-			if r := recover(); r != nil {
-				done <- fmt.Errorf("%v", r)
-			}
-		}()
+	done := gitRepo.CreateArchive(ctx, archiver.CommitID, archiver.Type, wr)
 
-		if archiver.Type == git.BUNDLE {
-			err = gitRepo.CreateBundle(
-				ctx,
-				archiver.CommitID,
-				w,
-			)
-		} else {
-			err = gitRepo.CreateArchive(
-				ctx,
-				archiver.Type,
-				w,
-				setting.Repository.PrefixArchiveFiles,
-				archiver.CommitID,
-			)
-		}
-		_ = w.CloseWithError(err)
-		done <- err
-	}(done, w, archiver, gitRepo)
-
-	// TODO: add lfs data to zip
-	// TODO: add submodule data to zip
-
-	if _, err := storage.RepoArchives.Save(rPath, rd, -1); err != nil {
+	if _, err := storage.RepoArchives.Save(archiveRelPath, rd, -1); err != nil {
 		return nil, fmt.Errorf("unable to write archive: %w", err)
 	}
 

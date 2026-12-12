@@ -11,6 +11,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"forgejo.org/modules/setting"
 )
 
 // ArchiveType archive types
@@ -50,8 +52,8 @@ func ToArchiveType(s string) ArchiveType {
 	return 0
 }
 
-// CreateArchive create archive content to the target path
-func (repo *Repository) CreateArchive(ctx context.Context, format ArchiveType, target io.Writer, usePrefix bool, commitID string) error {
+// StreamGitArchive pipes archive contents to the specified writer
+func (repo *Repository) StreamGitArchive(ctx context.Context, format ArchiveType, target io.Writer, usePrefix bool, commitID string) error {
 	if format.String() == "unknown" {
 		return fmt.Errorf("unknown format: %v", format)
 	}
@@ -77,4 +79,65 @@ func (repo *Repository) CreateArchive(ctx context.Context, format ArchiveType, t
 		return ConcatenateError(err, stderr.String())
 	}
 	return nil
+}
+
+// StreamGitBundle pipes bundle contents to the specified writer
+func (repo *Repository) StreamGitBundle(ctx context.Context, commit string, out io.Writer) error {
+	tmp, err := os.MkdirTemp(os.TempDir(), "forgejo-bundle")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(tmp)
+
+	env := append(os.Environ(), "GIT_OBJECT_DIRECTORY="+filepath.Join(repo.Path, "objects"))
+	_, _, err = NewCommand(ctx, "init", "--bare").RunStdString(&RunOpts{Dir: tmp, Env: env})
+	if err != nil {
+		return err
+	}
+
+	_, _, err = NewCommand(ctx, "reset", "--soft").AddDynamicArguments(commit).RunStdString(&RunOpts{Dir: tmp, Env: env})
+	if err != nil {
+		return err
+	}
+
+	_, _, err = NewCommand(ctx, "branch", "-m", "bundle").RunStdString(&RunOpts{Dir: tmp, Env: env})
+	if err != nil {
+		return err
+	}
+
+	cmd := NewCommand(ctx, "bundle", "create").AddArguments("-", "bundle", "HEAD")
+	_, _, err = cmd.RunStdString(&RunOpts{Dir: tmp, Stdout: out, Env: env})
+	return err
+}
+
+// CreateArchive generates a tar.gz, zip, or bundle archive in a new goroutine
+func (repo *Repository) CreateArchive(ctx context.Context, commitID string, archiveType ArchiveType, w *io.PipeWriter) (err chan error) {
+	done := make(chan error, 1)
+	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				done <- fmt.Errorf("%v", r)
+			}
+		}()
+
+		var err error
+		if archiveType == BUNDLE {
+			err = repo.StreamGitBundle(
+				ctx,
+				commitID,
+				w,
+			)
+		} else {
+			err = repo.StreamGitArchive(
+				ctx,
+				archiveType,
+				w,
+				setting.Repository.PrefixArchiveFiles,
+				commitID,
+			)
+		}
+		_ = w.CloseWithError(err)
+		done <- err
+	}()
+	return done
 }

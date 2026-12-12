@@ -320,32 +320,3 @@ func GetDivergingCommits(ctx context.Context, repoPath, baseBranch, targetBranch
 	}
 	return do, nil
 }
-
-// CreateBundle create bundle content to the target path
-func (repo *Repository) CreateBundle(ctx context.Context, commit string, out io.Writer) error {
-	tmp, err := os.MkdirTemp(os.TempDir(), "gitea-bundle")
-	if err != nil {
-		return err
-	}
-	defer os.RemoveAll(tmp)
-
-	env := append(os.Environ(), "GIT_OBJECT_DIRECTORY="+filepath.Join(repo.Path, "objects"))
-	_, _, err = NewCommand(ctx, "init", "--bare").RunStdString(&RunOpts{Dir: tmp, Env: env})
-	if err != nil {
-		return err
-	}
-
-	_, _, err = NewCommand(ctx, "reset", "--soft").AddDynamicArguments(commit).RunStdString(&RunOpts{Dir: tmp, Env: env})
-	if err != nil {
-		return err
-	}
-
-	_, _, err = NewCommand(ctx, "branch", "-m", "bundle").RunStdString(&RunOpts{Dir: tmp, Env: env})
-	if err != nil {
-		return err
-	}
-
-	cmd := NewCommand(ctx, "bundle", "create").AddArguments("-", "bundle", "HEAD")
-	_, _, err = cmd.RunStdString(&RunOpts{Dir: tmp, Stdout: out, Env: env})
-	return err
-}
