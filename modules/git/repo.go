@@ -345,18 +345,7 @@ func (repo *Repository) CreateBundle(ctx context.Context, commit string, out io.
 		return err
 	}
 
-	tmpFile := filepath.Join(tmp, "bundle")
-	_, _, err = NewCommand(ctx, "bundle", "create").AddDynamicArguments(tmpFile, "bundle", "HEAD").RunStdString(&RunOpts{Dir: tmp, Env: env})
-	if err != nil {
-		return err
-	}
-
-	fi, err := os.Open(tmpFile)
-	if err != nil {
-		return err
-	}
-	defer fi.Close()
-
-	_, err = io.Copy(out, fi)
+	cmd := NewCommand(ctx, "bundle", "create").AddArguments("-", "bundle", "HEAD")
+	_, _, err = cmd.RunStdString(&RunOpts{Dir: tmp, Stdout: out, Env: env})
 	return err
 }
