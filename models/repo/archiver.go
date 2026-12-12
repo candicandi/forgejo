@@ -29,13 +29,14 @@ const (
 
 // RepoArchiver represents all archivers
 type RepoArchiver struct { //revive:disable-line:exported
-	ID          int64           `xorm:"pk autoincr"`
-	RepoID      int64           `xorm:"index unique(s)"`
-	Type        git.ArchiveType `xorm:"unique(s)"`
-	Status      ArchiverStatus
-	CommitID    string             `xorm:"VARCHAR(64) unique(s)"`
-	CreatedUnix timeutil.TimeStamp `xorm:"INDEX NOT NULL created"`
-	ReleaseID   int64              `xorm:"-"`
+	ID           int64           `xorm:"pk autoincr"`
+	RepoID       int64           `xorm:"index unique(s)"`
+	Type         git.ArchiveType `xorm:"unique(s)"`
+	Status       ArchiverStatus
+	CommitID     string             `xorm:"VARCHAR(64) unique(s)"`
+	CreatedUnix  timeutil.TimeStamp `xorm:"INDEX NOT NULL created"`
+	ReleaseID    int64              `xorm:"-"`
+	DownloadName string
 }
 
 func init() {

@@ -49,5 +49,5 @@ func DownloadArchive(ctx *context.APIContext) {
 		return
 	}
 
-	download(ctx, r.GetArchiveName(), archive)
+	download(ctx, archive)
 }

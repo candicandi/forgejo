@@ -134,10 +134,15 @@ func (aReq *ArchiveRequest) GetArchiveName() string {
 func (aReq *ArchiveRequest) Await(ctx context.Context) (*repo_model.RepoArchiver, error) {
 	archiver, err := repo_model.GetRepoArchiver(ctx, aReq.RepoID, aReq.Type, aReq.CommitID)
 	if err != nil {
-		return nil, fmt.Errorf("models.GetRepoArchiver: %w", err)
+		return nil, fmt.Errorf("repo_model.GetRepoArchiver: %w", err)
 	}
 
 	if archiver != nil {
+		if repo, err := repo_model.GetRepositoryByID(ctx, aReq.RepoID); err == nil {
+			archiver.DownloadName = repo.Name + "-" + aReq.GetArchiveName()
+		} else {
+			return nil, fmt.Errorf("repo_model.GetRepositoryByID: %w", err)
+		}
 		archiver.ReleaseID = aReq.ReleaseID
 	}
 

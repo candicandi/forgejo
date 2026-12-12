@@ -228,18 +228,16 @@ func archiveDownload(ctx *context.APIContext) {
 		return
 	}
 
-	download(ctx, aReq.GetArchiveName(), archiver)
+	download(ctx, archiver)
 }
 
-func download(ctx *context.APIContext, archiveName string, archiver *repo_model.RepoArchiver) {
-	downloadName := ctx.Repo().Repository.Name + "-" + archiveName
-
+func download(ctx *context.APIContext, archiver *repo_model.RepoArchiver) {
 	archiver_service.AddImmutableLink(ctx.Resp.Header(), ctx.Repo().Repository, archiver)
 
 	rPath := archiver.RelativePath()
 	if setting.RepoArchive.Storage.MinioConfig.ServeDirect {
 		// If we have a signed url (S3, object storage), redirect to this directly.
-		u, err := storage.RepoArchives.URL(rPath, downloadName, nil)
+		u, err := storage.RepoArchives.URL(rPath, archiver.DownloadName, nil)
 		if u != nil && err == nil {
 			ctx.Redirect(u.String())
 			return
@@ -265,7 +263,7 @@ func download(ctx *context.APIContext, archiveName string, archiver *repo_model.
 
 	ctx.ServeContent(fr, &context.ServeHeaderOptions{
 		ContentType:  contentType,
-		Filename:     downloadName,
+		Filename:     archiver.DownloadName,
 		LastModified: archiver.CreatedUnix.AsLocalTime(),
 	})
 }
