@@ -14,7 +14,7 @@ import (
 
 func init() {
 	registerMigration(&Migration{
-		Description: "add is_bot column to user table",
+		Description: "add is_bot column to user table and migrate from type = UserTypeBot to type = UserTypeIndividual and is_bot = true",
 		Upgrade:     addUserIsBot,
 	})
 }
