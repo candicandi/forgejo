@@ -29,7 +29,7 @@ func Test_addUserIsBot(t *testing.T) {
 	require.NoError(t, addUserIsBot(x))
 
 	var users []User
-	require.NoError(t, db.GetEngine(t.Context()).Find(&users))
+	require.NoError(t, db.GetEngine(t.Context()).OrderBy("id ASC").Find(&users))
 	assert.Equal(t, []User{
 		{
 			ID:    1,
