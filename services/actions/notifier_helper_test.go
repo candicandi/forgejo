@@ -447,6 +447,9 @@ func TestSkipWorkflows(t *testing.T) {
 			Doer:  &user_model.User{},
 			Event: webhook_module.HookEventWorkflowRun,
 			Payload: &api.ActionWorkflowRunPayload{
+				Workflow: &api.ActionWorkflow{
+					ID: "ci.yaml",
+				},
 				WorkflowRun: &api.ActionWorkflowRun{
 					ID:    901,
 					Event: "workflow_run",
@@ -455,12 +458,32 @@ func TestSkipWorkflows(t *testing.T) {
 		}, &git.Commit{}))
 	})
 
-	t.Run("skip workflow_run events exceeding the maxiumum of 5 recursive events", func(t *testing.T) {
+	t.Run("skip workflow_run self recursion", func(t *testing.T) {
+		assert.False(t, skipWorkflows(t.Context(), &NotifyInput{
+			Repo:  &repo_model.Repository{},
+			Doer:  &user_model.User{},
+			Event: webhook_module.HookEventWorkflowRun,
+			Payload: &api.ActionWorkflowRunPayload{
+				Workflow: &api.ActionWorkflow{
+					ID: "ci.yaml",
+				},
+				WorkflowRun: &api.ActionWorkflowRun{
+					ID:    902,
+					Event: "workflow_run",
+				},
+			},
+		}, &git.Commit{}))
+	})
+
+	t.Run("skip workflow_run events exceeding the maxiumum of 3 recursive events", func(t *testing.T) {
 		assert.True(t, skipWorkflows(t.Context(), &NotifyInput{
 			Repo:  &repo_model.Repository{},
 			Doer:  &user_model.User{},
 			Event: webhook_module.HookEventWorkflowRun,
 			Payload: &api.ActionWorkflowRunPayload{
+				Workflow: &api.ActionWorkflow{
+					ID: "ci.yaml",
+				},
 				WorkflowRun: &api.ActionWorkflowRun{
 					ID:    906,
 					Event: "workflow_run",
@@ -469,11 +492,3 @@ func TestSkipWorkflows(t *testing.T) {
 		}, &git.Commit{}))
 	})
 }
-
-// func TestNotifyWorkflowRun(t *testing.T) {
-// 	require.NoError(t, unittest.PrepareTestDatabase())
-// 	run := unittest.AssertExistsAndLoadBean(t, &actions_model.ActionRun{ID: 791})
-// 	require.NoError(t, run.LoadAttributes(t.Context()))
-
-// 	notifyWorkflowRun(t.Context(), run)
-// }

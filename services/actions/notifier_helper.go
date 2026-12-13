@@ -352,7 +352,7 @@ func skipWorkflows(ctx context.Context, input *NotifyInput, commit *git.Commit) 
 	}
 	if input.Event == webhook_module.HookEventWorkflowRun {
 		wrun, ok := input.Payload.(*api.ActionWorkflowRunPayload)
-		for i := 0; i < 5 && ok && wrun.WorkflowRun != nil; i++ {
+		for i := 0; i < 3 && ok && wrun.WorkflowRun != nil; i++ {
 			if wrun.WorkflowRun.Event != "workflow_run" {
 				return false
 			}
@@ -361,14 +361,19 @@ func skipWorkflows(ctx context.Context, input *NotifyInput, commit *git.Commit) 
 				log.Error("GetRunByRepoAndID: %v", err)
 				return true
 			}
-			wrun, err = r.GetWorkflowRunEventPayload()
+			innerWrun, err := r.GetWorkflowRunEventPayload()
 			if err != nil {
 				log.Error("GetWorkflowRunEventPayload: %v", err)
 				return true
 			}
+			// skip workflow self recursion
+			if wrun.Workflow.ID == innerWrun.Workflow.ID {
+				return true
+			}
+			wrun = innerWrun
 		}
-		// skip workflow runs events exceeding the maxiumum of 5 recursive events
-		log.Debug("repo %s: skipped workflow_run because of recursive event of 5", input.Repo.RepoPath())
+		// skip workflow runs events exceeding the maxiumum of 3 recursive events
+		log.Debug("repo %s: skipped workflow_run because of recursive event of 3", input.Repo.RepoPath())
 		return true
 	}
 	return false
