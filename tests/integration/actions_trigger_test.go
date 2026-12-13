@@ -2607,6 +2607,11 @@ jobs:
 }
 
 func TestActionsWorkflowRun(t *testing.T) {
+	if !setting.Database.Type.IsSQLite3() {
+		// mockRunner only supported with sqlite
+		t.Skip()
+	}
+
 	user2 := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
 
 	testCases := []struct {
