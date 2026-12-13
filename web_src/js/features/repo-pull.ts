@@ -1,6 +1,8 @@
 import {clippie} from 'clippie';
-import {throttle} from 'throttle-debounce';
+import {debounce, throttle} from 'throttle-debounce';
 import {showTemporaryTooltip} from '../modules/tippy.js';
+import {PUT} from '../modules/fetch.ts';
+import {showErrorToast} from '../modules/toast.ts';
 
 const {copy_success, copy_error} = window.config.i18n;
 
@@ -19,11 +21,15 @@ export function initRepoPullAgit() {
   const formElt = document.getElementById('new-pull-agit') as HTMLFormElement;
   if (!formElt) return;
 
-  const gitCommand = document.getElementById('git-command-line') as HTMLInputElement;
+  const gitCommand = document.getElementById(
+    'git-command-line',
+  ) as HTMLInputElement;
 
-  const updateGitCommand = (target: HTMLFormElement) => {
+  const templateFile = new FormData(formElt).get('template-file');
+
+  const updateGitCommand = async (target: HTMLFormElement) => {
     const data = new FormData(target);
-    const getString = (name:string):string => {
+    const getString = (name: string): string => {
       const v = data.get(name);
       if (typeof v !== 'string') {
         throw new Error(`${name} should be a string, got a ${typeof v}`);
@@ -31,7 +37,10 @@ export function initRepoPullAgit() {
       return v;
     };
     const title = getString('title').trim();
-    const description = getString('content').trim();
+
+    const description = templateFile ?
+      await renderYamlTemplate(data) :
+      getString('content').trim();
     const head = getString('local') || 'HEAD';
     const base = getString('base');
     const topic =
@@ -47,14 +56,42 @@ export function initRepoPullAgit() {
     return s;
   };
 
-  const throttledUpdate = throttle(100, () => updateGitCommand(formElt));
+  const renderFormHideError = () => {
+    updateGitCommand(formElt).catch(() => {});
+  };
+  // templateFile requires a server round-trip: only render when nothing has been typed for 1s
+  const throttledUpdate = templateFile ?
+    debounce(1000, renderFormHideError) :
+    throttle(100, renderFormHideError);
   formElt.addEventListener('input', throttledUpdate); // for user typing
   formElt.addEventListener('change', throttledUpdate); // for the branch selector
   formElt.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const text = updateGitCommand(e.target as HTMLFormElement);
-    const success = await clippie(text);
-    showTemporaryTooltip(gitCommand, success ? copy_success : copy_error);
+    try {
+      const text = await updateGitCommand(e.target as HTMLFormElement);
+      const success = await clippie(text);
+      showTemporaryTooltip(gitCommand, success ? copy_success : copy_error);
+    } catch (err) {
+      showErrorToast(err.message);
+    }
   });
-  updateGitCommand(formElt);
+  renderFormHideError();
+}
+
+async function renderYamlTemplate(form: FormData) {
+  // only keep relevant fields
+  const data = new FormData();
+  for (const [key, value] of form.entries()) {
+    if (key === 'template-file' || key.startsWith('form-field-')) {
+      data.set(key, value);
+    }
+  }
+  const resp = await PUT('', {
+    data,
+  });
+  const text = await resp.text();
+  if (resp.status !== 200) {
+    throw new Error(`Error ${resp.status}: ${text.trim()}`);
+  }
+  return text;
 }

@@ -2104,3 +2104,19 @@ func NewAgitPullRequest(ctx *context.Context) {
 
 	ctx.HTML(http.StatusOK, tplPullAgit)
 }
+
+func RenderTemplateToMarkdown(ctx *context.Context) {
+	filename := ctx.Req.Form.Get("template-file")
+	template, err := issue_template.UnmarshalFromRepo(ctx.Repo.GitRepo, ctx.Repo.Repository.DefaultBranch, filename)
+	if err != nil {
+		if _, ok := errors.AsType[git.ErrNotExist](err); ok {
+			ctx.NotFound("unknown template-file", err)
+			return
+		}
+		ctx.ServerError("invalid template-file", err)
+		return
+	}
+
+	content := issue_template.RenderToMarkdown(template, ctx.Req.Form)
+	ctx.PlainText(http.StatusOK, content)
+}
