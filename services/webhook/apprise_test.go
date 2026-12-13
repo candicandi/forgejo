@@ -35,6 +35,18 @@ func TestApprisePayload(t *testing.T) {
 		assert.Equal(t, "http://localhost:3000/test/repo/src/test", pl.Body)
 		assert.Equal(t, "info", pl.Type)
 		assert.Equal(t, "markdown", pl.Format)
+		assert.Empty(t, pl.Tag)
+	})
+
+	t.Run("TagAndType", func(t *testing.T) {
+		pl, err := appriseConvertor{
+			Tag:       "devops",
+			EventType: webhook_module.HookEventWorkflowRunFailure,
+		}.Create(createTestPayload())
+		require.NoError(t, err)
+
+		assert.Equal(t, "devops", pl.Tag)
+		assert.Equal(t, "failure", pl.Type)
 	})
 
 	t.Run("Delete", func(t *testing.T) {
@@ -292,39 +304,19 @@ func TestAppriseNotifyType(t *testing.T) {
 	}
 }
 
-func TestAppriseNotifyURL(t *testing.T) {
-	for _, x := range []struct {
-		serverURL string
-		configKey string
-		expected  string
-	}{
-		{"http://apprise:8000", "my_key-1", "http://apprise:8000/notify/my_key-1"},
-		{"http://apprise:8000/", "my_key-1", "http://apprise:8000/notify/my_key-1"},
-		{"https://example.com/apprise", "my_key-1", "https://example.com/apprise/notify/my_key-1"},
-		{"https://example.com/apprise/", "my_key-1", "https://example.com/apprise/notify/my_key-1"},
-		// a query string stays at the end
-		{"https://example.com/apprise/?tenant=one", "my_key-1", "https://example.com/apprise/notify/my_key-1?tenant=one"},
-		// an address that cannot be read is left as it is
-		{"http://[::1", "my_key-1", "http://[::1"},
-	} {
-		assert.Equal(t, x.expected, appriseNotifyURL(x.serverURL, x.configKey))
-	}
-}
-
 func TestAppriseUnmarshalForm(t *testing.T) {
 	t.Run("ConfigKey", func(t *testing.T) {
 		fields := appriseHandler{}.UnmarshalForm(func(form any) {
 			f := form.(*appriseForm)
-			f.ServerURL = "https://example.com/apprise/"
+			f.PayloadURL = "https://example.com/apprise/notify"
 			f.ConfigKey = "my_key"
 		})
 
-		assert.Equal(t, "https://example.com/apprise/notify/my_key", fields.URL)
+		assert.Equal(t, "https://example.com/apprise/notify", fields.URL)
 		assert.Equal(t, http.MethodPost, fields.HTTPMethod)
 		assert.Equal(t, webhook_model.ContentTypeJSON, fields.ContentType)
 		assert.Empty(t, fields.AuthorizationHeader)
 		assert.Equal(t, &AppriseMeta{
-			ServerURL: "https://example.com/apprise/",
 			ConfigKey: "my_key",
 		}, fields.Metadata)
 	})
@@ -332,18 +324,18 @@ func TestAppriseUnmarshalForm(t *testing.T) {
 	t.Run("TagAndLogin", func(t *testing.T) {
 		fields := appriseHandler{}.UnmarshalForm(func(form any) {
 			f := form.(*appriseForm)
-			f.ServerURL = "http://apprise:8000"
+			f.PayloadURL = "http://apprise:8000/notify/my_key"
 			f.ConfigKey = "my_key"
 			f.Tag = " devops, admin "
 			f.Username = " john "
 			f.Password = "s3cr3t"
 		})
 
+		// an older Apprise API server needs the Config ID in the URL too, which is kept as entered
 		assert.Equal(t, "http://apprise:8000/notify/my_key", fields.URL)
 		// base64 of "john:s3cr3t"
 		assert.Equal(t, "Basic am9objpzM2NyM3Q=", fields.AuthorizationHeader)
 		assert.Equal(t, &AppriseMeta{
-			ServerURL: "http://apprise:8000",
 			ConfigKey: "my_key",
 			Tag:       "devops, admin",
 			Username:  "john",
@@ -354,7 +346,7 @@ func TestAppriseUnmarshalForm(t *testing.T) {
 	t.Run("PasswordOnly", func(t *testing.T) {
 		fields := appriseHandler{}.UnmarshalForm(func(form any) {
 			f := form.(*appriseForm)
-			f.ServerURL = "http://apprise:8000"
+			f.PayloadURL = "http://apprise:8000/notify"
 			f.ConfigKey = "my_key"
 			f.Password = "s3cr3t"
 		})
@@ -367,7 +359,7 @@ func TestAppriseUnmarshalForm(t *testing.T) {
 		fields := appriseHandler{}.UnmarshalForm(func(form any) {
 			f := form.(*appriseForm)
 			f.WebhookCoreForm = forms.WebhookCoreForm{Events: "push_only", Active: true, BranchFilter: "main"}
-			f.ServerURL = "http://apprise:8000"
+			f.PayloadURL = "http://apprise:8000/notify"
 			f.ConfigKey = "my_key"
 		})
 
@@ -380,12 +372,11 @@ func TestAppriseUnmarshalForm(t *testing.T) {
 func TestAppriseMetadata(t *testing.T) {
 	t.Run("Login", func(t *testing.T) {
 		hook := &webhook_model.Webhook{
-			Meta: `{"server_url":"http://apprise:8000","config_key":"my_key","tag":"devops"}`,
+			Meta: `{"config_key":"my_key","tag":"devops"}`,
 		}
 		hook.SetHeaderAuthorization("Basic am9objpzM2NyM3Q=")
 
 		assert.Equal(t, &AppriseMeta{
-			ServerURL: "http://apprise:8000",
 			ConfigKey: "my_key",
 			Tag:       "devops",
 			Username:  "john",
@@ -394,25 +385,25 @@ func TestAppriseMetadata(t *testing.T) {
 	})
 
 	t.Run("NoLogin", func(t *testing.T) {
-		hook := &webhook_model.Webhook{Meta: `{"server_url":"http://apprise:8000"}`}
+		hook := &webhook_model.Webhook{Meta: `{"config_key":"my_key"}`}
 
-		assert.Equal(t, &AppriseMeta{ServerURL: "http://apprise:8000"}, appriseHandler{}.Metadata(hook))
+		assert.Equal(t, &AppriseMeta{ConfigKey: "my_key"}, appriseHandler{}.Metadata(hook))
 	})
 
 	t.Run("BrokenLogin", func(t *testing.T) {
-		hook := &webhook_model.Webhook{Meta: `{"server_url":"http://apprise:8000"}`}
+		hook := &webhook_model.Webhook{Meta: `{"config_key":"my_key"}`}
 		hook.SetHeaderAuthorization("Basic not-base64!")
 
-		assert.Equal(t, &AppriseMeta{ServerURL: "http://apprise:8000"}, appriseHandler{}.Metadata(hook))
+		assert.Equal(t, &AppriseMeta{ConfigKey: "my_key"}, appriseHandler{}.Metadata(hook))
 	})
 
 	t.Run("UndecryptableLogin", func(t *testing.T) {
 		hook := &webhook_model.Webhook{
-			Meta:                         `{"server_url":"http://apprise:8000"}`,
+			Meta:                         `{"config_key":"my_key"}`,
 			HeaderAuthorizationEncrypted: []byte("not encrypted"),
 		}
 
-		assert.Equal(t, &AppriseMeta{ServerURL: "http://apprise:8000"}, appriseHandler{}.Metadata(hook))
+		assert.Equal(t, &AppriseMeta{ConfigKey: "my_key"}, appriseHandler{}.Metadata(hook))
 	})
 
 	t.Run("BrokenMeta", func(t *testing.T) {
@@ -428,7 +419,7 @@ func TestAppriseMetadata(t *testing.T) {
 	})
 
 	t.Run("LoginIsNotStored", func(t *testing.T) {
-		meta, err := json.Marshal(&AppriseMeta{ServerURL: "http://apprise:8000", Username: "john", Password: "s3cr3t"})
+		meta, err := json.Marshal(&AppriseMeta{ConfigKey: "my_key", Username: "john", Password: "s3cr3t"})
 		require.NoError(t, err)
 
 		assert.NotContains(t, string(meta), "john")
@@ -447,7 +438,7 @@ func TestAppriseJSONPayload(t *testing.T) {
 			RepoID:     3,
 			IsActive:   true,
 			Type:       webhook_module.APPRISE,
-			URL:        "http://apprise:8000/notify/my_key",
+			URL:        "http://apprise:8000/notify",
 			Meta:       meta,
 			HTTPMethod: "POST",
 		}
@@ -471,11 +462,11 @@ func TestAppriseJSONPayload(t *testing.T) {
 
 	t.Run("Tag", func(t *testing.T) {
 		req, sent, recorded := newRequest(t,
-			`{"server_url":"http://apprise:8000","config_key":"my_key","tag":"devops, admin"}`,
+			`{"config_key":"my_key","tag":"devops, admin"}`,
 			webhook_module.HookEventPush)
 
 		assert.Equal(t, "POST", req.Method)
-		assert.Equal(t, "http://apprise:8000/notify/my_key", req.URL.String())
+		assert.Equal(t, "http://apprise:8000/notify", req.URL.String())
 		assert.Equal(t, "application/json", req.Header.Get("Content-Type"))
 		assert.Equal(t, "application/json", req.Header.Get("Accept"))
 		assert.Equal(t, "push", req.Header.Get("X-Forgejo-Event"))
@@ -490,7 +481,7 @@ func TestAppriseJSONPayload(t *testing.T) {
 
 	t.Run("NoTag", func(t *testing.T) {
 		_, sent, _ := newRequest(t,
-			`{"server_url":"http://apprise:8000","config_key":"my_key"}`,
+			`{"config_key":"my_key"}`,
 			webhook_module.HookEventPush)
 
 		assert.Empty(t, sent.Tag)
@@ -500,7 +491,7 @@ func TestAppriseJSONPayload(t *testing.T) {
 		data, err = ActionTestPayload().JSONPayload()
 		require.NoError(t, err)
 
-		_, sent, _ := newRequest(t, `{"server_url":"http://apprise:8000","config_key":"my_key"}`,
+		_, sent, _ := newRequest(t, `{"config_key":"my_key"}`,
 			webhook_module.HookEventActionRunFailure)
 
 		assert.Equal(t, "failure", sent.Type)
@@ -524,7 +515,7 @@ func TestAppriseJSONPayloadErrors(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			hook := &webhook_model.Webhook{
 				Type: webhook_module.APPRISE,
-				URL:  "http://apprise:8000/notify/my_key",
+				URL:  "http://apprise:8000/notify",
 				Meta: x.meta,
 			}
 			task := &webhook_model.HookTask{
@@ -547,7 +538,7 @@ func TestAppriseDeliver(t *testing.T) {
 	done := make(chan struct{}, 1)
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		assert.Equal(t, "POST", r.Method)
-		assert.Equal(t, "/apprise/notify/my_key", r.URL.Path)
+		assert.Equal(t, "/apprise/notify", r.URL.Path)
 		assert.Equal(t, "Basic am9objpzM2NyM3Q=", r.Header.Get("Authorization"))
 		assert.Equal(t, "my_key", r.Header.Get("X-Apprise-Config-ID"))
 
@@ -567,12 +558,12 @@ func TestAppriseDeliver(t *testing.T) {
 
 	hook := &webhook_model.Webhook{
 		RepoID:      3,
-		URL:         s.URL + "/apprise/notify/my_key",
+		URL:         s.URL + "/apprise/notify",
 		HTTPMethod:  http.MethodPost,
 		ContentType: webhook_model.ContentTypeJSON,
 		IsActive:    true,
 		Type:        webhook_module.APPRISE,
-		Meta:        `{"server_url":"` + s.URL + `/apprise","config_key":"my_key","tag":"devops"}`,
+		Meta:        `{"config_key":"my_key","tag":"devops"}`,
 	}
 	require.NoError(t, webhook_model.CreateWebhook(t.Context(), hook, "Basic am9objpzM2NyM3Q="))
 

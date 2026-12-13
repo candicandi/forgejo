@@ -36,11 +36,11 @@ func (appriseHandler) Icon(size int) template.HTML {
 
 type appriseForm struct {
 	forms.WebhookCoreForm
-	ServerURL string `binding:"Required;ValidUrl"`
-	ConfigKey string `binding:"Required;AlphaDash;MaxSize(128)"`
-	Tag       string
-	Username  string
-	Password  string
+	PayloadURL string `binding:"Required;ValidUrl" locale:"webhooks.apprise.payload_url.label"`
+	ConfigKey  string `binding:"Required;AlphaDash;MaxSize(128)" locale:"webhooks.apprise.config_key.label"`
+	Tag        string
+	Username   string
+	Password   string
 }
 
 func (appriseHandler) UnmarshalForm(bind func(any)) forms.WebhookForm {
@@ -55,30 +55,17 @@ func (appriseHandler) UnmarshalForm(bind func(any)) forms.WebhookForm {
 
 	return forms.WebhookForm{
 		WebhookCoreForm: form.WebhookCoreForm,
-		URL:             appriseNotifyURL(form.ServerURL, form.ConfigKey),
+		URL:             form.PayloadURL,
 		ContentType:     webhook_model.ContentTypeJSON,
 		Secret:          "",
 		HTTPMethod:      http.MethodPost,
 		Metadata: &AppriseMeta{
-			ServerURL: form.ServerURL,
 			ConfigKey: form.ConfigKey,
 			Tag:       strings.TrimSpace(form.Tag),
 			Username:  form.Username,
 			Password:  form.Password,
 		},
 	}
-}
-
-// appriseNotifyURL returns the Apprise API address that notifies the saved configuration.
-func appriseNotifyURL(serverURL, configKey string) string {
-	// The address is parsed so a query string stays after the path
-	u, err := url.Parse(serverURL)
-	if err != nil {
-		return serverURL
-	}
-
-	// Keep any base path (such as a reverse proxy sub folder) of the server
-	return u.JoinPath("notify", configKey).String()
 }
 
 type (
@@ -93,7 +80,6 @@ type (
 
 	// AppriseMeta contains the Apprise metadata
 	AppriseMeta struct {
-		ServerURL string `json:"server_url"`
 		ConfigKey string `json:"config_key"`
 		Tag       string `json:"tag"`
 		// The login is kept in the encrypted Authorization header only
@@ -129,7 +115,10 @@ var apprisePayloadFormatter = webhookPayloadFormatter{
 	withRepoName:  true,
 }
 
-type appriseConvertor struct{}
+type appriseConvertor struct {
+	Tag       string
+	EventType webhook_module.HookEventType
+}
 
 var _ shared.PayloadConvertor[ApprisePayload] = appriseConvertor{}
 
@@ -313,8 +302,9 @@ func (a appriseConvertor) createPayload(title, text, link string) ApprisePayload
 	return ApprisePayload{
 		Title:  title,
 		Body:   body,
-		Type:   "info",
+		Type:   appriseNotifyType(a.EventType),
 		Format: "markdown",
+		Tag:    a.Tag,
 	}
 }
 
@@ -338,20 +328,20 @@ func (appriseHandler) NewRequest(ctx context.Context, w *webhook_model.Webhook, 
 		return nil, nil, fmt.Errorf("appriseHandler.NewRequest meta json: %w", err)
 	}
 
-	payload, err := shared.NewPayload(appriseConvertor{}, []byte(t.PayloadContent), t.EventType)
+	ac := appriseConvertor{
+		Tag:       meta.Tag,
+		EventType: t.EventType,
+	}
+	payload, err := shared.NewPayload(ac, []byte(t.PayloadContent), t.EventType)
 	if err != nil {
 		return nil, nil, err
 	}
-	payload.Type = appriseNotifyType(t.EventType)
-	// Tags select which services of the saved configuration are notified
-	payload.Tag = meta.Tag
 
 	req, body, err := shared.NewJSONRequestWithPayload(payload, w, t, true)
 	if err != nil {
 		return nil, nil, err
 	}
 	req.Header.Set("Accept", "application/json")
-	// Newer Apprise API servers read the configuration from this header; older ones ignore it
 	req.Header.Set("X-Apprise-Config-ID", meta.ConfigKey)
 
 	return req, body, nil

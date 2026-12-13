@@ -364,23 +364,23 @@ func TestWebhookForms(t *testing.T) {
 	})
 
 	t.Run("apprise/required", testWebhookForms("apprise", session, map[string]string{
-		"server_url": "http://apprise.example.com:8000",
-		"config_key": "my_key",
+		"payload_url": "http://apprise.example.com:8000/notify",
+		"config_key":  "my_key",
 	}, map[string]string{
-		"server_url": "",
+		"payload_url": "",
 	}, map[string]string{
-		"server_url": "INVALID",
+		"payload_url": "INVALID",
 	}, map[string]string{
 		"config_key": "",
 	}, map[string]string{
 		"config_key": "invalid key",
 	}))
 	t.Run("apprise/optional", testWebhookForms("apprise", session, map[string]string{
-		"server_url": "https://apprise.example.com/apprise",
-		"username":   "john",
-		"password":   "s3cr3t",
-		"config_key": "my_key",
-		"tag":        "devops, admin",
+		"payload_url": "https://apprise.example.com/apprise/notify/my_key",
+		"config_key":  "my_key",
+		"tag":         "devops, admin",
+		"username":    "john",
+		"password":    "s3cr3t",
 
 		"branch_filter": "apprise/*",
 	}))
