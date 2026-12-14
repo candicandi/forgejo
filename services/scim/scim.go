@@ -7,6 +7,7 @@ import (
 	"context"
 
 	auth_model "forgejo.org/models/auth"
+	"forgejo.org/models/db"
 	scim_model "forgejo.org/models/scim"
 	"forgejo.org/models/user"
 	gouuid "github.com/google/uuid"
@@ -19,12 +20,10 @@ type ClientOpts struct {
 
 // NewSCIMClient returns a valid client for insertion into the DB
 func NewSCIMClient(opts *ClientOpts) (*scim_model.Client, error) {
-	// TODO Validate name to not be empty
-	name, err := user.NormalizeUserName(opts.Name)
-	if err != nil {
+	if err := user.IsUsableUsername(opts.Name); err != nil {
 		return nil, err
 	}
-	sc := &scim_model.Client{Name: name, IsActive: opts.IsActive}
+	sc := &scim_model.Client{Name: opts.Name, IsActive: opts.IsActive}
 	return sc, nil
 }
 
@@ -50,12 +49,16 @@ func CreateSCIMClient(ctx context.Context, sc *scim_model.Client, token *auth_mo
 }
 
 func GetSCIMClientByID(ctx context.Context, id int64) (*scim_model.Client, error) {
+	if id == 0 {
+		return nil, db.ErrNotExist{}
+	}
 	return scim_model.GetSCIMClientByID(ctx, id)
 }
 
 func GetSCIMClientByName(ctx context.Context, name string) (*scim_model.Client, error) {
-	// TODO validate name not empty
-	// TODO validate name is safe
+	if name == "" {
+		return nil, db.ErrNameEmpty
+	}
 	return scim_model.GetSCIMClientByName(ctx, name)
 }
 
@@ -65,6 +68,9 @@ func ListSCIMClientsByOptions(ctx context.Context, opts *scim_model.FindSCIMClie
 
 func UpdateSCIMClient(ctx context.Context, sc *scim_model.Client, token *auth_model.AccessToken) error {
 	var err error
+	if err := user.IsUsableUsername(sc.Name); err != nil {
+		return err
+	}
 	if token != nil {
 		token.UID = sc.TokenUserID
 		token.TokenLastEight = sc.TokenLastEight
