@@ -9,7 +9,7 @@ import (
 	auth_model "forgejo.org/models/auth"
 	scim_model "forgejo.org/models/scim"
 	"forgejo.org/models/user"
-	"forgejo.org/modules/util"
+	gouuid "github.com/google/uuid"
 )
 
 type ClientOpts struct {
@@ -31,8 +31,8 @@ func NewSCIMClient(opts *ClientOpts) (*scim_model.Client, error) {
 // CreateSCIMClient takes care of creating TokenUser and Token
 func CreateSCIMClient(ctx context.Context, sc *scim_model.Client, token *auth_model.AccessToken) error {
 	if token != nil {
-		rand := util.CryptoRandomString(8)
-		tokenUserName, err := user.NormalizeUserName(sc.Name + rand)
+		rand := gouuid.New().String()
+		tokenUserName, err := user.NormalizeUserName(sc.Name + "-" + rand[:8])
 		if err != nil {
 			return err
 		}
