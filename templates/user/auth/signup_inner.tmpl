@@ -43,6 +43,13 @@
 					</div>
 				{{end}}
 
+				<div class="field">
+					<label>
+						<input name="is_bot" type="checkbox" {{if .is_bot}}checked{{end}}>
+						{{ctx.Locale.Tr "settings.is_bot.description"}}
+					</label>
+				</div>
+
 				{{template "user/auth/captcha" .}}
 
 				<div class="inline field">

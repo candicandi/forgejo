@@ -553,6 +553,7 @@ func SignUpPost(ctx *context.Context) {
 		Name:   form.UserName,
 		Email:  form.Email,
 		Passwd: form.Password,
+		IsBot:  form.IsBot,
 	}
 
 	if !createAndHandleCreatedUser(ctx, tplSignUp, form, u, nil, nil, false) {
