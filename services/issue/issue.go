@@ -287,6 +287,7 @@ func deleteIssue(ctx context.Context, issue *issues_model.Issue) error {
 		&issues_model.Comment{IssueID: issue.ID},
 		&issues_model.IssueLabel{IssueID: issue.ID},
 		&issues_model.IssueDependency{IssueID: issue.ID},
+		&issues_model.RemoteIssueReference{IssueID: issue.ID},
 		&issues_model.IssueAssignees{IssueID: issue.ID},
 		&issues_model.IssueUser{IssueID: issue.ID},
 		&activities_model.Notification{IssueID: issue.ID},

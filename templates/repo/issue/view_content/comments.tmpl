@@ -347,6 +347,28 @@
 					{{ctx.Locale.Tr "repo.issues.due_date_remove" $dueDate $createdStr}}
 				</span>
 			</div>
+		{{else if or (eq .Type 39) (eq .Type 40) (eq .Type 41)}}
+			{{$reference := .RemoteIssueReference}}
+			{{$link := HTMLFormat "<a href=\"%s\" rel=\"nofollow noreferrer\">%s</a>" $reference.URL $reference.Title}}
+			{{$relation := ctx.Locale.Tr "repo.issues.remote_reference.blocked_by"}}
+			{{if eq $reference.Relation "blocking"}}{{$relation = ctx.Locale.Tr "repo.issues.remote_reference.blocking"}}{{end}}
+			{{$state := ctx.Locale.Tr "repo.issues.remote_reference.closed"}}
+			{{if eq $reference.State "merged"}}{{$state = ctx.Locale.Tr "repo.issues.remote_reference.merged"}}{{end}}
+			<div class="timeline-item event" id="{{.HashTag}}">
+				<span class="badge">{{svg "octicon-link-external"}}</span>
+				{{if ne .Type 41}}{{template "shared/user/avatarlink" dict "user" .Poster}}{{end}}
+				<span class="text grey muted-links">
+					{{if eq .Type 39}}
+						{{template "shared/user/authorlink" .Poster}}
+						{{ctx.Locale.Tr "repo.issues.remote_reference.added" $link $relation $createdStr}}
+					{{else if eq .Type 40}}
+						{{template "shared/user/authorlink" .Poster}}
+						{{ctx.Locale.Tr "repo.issues.remote_reference.removed" $link $relation $createdStr}}
+					{{else}}
+						{{ctx.Locale.Tr "repo.issues.remote_reference.resolved" $link $state $createdStr}}
+					{{end}}
+				</span>
+			</div>
 		{{else if eq .Type 19}}
 			<div class="timeline-item event" id="{{.HashTag}}">
 				<span class="badge">{{svg "octicon-package-dependents"}}</span>

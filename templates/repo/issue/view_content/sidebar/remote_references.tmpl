@@ -1,0 +1,20 @@
+<div class="ui form remote-issue-references tw-mt-3">
+	{{template "repo/issue/view_content/sidebar/remote_reference_list" dict "." . "References" .RemoteBlockedByReferences "Heading" (ctx.Locale.Tr "repo.issues.remote_reference.blocked_by")}}
+	{{template "repo/issue/view_content/sidebar/remote_reference_list" dict "." . "References" .RemoteBlockingReferences "Heading" (ctx.Locale.Tr "repo.issues.remote_reference.blocking")}}
+	{{if and .CanCreateIssueDependencies (not .Repository.IsArchived)}}
+		<form method="post" action="{{.Issue.Link}}/remote-references/add" class="tw-mt-3">
+			<div class="field">
+				<label for="remote-reference-url">{{ctx.Locale.Tr "repo.issues.remote_reference.url"}}</label>
+				<input id="remote-reference-url" name="url" type="url" maxlength="2048" placeholder="https://codeberg.org/owner/repo/issues/1" required>
+			</div>
+			<div class="field">
+				<label for="remote-reference-relation">{{ctx.Locale.Tr "repo.issues.remote_reference.relation"}}</label>
+				<select id="remote-reference-relation" name="relation">
+					<option value="blocked_by">{{ctx.Locale.Tr "repo.issues.remote_reference.blocked_by"}}</option>
+					<option value="blocking">{{ctx.Locale.Tr "repo.issues.remote_reference.blocking"}}</option>
+				</select>
+			</div>
+			<button class="ui small button" type="submit">{{ctx.Locale.Tr "repo.issues.remote_reference.add"}}</button>
+		</form>
+	{{end}}
+</div>

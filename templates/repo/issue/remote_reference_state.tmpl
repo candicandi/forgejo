@@ -1,0 +1,7 @@
+{{if eq .State "merged"}}
+	{{svg "octicon-git-merge" 14 "text purple"}} {{ctx.Locale.Tr "repo.issues.remote_reference.merged"}}
+{{else if eq .State "closed"}}
+	{{svg "octicon-issue-closed" 14 "text red"}} {{ctx.Locale.Tr "repo.issues.remote_reference.closed"}}
+{{else}}
+	{{svg "octicon-issue-opened" 14 "text green"}} {{ctx.Locale.Tr "repo.issues.remote_reference.open"}}
+{{end}}

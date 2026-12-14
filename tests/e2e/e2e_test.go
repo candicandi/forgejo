@@ -138,6 +138,9 @@ func TestE2e(t *testing.T) {
 			if testname == "image-diff.test.e2e" {
 				defer unittest.OverrideFixtures("tests/e2e/fixtures/image-diff")()
 			}
+			if testname == "issue-remote-references.test.e2e" {
+				defer unittest.OverrideFixtures("tests/e2e/fixtures/remote-references")()
+			}
 
 			// Default 2 minute timeout
 			onForgejoRun(t, func(*testing.T, *url.URL) {

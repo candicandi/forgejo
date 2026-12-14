@@ -1,0 +1,42 @@
+- id: 10001
+  issue_id: 10001
+  user_id: 2
+  relation: blocked_by
+  url: https://codeberg.org/forgejo/forgejo/issues/42
+  url_hash: d2cf46c95c59d2c3bf02c507201630164d9e6c3b51a2d3ef532fe5ffc42f3366
+  title: Support anonymous external issue references
+  state: open
+  is_pull: false
+  checked_unix: 1764879302
+  # Keep the browser fixture out of the cron queue; no live upstream requests.
+  attempted_unix: 4102444800
+  created_unix: 1764879302
+  updated_unix: 1764879302
+
+- id: 10002
+  issue_id: 10001
+  user_id: 2
+  relation: blocked_by
+  url: https://github.com/example/project/pull/12
+  url_hash: 1a0fa4dc29ab759e3368abd4eccce0fd85afdcb48c91dbff023aa55b7d65b0c3
+  title: Fix the upstream dependency resolver
+  state: merged
+  is_pull: true
+  checked_unix: 1764879302
+  attempted_unix: 1764879302
+  created_unix: 1764879302
+  updated_unix: 1764879302
+
+- id: 10003
+  issue_id: 10001
+  user_id: 2
+  relation: blocking
+  url: https://gitlab.com/example/project/-/issues/7
+  url_hash: 950864a8944012421dfae08df6a37da3603dac6276796d85bab8aa91438d11c4
+  title: Document the cross-forge workflow
+  state: closed
+  is_pull: false
+  checked_unix: 1764879302
+  attempted_unix: 1764879302
+  created_unix: 1764879302
+  updated_unix: 1764879302

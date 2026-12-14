@@ -218,5 +218,9 @@ func IssueNoDependenciesLeft(ctx context.Context, issue *Issue) (bool, error) {
 		And("issue.is_closed = ?", false).
 		Exist(&Issue{})
 
+	if err != nil || exists {
+		return false, err
+	}
+	exists, err = db.GetEngine(ctx).Where("issue_id = ? AND relation = ? AND state = ?", issue.ID, "blocked_by", "open").Exist(new(RemoteIssueReference))
 	return !exists, err
 }

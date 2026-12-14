@@ -1,0 +1,24 @@
+{{if .References}}
+	<strong>{{.Heading}}</strong>
+	<div class="ui relaxed divided list">
+		{{range .References}}
+			<div class="item remote-issue-reference tw-flex tw-items-center tw-justify-between">
+				<div class="item-left tw-flex tw-flex-col tw-flex-1 tw-min-w-0">
+					<a class="title muted gt-ellipsis" href="{{.URL}}" rel="nofollow noreferrer" data-tooltip-content="{{.Title}}">{{.Title}}</a>
+					<div class="text small gt-ellipsis" data-tooltip-content="{{.URL}}">{{.URL}}</div>
+					<div class="text small">
+						{{template "repo/issue/remote_reference_state" .}}
+					</div>
+					<div class="text small">
+						{{ctx.Locale.Tr "repo.issues.remote_reference.checked" (DateUtils.FullTime .CheckedUnix)}}
+					</div>
+				</div>
+				{{if and $.CanCreateIssueDependencies (not $.Repository.IsArchived)}}
+					<form method="post" action="{{$.Issue.Link}}/remote-references/{{.ID}}/delete" class="tw-ml-2">
+						<button type="submit" class="ui small icon button" aria-label="{{ctx.Locale.Tr "repo.issues.remote_reference.remove"}}" data-tooltip-content="{{ctx.Locale.Tr "repo.issues.remote_reference.remove"}}">{{svg "octicon-trash" 16}}</button>
+					</form>
+				{{end}}
+			</div>
+		{{end}}
+	</div>
+{{end}}

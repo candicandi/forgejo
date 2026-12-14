@@ -1,0 +1,11 @@
+- id: 10001
+  repo_id: 66
+  index: 10001
+  poster_id: 2
+  name: Track work across forges
+  content: The sidebar tracks public issues and pull requests on other forges.
+  is_closed: false
+  is_pull: false
+  num_comments: 0
+  created_unix: 1764879302
+  updated_unix: 1764879302

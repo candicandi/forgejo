@@ -1258,6 +1258,12 @@ func Routes() *web.Route {
 							Get(repo.GetIssueDependencies).
 							Post(reqToken(), mustNotBeArchived(), bind(api.IssueMeta{}), repo.CreateIssueDependency).
 							Delete(reqToken(), mustNotBeArchived(), bind(api.IssueMeta{}), repo.RemoveIssueDependency)
+						m.Group("/remote-references", func() {
+							m.Combo("").
+								Get(repo.ListRemoteIssueReferences).
+								Post(reqToken(), mustNotBeArchived(), bind(api.CreateRemoteIssueReferenceOption{}), repo.CreateRemoteIssueReference)
+							m.Delete("/{reference_id}", reqToken(), mustNotBeArchived(), repo.DeleteRemoteIssueReference)
+						})
 						m.Combo("/blocks").
 							Get(repo.GetIssueBlocks).
 							Post(reqToken(), bind(api.IssueMeta{}), repo.CreateIssueBlocking).

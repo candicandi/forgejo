@@ -54,6 +54,8 @@ type swaggerParameterBodies struct {
 	EditIssueCommentOption api.EditIssueCommentOption
 	// in:body
 	IssueMeta api.IssueMeta
+	// in:body
+	CreateRemoteIssueReferenceOption api.CreateRemoteIssueReferenceOption
 
 	// in:body
 	IssueLabelsOption api.IssueLabelsOption

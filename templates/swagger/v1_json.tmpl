@@ -13437,6 +13437,173 @@
         }
       }
     },
+    "/repos/{owner}/{repo}/issues/{index}/remote-references": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "tags": [
+          "issue"
+        ],
+        "summary": "List an issue's remote references",
+        "operationId": "issueListRemoteReferences",
+        "parameters": [
+          {
+            "type": "string",
+            "name": "owner",
+            "in": "path",
+            "required": true
+          },
+          {
+            "type": "string",
+            "name": "repo",
+            "in": "path",
+            "required": true
+          },
+          {
+            "type": "integer",
+            "format": "int64",
+            "name": "index",
+            "in": "path",
+            "required": true
+          },
+          {
+            "type": "integer",
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "type": "integer",
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/responses/RemoteIssueReferenceList"
+          },
+          "404": {
+            "$ref": "#/responses/notFound"
+          }
+        }
+      },
+      "post": {
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "tags": [
+          "issue"
+        ],
+        "summary": "Add a remote issue or pull request reference",
+        "operationId": "issueCreateRemoteReference",
+        "parameters": [
+          {
+            "type": "string",
+            "name": "owner",
+            "in": "path",
+            "required": true
+          },
+          {
+            "type": "string",
+            "name": "repo",
+            "in": "path",
+            "required": true
+          },
+          {
+            "type": "integer",
+            "format": "int64",
+            "name": "index",
+            "in": "path",
+            "required": true
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/CreateRemoteIssueReferenceOption"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "$ref": "#/responses/RemoteIssueReference"
+          },
+          "400": {
+            "$ref": "#/responses/error"
+          },
+          "404": {
+            "$ref": "#/responses/notFound"
+          },
+          "409": {
+            "description": "The reference already exists"
+          },
+          "423": {
+            "$ref": "#/responses/repoArchivedError"
+          },
+          "429": {
+            "description": "Remote issue request rate limit reached"
+          },
+          "502": {
+            "description": "The upstream issue could not be read"
+          }
+        }
+      }
+    },
+    "/repos/{owner}/{repo}/issues/{index}/remote-references/{reference_id}": {
+      "delete": {
+        "produces": [
+          "application/json"
+        ],
+        "tags": [
+          "issue"
+        ],
+        "summary": "Remove a remote issue reference",
+        "operationId": "issueDeleteRemoteReference",
+        "parameters": [
+          {
+            "type": "string",
+            "name": "owner",
+            "in": "path",
+            "required": true
+          },
+          {
+            "type": "string",
+            "name": "repo",
+            "in": "path",
+            "required": true
+          },
+          {
+            "type": "integer",
+            "format": "int64",
+            "name": "index",
+            "in": "path",
+            "required": true
+          },
+          {
+            "type": "integer",
+            "format": "int64",
+            "name": "reference_id",
+            "in": "path",
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "$ref": "#/responses/empty"
+          },
+          "404": {
+            "$ref": "#/responses/notFound"
+          },
+          "423": {
+            "$ref": "#/responses/repoArchivedError"
+          }
+        }
+      }
+    },
     "/repos/{owner}/{repo}/issues/{index}/stopwatch/delete": {
       "delete": {
         "consumes": [
@@ -27059,6 +27226,29 @@
       },
       "x-go-package": "forgejo.org/modules/structs"
     },
+    "CreateRemoteIssueReferenceOption": {
+      "type": "object",
+      "title": "CreateRemoteIssueReferenceOption options for adding a remote issue reference.",
+      "required": [
+        "url",
+        "relation"
+      ],
+      "properties": {
+        "relation": {
+          "type": "string",
+          "enum": [
+            "blocked_by",
+            "blocking"
+          ],
+          "x-go-name": "Relation"
+        },
+        "url": {
+          "type": "string",
+          "x-go-name": "URL"
+        }
+      },
+      "x-go-package": "forgejo.org/modules/structs"
+    },
     "CreateRepoOption": {
       "description": "CreateRepoOption options when creating repository",
       "type": "object",
@@ -31509,6 +31699,53 @@
       },
       "x-go-package": "forgejo.org/modules/structs"
     },
+    "RemoteIssueReference": {
+      "type": "object",
+      "title": "RemoteIssueReference a cached reference to an issue on another forge.",
+      "properties": {
+        "checked_at": {
+          "type": "string",
+          "format": "date-time",
+          "x-go-name": "CheckedAt"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "x-go-name": "CreatedAt"
+        },
+        "id": {
+          "type": "integer",
+          "format": "int64",
+          "x-go-name": "ID"
+        },
+        "is_pull": {
+          "type": "boolean",
+          "x-go-name": "IsPull"
+        },
+        "relation": {
+          "type": "string",
+          "x-go-name": "Relation"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "open",
+            "closed",
+            "merged"
+          ],
+          "x-go-name": "State"
+        },
+        "title": {
+          "type": "string",
+          "x-go-name": "Title"
+        },
+        "url": {
+          "type": "string",
+          "x-go-name": "URL"
+        }
+      },
+      "x-go-package": "forgejo.org/modules/structs"
+    },
     "RenameOrgOption": {
       "description": "RenameOrgOption options when renaming an organization",
       "type": "object",
@@ -34251,6 +34488,21 @@
           "type": "integer",
           "format": "int64",
           "description": "The total number of releases"
+        }
+      }
+    },
+    "RemoteIssueReference": {
+      "description": "RemoteIssueReference",
+      "schema": {
+        "$ref": "#/definitions/RemoteIssueReference"
+      }
+    },
+    "RemoteIssueReferenceList": {
+      "description": "RemoteIssueReferenceList",
+      "schema": {
+        "type": "array",
+        "items": {
+          "$ref": "#/definitions/RemoteIssueReference"
         }
       }
     },

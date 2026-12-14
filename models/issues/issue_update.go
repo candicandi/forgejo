@@ -687,6 +687,12 @@ func DeleteIssuesByRepoID(ctx context.Context, repoID int64) (attachmentPaths []
 			return nil, err
 		}
 
+		// Remote references for issues in this repository
+		_, err = sess.In("issue_id", issueIDs).Delete(&RemoteIssueReference{})
+		if err != nil {
+			return nil, err
+		}
+
 		// Dependencies for issues in this repository
 		_, err = sess.In("issue_id", issueIDs).Delete(&IssueDependency{})
 		if err != nil {

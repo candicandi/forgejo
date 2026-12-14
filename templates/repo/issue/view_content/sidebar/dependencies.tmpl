@@ -1,5 +1,5 @@
 <div class="ui form depending">
-	{{if (and (not .BlockedByDependencies) (not .BlockedByDependenciesNotPermitted) (not .BlockingDependencies) (not .BlockingDependenciesNotPermitted))}}
+	{{if (and (not .BlockedByDependencies) (not .BlockedByDependenciesNotPermitted) (not .BlockingDependencies) (not .BlockingDependenciesNotPermitted) (not .RemoteIssueReferences))}}
 		<span class="text"><strong id="dependencies-label">{{ctx.Locale.Tr "repo.issues.dependency.title"}}</strong></span>
 		<br>
 		<p>

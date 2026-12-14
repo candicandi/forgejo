@@ -2041,6 +2041,22 @@ func ViewIssue(ctx *context.Context) {
 	}
 
 	// Get Dependencies
+	remoteRefs, err := issues_model.GetRemoteIssueReferences(ctx, issue.ID, db.ListOptionsAll)
+	if err != nil {
+		ctx.ServerError("GetRemoteIssueReferences", err)
+		return
+	}
+	ctx.Data["RemoteIssueReferences"] = remoteRefs
+	var remoteBlockedBy, remoteBlocking []*issues_model.RemoteIssueReference
+	for _, ref := range remoteRefs {
+		if ref.Relation == "blocked_by" {
+			remoteBlockedBy = append(remoteBlockedBy, ref)
+		} else {
+			remoteBlocking = append(remoteBlocking, ref)
+		}
+	}
+	ctx.Data["RemoteBlockedByReferences"], ctx.Data["RemoteBlockingReferences"] = remoteBlockedBy, remoteBlocking
+
 	blockedBy, err := issue.BlockedByDependencies(ctx, db.ListOptions{})
 	if err != nil {
 		ctx.ServerError("BlockedByDependencies", err)

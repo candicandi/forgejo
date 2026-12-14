@@ -245,6 +245,7 @@ func registerRebuildAccessTable() {
 }
 
 func initExtendedTasks() {
+	registerUpdateRemoteIssueReferences()
 	registerDeleteInactiveUsers()
 	registerDeleteRepositoryArchives()
 	registerGarbageCollectRepositories()

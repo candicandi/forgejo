@@ -124,6 +124,10 @@ const (
 	CommentTypeUnpin // 37 unpin Issue
 
 	CommentTypeAggregator // 38 Aggregator of comments
+
+	CommentTypeAddRemoteReference    // 39 Remote issue reference added
+	CommentTypeRemoveRemoteReference // 40 Remote issue reference removed
+	CommentTypeRemoteReferenceClosed // 41 Remote issue closed or merged
 )
 
 var commentStrings = []string{
@@ -166,6 +170,9 @@ var commentStrings = []string{
 	"pin",
 	"unpin",
 	"action_aggregator",
+	"add_remote_reference",
+	"remove_remote_reference",
+	"remote_reference_closed",
 }
 
 func (t CommentType) String() string {

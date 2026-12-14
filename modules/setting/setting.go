@@ -268,6 +268,7 @@ func LoadSettings() {
 	loadDBSetting(CfgProvider)
 	loadFederationFrom(CfgProvider)
 	loadServiceFrom(CfgProvider)
+	loadRemoteIssueReferencesFrom(CfgProvider)
 	loadOAuth2ClientFrom(CfgProvider)
 	loadCacheFrom(CfgProvider)
 	loadSessionFrom(CfgProvider)
