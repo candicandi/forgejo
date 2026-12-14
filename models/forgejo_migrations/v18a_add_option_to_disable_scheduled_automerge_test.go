@@ -36,6 +36,7 @@ func Test_addOptionToDisableScheduledAutomerge(t *testing.T) {
 		db.GetEngine(t.Context()).
 			Table("repo_unit").
 			Select("`id`, `repo_id`, `config`").
+			OrderBy("`id`").
 			Find(&result))
 	assert.Equal(t, []map[string]string{
 		{
