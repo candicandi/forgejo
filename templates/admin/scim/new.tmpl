@@ -7,10 +7,10 @@
 	<div class="ui attached segment">
 		<form class="ui segment comment form" method="post" action={{.Link}}>
 			<fieldset>
-				<label>
-					{{ctx.Locale.Tr "admin.scim.client_name"}}
+				<div class="required field {{if .Err_Name}}error{{end}}">
+					<label> {{ctx.Locale.Tr "admin.scim.client_name"}} </label>
 					<input name="name" placeholder={{ctx.Locale.Tr "admin.scim.client_name_description"}} value="{{.SCIMClientName}}" autofocus required maxlength="128">
-				</label>
+				</div>
 				<div class="ui checkbox">
 					<label for="client_active"><strong>{{ctx.Locale.Tr "admin.scim.client_activate"}}</strong></label>
 					<input id="client_active" name="is_active" type="checkbox" {{if .IsActive}}checked{{end}}>
