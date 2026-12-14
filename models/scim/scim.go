@@ -119,7 +119,6 @@ func GetSCIMClientByID(ctx context.Context, id int64) (sc *Client, err error) {
 
 // GetSCIMClientByID gets a single SCIMClient by its ID
 func GetSCIMClientByName(ctx context.Context, name string) (sc *Client, err error) {
-	// adding Type: UserTypeIndividual is a noop because it is zero and discarded
 	sc = &Client{Name: name}
 	has, err := db.GetEngine(ctx).Get(sc)
 	if err != nil {
