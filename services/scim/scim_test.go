@@ -85,14 +85,14 @@ func TestCreateSCIMClient(t *testing.T) {
 		IsActive: true,
 	}
 
-	client, err = NewSCIMClient(&opts)
-	assert.Error(t, err)
+	_, err = NewSCIMClient(&opts)
+	require.Error(t, err)
 
 	opts = ClientOpts{
 		Name:     "a__",
 		IsActive: true,
 	}
 
-	client, err = NewSCIMClient(&opts)
-	assert.Error(t, err)
+	_, err = NewSCIMClient(&opts)
+	require.Error(t, err)
 }

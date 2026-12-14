@@ -10,6 +10,7 @@ import (
 	"forgejo.org/models/db"
 	scim_model "forgejo.org/models/scim"
 	"forgejo.org/models/user"
+
 	gouuid "github.com/google/uuid"
 )
 
