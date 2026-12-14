@@ -78,4 +78,21 @@ func TestCreateSCIMClient(t *testing.T) {
 	assert.Equal(t, client.TokenUserName, dbClient.TokenUserName)
 	assert.NotEqual(t, client.TokenLastEight, dbClient.TokenLastEight)
 	assert.NotEmpty(t, token.Token)
+
+	// New Client with empty or invalid name throws
+	opts = ClientOpts{
+		Name:     "",
+		IsActive: true,
+	}
+
+	client, err = NewSCIMClient(&opts)
+	assert.Error(t, err)
+
+	opts = ClientOpts{
+		Name:     "a__",
+		IsActive: true,
+	}
+
+	client, err = NewSCIMClient(&opts)
+	assert.Error(t, err)
 }
