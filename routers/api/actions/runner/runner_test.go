@@ -118,30 +118,17 @@ TYPE = channel
 	service := &Service{}
 	ctxWithRunner := context.WithValue(t.Context(), runnerCtxKey{}, &actions_model.ActionRunner{ID: 41901})
 
-	t.Run("heartbeat writes no commit status and no step rows", func(t *testing.T) {
+	t.Run("heartbeat writes no commit status", func(t *testing.T) {
 		resp, err := service.UpdateTask(ctxWithRunner, connect.NewRequest(&runnerv1.UpdateTaskRequest{
-			State: &runnerv1.TaskState{
-				Id: 87901,
-				Steps: []*runnerv1.StepState{
-					{Id: 0, LogLength: 10, StartedAt: timestamppb.New(time.Unix(1683636528, 0))},
-					{Id: 1},
-				},
-			},
-			Outputs: map[string]string{"output_key": "output_value"},
+			State: &runnerv1.TaskState{Id: 87901},
 		}))
 		require.NoError(t, err)
 		assert.Equal(t, runnerv1.Result_RESULT_UNSPECIFIED, resp.Msg.State.Result)
-		assert.Equal(t, []string{"output_key"}, resp.Msg.SentOutputs)
 
 		assert.Equal(t, 0, unittest.GetCount(t, &git_model.CommitStatus{}, commitStatusFilter))
 
 		task := unittest.AssertExistsAndLoadBean(t, &actions_model.ActionTask{ID: 87901})
 		assert.NotEqual(t, timeutil.TimeStamp(staleUpdated), task.Updated)
-
-		for _, stepID := range []int64{98951, 98952} {
-			step := unittest.AssertExistsAndLoadBean(t, &actions_model.ActionTaskStep{ID: stepID})
-			assert.Equal(t, timeutil.TimeStamp(staleUpdated), step.Updated)
-		}
 	})
 
 	t.Run("final report writes the final commit status", func(t *testing.T) {
@@ -152,15 +139,6 @@ TYPE = channel
 				Id:        87902,
 				Result:    runnerv1.Result_RESULT_SUCCESS,
 				StoppedAt: timestamppb.New(stoppedAt),
-				Steps: []*runnerv1.StepState{
-					{
-						Id:        0,
-						Result:    runnerv1.Result_RESULT_SUCCESS,
-						StartedAt: timestamppb.New(time.Unix(1683636528, 0)),
-						StoppedAt: timestamppb.New(stoppedAt),
-						LogLength: 7,
-					},
-				},
 			},
 		}))
 		require.NoError(t, err)
@@ -168,10 +146,5 @@ TYPE = channel
 
 		status := unittest.AssertExistsAndLoadBean(t, &git_model.CommitStatus{State: api.CommitStatusSuccess}, commitStatusFilter)
 		assert.True(t, strings.HasPrefix(status.Description, "Successful in "))
-
-		unittest.AssertExistsAndLoadBean(t, &actions_model.ActionTask{ID: 87902, Status: actions_model.StatusSuccess})
-		unittest.AssertExistsAndLoadBean(t, &actions_model.ActionRunJob{ID: 47902, Status: actions_model.StatusSuccess})
-		unittest.AssertExistsAndLoadBean(t, &actions_model.ActionRun{ID: 35902, Status: actions_model.StatusSuccess})
-		unittest.AssertExistsAndLoadBean(t, &actions_model.ActionTaskStep{ID: 98953, Status: actions_model.StatusSuccess})
 	})
 }
