@@ -1,0 +1,43 @@
+- id: 98901
+  name: step one
+  task_id: 87801
+  index: 0
+  status: 6 # StatusRunning
+  log_index: 0
+  log_length: 10
+  started: 1683636528
+  updated: 1683636635
+
+- id: 98902
+  name: step two
+  task_id: 87801
+  index: 1
+  status: 5 # StatusWaiting
+  updated: 1683636635
+
+- id: 98903
+  name: step three
+  task_id: 87801
+  index: 2
+  status: 5 # StatusWaiting
+  updated: 1683636635
+
+- id: 98904
+  name: step one
+  task_id: 87802
+  index: 0
+  status: 6 # StatusRunning
+  log_index: 0
+  log_length: 5
+  started: 1683636528
+  updated: 1683636635
+
+- id: 98905
+  name: step two
+  task_id: 87802
+  index: 1
+  status: 6 # StatusRunning
+  log_index: 0
+  log_length: 3
+  started: 1683636528
+  updated: 1683636635

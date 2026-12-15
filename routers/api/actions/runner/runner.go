@@ -307,19 +307,19 @@ func (*Service) UpdateTask(
 		// It's not to return errors, it can be handled when the runner resends sent outputs.
 	}
 
-	if err := task.LoadJob(ctx); err != nil {
-		return nil, connect.NewError(connect.CodeInternal, fmt.Errorf("load job: %w", err))
-	}
-	if err := task.Job.LoadRun(ctx); err != nil {
-		return nil, connect.NewError(connect.CodeInternal, fmt.Errorf("load run: %w", err))
-	}
-
-	// don't create commit status for cron job
-	if task.Job.Run.ScheduleID == 0 {
-		actions_service.CreateCommitStatus(ctx, task.Job)
-	}
-
 	if req.Msg.State.Result != runnerv1.Result_RESULT_UNSPECIFIED {
+		if err := task.LoadJob(ctx); err != nil {
+			return nil, connect.NewError(connect.CodeInternal, fmt.Errorf("load job: %w", err))
+		}
+		if err := task.Job.LoadRun(ctx); err != nil {
+			return nil, connect.NewError(connect.CodeInternal, fmt.Errorf("load run: %w", err))
+		}
+
+		// don't create commit status for cron job
+		if task.Job.Run.ScheduleID == 0 {
+			actions_service.CreateCommitStatus(ctx, task.Job)
+		}
+
 		if err := actions_service.EmitJobsIfReady(task.Job.RunID); err != nil {
 			log.Error("Emit ready jobs of run %d: %v", task.Job.RunID, err)
 		}

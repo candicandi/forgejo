@@ -1,0 +1,37 @@
+- id: 35901
+  owner_id: 1
+  repo_id: 4
+  workflow_id: "artifact.yaml"
+  index: 901
+  trigger_user_id: 1
+  ref: "refs/heads/master"
+  commit_sha: "c7cd3cd144e6d23c9d6f3d07e52b2c1a956e0338"
+  event: "push"
+  is_fork_pull_request: false
+  status: 6 # StatusRunning
+  started: 1683636528
+  event_payload: |
+    {
+      "head_commit": {
+        "id": "c7cd3cd144e6d23c9d6f3d07e52b2c1a956e0338"
+      }
+    }
+
+- id: 35902
+  owner_id: 1
+  repo_id: 4
+  workflow_id: "artifact.yaml"
+  index: 902
+  trigger_user_id: 1
+  ref: "refs/heads/master"
+  commit_sha: "c7cd3cd144e6d23c9d6f3d07e52b2c1a956e0338"
+  event: "push"
+  is_fork_pull_request: false
+  status: 6 # StatusRunning
+  started: 1683636528
+  event_payload: |
+    {
+      "head_commit": {
+        "id": "c7cd3cd144e6d23c9d6f3d07e52b2c1a956e0338"
+      }
+    }

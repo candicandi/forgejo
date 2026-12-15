@@ -19,6 +19,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 func TestGenerateTaskContext(t *testing.T) {
@@ -457,5 +458,107 @@ func TestCreateTaskForRunner(t *testing.T) {
 
 		runOne = unittest.AssertExistsAndLoadBean(t, &actions_model.ActionRun{ID: runOne.ID})
 		assert.Equal(t, originalStartDate, runOne.Started)
+	})
+}
+
+func TestUpdateTaskByState(t *testing.T) {
+	defer unittest.OverrideFixtures("services/actions/TestUpdateTaskByState")()
+	require.NoError(t, unittest.PrepareTestDatabase())
+
+	const staleUpdated = 1683636635
+
+	stepState := func(idx int64, result runnerv1.Result, startedAt, stoppedAt, logLength int64) *runnerv1.StepState {
+		s := &runnerv1.StepState{
+			Id:        idx,
+			Result:    result,
+			LogLength: logLength,
+		}
+		if startedAt != 0 {
+			s.StartedAt = timestamppb.New(time.Unix(startedAt, 0))
+		}
+		if stoppedAt != 0 {
+			s.StoppedAt = timestamppb.New(time.Unix(stoppedAt, 0))
+		}
+		return s
+	}
+
+	t.Run("heartbeat without changes bumps task.updated and writes no steps", func(t *testing.T) {
+		task, err := UpdateTaskByState(t.Context(), 41801, &runnerv1.TaskState{
+			Id: 87801,
+			Steps: []*runnerv1.StepState{
+				stepState(0, runnerv1.Result_RESULT_UNSPECIFIED, 1683636528, 0, 10),
+				stepState(1, runnerv1.Result_RESULT_UNSPECIFIED, 0, 0, 0),
+				stepState(2, runnerv1.Result_RESULT_UNSPECIFIED, 0, 0, 0),
+			},
+		})
+		require.NoError(t, err)
+		assert.Equal(t, actions_model.StatusRunning, task.Status)
+
+		// xorm writes the DB's now into "updated", so only assert it moved off the stale fixture value.
+		task = unittest.AssertExistsAndLoadBean(t, &actions_model.ActionTask{ID: 87801})
+		assert.NotEqual(t, timeutil.TimeStamp(staleUpdated), task.Updated)
+
+		for _, stepID := range []int64{98901, 98902, 98903} {
+			step := unittest.AssertExistsAndLoadBean(t, &actions_model.ActionTaskStep{ID: stepID})
+			assert.Equal(t, timeutil.TimeStamp(staleUpdated), step.Updated)
+		}
+	})
+
+	t.Run("heartbeat with a moved LogLength updates only that step", func(t *testing.T) {
+		task, err := UpdateTaskByState(t.Context(), 41801, &runnerv1.TaskState{
+			Id: 87802,
+			Steps: []*runnerv1.StepState{
+				stepState(0, runnerv1.Result_RESULT_UNSPECIFIED, 1683636528, 0, 5),
+				stepState(1, runnerv1.Result_RESULT_UNSPECIFIED, 1683636528, 0, 42),
+			},
+		})
+		require.NoError(t, err)
+		assert.Equal(t, actions_model.StatusRunning, task.Status)
+
+		unchanged := unittest.AssertExistsAndLoadBean(t, &actions_model.ActionTaskStep{ID: 98904})
+		assert.EqualValues(t, 5, unchanged.LogLength)
+		assert.Equal(t, timeutil.TimeStamp(staleUpdated), unchanged.Updated)
+
+		changed := unittest.AssertExistsAndLoadBean(t, &actions_model.ActionTaskStep{ID: 98905})
+		assert.EqualValues(t, 42, changed.LogLength)
+		assert.NotEqual(t, timeutil.TimeStamp(staleUpdated), changed.Updated)
+
+		task = unittest.AssertExistsAndLoadBean(t, &actions_model.ActionTask{ID: 87802})
+		assert.NotEqual(t, timeutil.TimeStamp(staleUpdated), task.Updated)
+	})
+
+	t.Run("final report writes the final task and step states", func(t *testing.T) {
+		stoppedAt := time.Date(2026, 9, 20, 15, 40, 0, 0, time.UTC)
+
+		task, err := UpdateTaskByState(t.Context(), 41801, &runnerv1.TaskState{
+			Id:        87801,
+			Result:    runnerv1.Result_RESULT_SUCCESS,
+			StoppedAt: timestamppb.New(stoppedAt),
+			Steps: []*runnerv1.StepState{
+				stepState(0, runnerv1.Result_RESULT_SUCCESS, 1683636528, stoppedAt.Unix(), 10),
+				stepState(1, runnerv1.Result_RESULT_SUCCESS, 0, stoppedAt.Unix(), 0),
+				stepState(2, runnerv1.Result_RESULT_SKIPPED, 0, 0, 0),
+			},
+		})
+		require.NoError(t, err)
+		assert.Equal(t, actions_model.StatusSuccess, task.Status)
+
+		unittest.AssertExistsAndLoadBean(t, &actions_model.ActionTask{
+			ID:      87801,
+			Status:  actions_model.StatusSuccess,
+			Stopped: timeutil.TimeStamp(stoppedAt.Unix()),
+		})
+		unittest.AssertExistsAndLoadBean(t, &actions_model.ActionRunJob{
+			ID:     47501,
+			Status: actions_model.StatusSuccess,
+		})
+		unittest.AssertExistsAndLoadBean(t, &actions_model.ActionRun{
+			ID:     35101,
+			Status: actions_model.StatusSuccess,
+		})
+
+		unittest.AssertExistsAndLoadBean(t, &actions_model.ActionTaskStep{ID: 98901, Status: actions_model.StatusSuccess})
+		unittest.AssertExistsAndLoadBean(t, &actions_model.ActionTaskStep{ID: 98902, Status: actions_model.StatusSuccess})
+		unittest.AssertExistsAndLoadBean(t, &actions_model.ActionTaskStep{ID: 98903, Status: actions_model.StatusSkipped})
 	})
 }

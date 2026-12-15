@@ -307,6 +307,7 @@ func StopTask(ctx context.Context, taskID int64, status actions_model.Status) er
 // UpdateTaskByState updates the task by the state.
 // It will always update the task if the state is not final, even there is no change.
 // So it will update ActionTask.Updated to avoid the task being judged as a zombie task.
+// Steps are only written when they changed, keeping the heartbeat transaction short.
 func UpdateTaskByState(ctx context.Context, runnerID int64, state *runnerv1.TaskState) (*actions_model.ActionTask, error) {
 	stepStates := map[int64]*runnerv1.StepState{}
 	for _, v := range state.Steps {
@@ -370,11 +371,15 @@ func UpdateTaskByState(ctx context.Context, runnerID int64, state *runnerv1.Task
 		}
 	}
 
-	if err := task.LoadAttributes(ctx); err != nil {
+	steps, err := actions_model.GetTaskStepsByTaskID(ctx, task.ID)
+	if err != nil {
 		return nil, err
 	}
+	task.Steps = steps
 
-	for _, step := range task.Steps {
+	for _, step := range steps {
+		stored := *step
+
 		var result runnerv1.Result
 		if v, ok := stepStates[step.Index]; ok {
 			result = v.Result
@@ -388,7 +393,12 @@ func UpdateTaskByState(ctx context.Context, runnerID int64, state *runnerv1.Task
 		} else if step.Started != 0 {
 			step.Status = actions_model.StatusRunning
 		}
-		if _, err := e.ID(step.ID).Update(step); err != nil {
+
+		cols := changedStepCols(stored, *step)
+		if len(cols) == 0 {
+			continue
+		}
+		if _, err := e.ID(step.ID).Cols(cols...).Update(step); err != nil {
 			return nil, err
 		}
 	}
@@ -398,6 +408,26 @@ func UpdateTaskByState(ctx context.Context, runnerID int64, state *runnerv1.Task
 	}
 
 	return task, nil
+}
+
+func changedStepCols(stored, incoming actions_model.ActionTaskStep) []string {
+	var cols []string
+	if incoming.Status != stored.Status {
+		cols = append(cols, "status")
+	}
+	if incoming.LogIndex != stored.LogIndex {
+		cols = append(cols, "log_index")
+	}
+	if incoming.LogLength != stored.LogLength {
+		cols = append(cols, "log_length")
+	}
+	if incoming.Started != stored.Started {
+		cols = append(cols, "started")
+	}
+	if incoming.Stopped != stored.Stopped {
+		cols = append(cols, "stopped")
+	}
+	return cols
 }
 
 func convertTimestamp(timestamp *timestamppb.Timestamp) timeutil.TimeStamp {
