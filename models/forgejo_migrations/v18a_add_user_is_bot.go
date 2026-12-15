@@ -4,8 +4,6 @@
 package forgejo_migrations
 
 import (
-	"context"
-
 	"forgejo.org/models/db"
 
 	"code.forgejo.org/xorm/xorm"
@@ -20,27 +18,25 @@ func init() {
 }
 
 func addUserIsBot(x *xorm.Engine) error {
-	return db.WithTx(db.DefaultContext, func(ctx context.Context) error {
-		type UserType int
-		const (
-			UserTypeIndividual UserType = 0
-			UserTypeBot        UserType = 4
-		)
-		type User struct {
-			ID    int64 `xorm:"pk autoincr"`
-			Type  UserType
-			IsBot bool `xorm:"NOT NULL DEFAULT false"`
-		}
+	type UserType int
+	const (
+		UserTypeIndividual UserType = 0
+		UserTypeBot        UserType = 4
+	)
+	type User struct {
+		ID    int64 `xorm:"pk autoincr"`
+		Type  UserType
+		IsBot bool `xorm:"NOT NULL DEFAULT false"`
+	}
 
-		_, err := x.SyncWithOptions(xorm.SyncOptions{IgnoreDropIndices: true}, new(User))
-		if err != nil {
-			return err
-		}
-
-		_, err = db.GetEngine(ctx).Where(builder.Eq{
-			"type": UserTypeBot,
-		}).Cols("is_bot", "type").Update(&User{IsBot: true, Type: UserTypeIndividual})
-
+	_, err := x.SyncWithOptions(xorm.SyncOptions{IgnoreDropIndices: true}, new(User))
+	if err != nil {
 		return err
-	})
+	}
+
+	_, err = db.GetEngine(db.DefaultContext).Where(builder.Eq{
+		"type": UserTypeBot,
+	}).Cols("is_bot", "type").Update(&User{IsBot: true, Type: UserTypeIndividual})
+
+	return err
 }
