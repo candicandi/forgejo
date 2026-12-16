@@ -41,8 +41,8 @@ import (
 type lfsVerb string
 
 const (
-	lfsAuthenticateVerb         = "git-lfs-authenticate"
-	lfsTransferVerb             = "git-lfs-transfer"
+	lfsAuthenticateCmd          = "git-lfs-authenticate"
+	lfsTransferCmd              = "git-lfs-transfer"
 	lfsTransferDownload lfsVerb = "download"
 	lfsTransferUpload   lfsVerb = "upload"
 )
@@ -90,8 +90,8 @@ var (
 		"git-upload-pack":    perm.AccessModeRead,
 		"git-upload-archive": perm.AccessModeRead,
 		"git-receive-pack":   perm.AccessModeWrite,
-		lfsAuthenticateVerb:  perm.AccessModeNone,
-		lfsTransferVerb:      perm.AccessModeNone,
+		lfsAuthenticateCmd:   perm.AccessModeNone,
+		lfsTransferCmd:       perm.AccessModeNone,
 	}
 	alphaDashDotPattern = regexp.MustCompile(`[^\w-\.]`)
 )
@@ -242,13 +242,13 @@ func runServ(ctx context.Context, c *cli.Command) error {
 		return fail(ctx, "Too few arguments", "Too few arguments in cmd: %s", cmd)
 	}
 
-	verb := words[0]
+	lfsCmd := words[0]
 	repoPath := strings.TrimPrefix(words[1], "/")
 
 	var cmdLfsVerb lfsVerb
-	if verb == lfsAuthenticateVerb || verb == lfsTransferVerb {
+	if lfsCmd == lfsAuthenticateCmd || lfsCmd == lfsTransferCmd {
 		if !setting.LFS.StartServer {
-			return fail(ctx, "Unknown git command", "LFS command %s denied: LFS support is disabled", verb)
+			return fail(ctx, "Unknown git command", "LFS command %s denied: LFS support is disabled", lfsCmd)
 		}
 
 		if len(words) > 2 {
@@ -291,12 +291,12 @@ func runServ(ctx context.Context, c *cli.Command) error {
 		}()
 	}
 
-	requestedMode, has := allowedCommands[verb]
+	requestedMode, has := allowedCommands[lfsCmd]
 	if !has {
-		return fail(ctx, "Unknown git command", "Unknown git command %s", verb)
+		return fail(ctx, "Unknown git command", "Unknown git command %s", lfsCmd)
 	}
 
-	if verb == lfsAuthenticateVerb || verb == lfsTransferVerb {
+	if lfsCmd == lfsAuthenticateCmd || lfsCmd == lfsTransferCmd {
 		switch cmdLfsVerb {
 		case lfsTransferUpload:
 			requestedMode = perm.AccessModeWrite
@@ -307,12 +307,12 @@ func runServ(ctx context.Context, c *cli.Command) error {
 		}
 	}
 
-	results, extra := private.ServCommand(ctx, keyID, repoUsername, reponame, requestedMode, verb, string(cmdLfsVerb))
+	results, extra := private.ServCommand(ctx, keyID, repoUsername, reponame, requestedMode, lfsCmd, string(cmdLfsVerb))
 	if extra.HasError() {
 		return fail(ctx, extra.UserMsg, "ServCommand failed: %s", extra.Error)
 	}
 
-	if verb == lfsAuthenticateVerb || verb == lfsTransferVerb {
+	if lfsCmd == lfsAuthenticateCmd || lfsCmd == lfsTransferCmd {
 		now := time.Now()
 		claims := lfs_module.Claims{
 			RegisteredClaims: jwt.RegisteredClaims{
@@ -329,8 +329,8 @@ func runServ(ctx context.Context, c *cli.Command) error {
 		if err != nil {
 			return fail(ctx, "Failed to sign JWT Token", "Failed to sign JWT token: %v", err)
 		}
-		switch verb {
-		case lfsAuthenticateVerb: // LFS token authentication
+		switch lfsCmd {
+		case lfsAuthenticateCmd: // LFS token authentication
 			tokenAuthentication := &git_model.LFSTokenResponse{
 				Header: make(map[string]string),
 				Href: fmt.Sprintf(
@@ -344,7 +344,7 @@ func runServ(ctx context.Context, c *cli.Command) error {
 				return fail(ctx, "Failed to encode LFS json response", "Failed to encode LFS json response: %v", err)
 			}
 			return nil
-		case lfsTransferVerb: // LFS transfer
+		case lfsTransferCmd: // LFS transfer
 			pktAdapter := lfs.NewPktAdapter(os.Stdin, os.Stdout)
 			err = lfs.HandleLFSTransfer(ctx, results, pktAdapter, requestedMode, string(cmdLfsVerb), tokenString)
 			if err != nil {
@@ -357,11 +357,11 @@ func runServ(ctx context.Context, c *cli.Command) error {
 
 	var gitcmd *exec.Cmd
 	gitBinPath := filepath.Dir(git.GitExecutable) // e.g. /usr/bin
-	gitBinVerb := filepath.Join(gitBinPath, verb) // e.g. /usr/bin/git-upload-pack
+	gitBinVerb := filepath.Join(gitBinPath, lfsCmd) // e.g. /usr/bin/git-upload-pack
 	if _, err := os.Stat(gitBinVerb); err != nil {
 		// if the command "git-upload-pack" doesn't exist, try to split "git-upload-pack" to use the sub-command with git
 		// ps: Windows only has "git.exe" in the bin path, so Windows always uses this way
-		verbFields := strings.SplitN(verb, "-", 2)
+		verbFields := strings.SplitN(lfsCmd, "-", 2)
 		if len(verbFields) == 2 {
 			// use git binary with the sub-command part: "C:\...\bin\git.exe", "upload-pack", ...
 			gitcmd = exec.CommandContext(ctx, git.GitExecutable, verbFields[1], repoPath)
