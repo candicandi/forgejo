@@ -277,11 +277,13 @@ func UpdateProjectColumn(ctx *context.APIContext) {
 
 // DeleteProjectColumn deletes a column in the project
 func DeleteProjectColumn(ctx *context.APIContext) {
+	// check project
 	_ = getValidProject(ctx)
 	if ctx.Written() {
 		return
 	}
 
+	// check column
 	_ = getValidColumn(ctx)
 	if ctx.Written() {
 		return
