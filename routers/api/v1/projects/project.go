@@ -220,7 +220,7 @@ func ListProjectIssues(ctx *context.APIContext) {
 
 // CreateProjectIssue creates an issue in the default column of the project
 func CreateProjectIssue(ctx *context.APIContext) {
-	createProjectColumnIssue(ctx, true)
+	createProjectColumnIssue(ctx)
 }
 
 // CreateProjectColumn creates a column in the project
@@ -297,7 +297,7 @@ func DeleteProjectColumn(ctx *context.APIContext) {
 }
 
 // createProjectColumnIssue creates an issue in a column of a project.
-func createProjectColumnIssue(ctx *context.APIContext, defaultColumn bool) {
+func createProjectColumnIssue(ctx *context.APIContext) {
 	// get form parameters
 	form := web.GetForm(ctx).(*api.CreateProjectIssueOptions)
 	issueID := form.IssueID
@@ -310,13 +310,6 @@ func createProjectColumnIssue(ctx *context.APIContext, defaultColumn bool) {
 	project := getValidProject(ctx)
 	if ctx.Written() {
 		return
-	}
-
-	if !defaultColumn {
-		getValidColumn(ctx)
-		if ctx.Written() {
-			return
-		}
 	}
 
 	// get issue
