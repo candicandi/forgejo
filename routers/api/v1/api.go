@@ -597,8 +597,7 @@ func Routes() *web.Route {
 					Get(context.ReqProjectReadPermissions, pI.ListProjectIssues).
 					Post(reqToken(), context.ReqProjectWritePermissions, bind(api.CreateProjectIssueOptions{}), pI.CreateProjectIssue)
 				m.Group("/columns", func() {
-					m.Combo("").
-						Post(reqToken(), context.ReqProjectWritePermissions, bind(api.CreateOrUpdateProjectColumnOptions{}), pI.CreateProjectColumn)
+					m.Post("", reqToken(), context.ReqProjectWritePermissions, bind(api.CreateOrUpdateProjectColumnOptions{}), pI.CreateProjectColumn)
 					m.Group("/{column_id}", func() {
 						m.Combo("").
 							Patch(reqToken(), context.ReqProjectWritePermissions, bind(api.CreateOrUpdateProjectColumnOptions{}), pI.UpdateProjectColumn).
