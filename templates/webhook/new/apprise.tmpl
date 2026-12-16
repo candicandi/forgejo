@@ -3,7 +3,7 @@
 	{{template "base/disable_form_autofill"}}
 	<div class="required field {{if .Err_PayloadURL}}error{{end}}">
 		<label for="payload_url">{{ctx.Locale.Tr "webhooks.apprise.payload_url.label"}}</label>
-		<input id="payload_url" name="payload_url" type="url" value="{{.Webhook.URL}}" placeholder="http://apprise:8000/notify" autofocus required>
+		<input id="payload_url" name="payload_url" type="url" value="{{.Webhook.URL}}" placeholder="http://apprise:8000" autofocus required>
 		<span class="help">{{ctx.Locale.Tr "webhooks.apprise.payload_url.helper"}}</span>
 	</div>
 	<div class="required field {{if .Err_ConfigKey}}error{{end}}">

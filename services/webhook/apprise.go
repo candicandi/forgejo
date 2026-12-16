@@ -341,7 +341,11 @@ func (appriseHandler) NewRequest(ctx context.Context, w *webhook_model.Webhook, 
 	if err != nil {
 		return nil, nil, err
 	}
-	req.Header.Set("Accept", "application/json")
+	// JoinPath gives a path without a leading slash when the address has none
+	if req.URL.Path == "" {
+		req.URL.Path = "/"
+	}
+	req.URL = req.URL.JoinPath("notify")
 	req.Header.Set("X-Apprise-Config-ID", meta.ConfigKey)
 
 	return req, body, nil
