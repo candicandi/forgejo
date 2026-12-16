@@ -26,7 +26,69 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestUserAvatar(t *testing.T) {
+// Tests /user/avatar/{username}/{size} of user.AvatarByUserName,
+// /avatar/{hash} of user.AvatarByEmailHash.
+func TestUserAvatarAndAvatarHash(t *testing.T) {
+	defer tests.PrepareTestEnv(t)()
+
+	expectedRedirectOfUsernameSize := "/avatars/ab53a2911ddf9b4817ac01ddcd3d975f?size=64"
+
+	t.Run("/user/avatar/{username}/{size} endpoint", func(t *testing.T) {
+		t.Run("User exists", func(t *testing.T) {
+			t.Run("Normal", func(t *testing.T) {
+				defer tests.PrintCurrentTest(t)()
+				reqUsernameSize := NewRequest(t, "GET", "/user/avatar/user2/64")
+				respUsernameSize := MakeRequest(t, reqUsernameSize, http.StatusSeeOther)
+				assert.Equal(t, expectedRedirectOfUsernameSize, respUsernameSize.Header().Get("Location"))
+			})
+
+			t.Run("REQUIRE_SIGNIN_VIEW", func(t *testing.T) {
+				defer tests.PrintCurrentTest(t)()
+				defer test.MockVariableValue(&setting.Service.RequireSignInView, true)()
+				reqUsernameSize := NewRequest(t, "GET", "/user/avatar/user2/64")
+				respUsernameSize := MakeRequest(t, reqUsernameSize, http.StatusSeeOther)
+				assert.Equal(t, "/user/login", respUsernameSize.Header().Get("Location"))
+			})
+		})
+
+		t.Run("User doesn't exist", func(t *testing.T) {
+			t.Run("Normal", func(t *testing.T) {
+				defer tests.PrintCurrentTest(t)()
+				reqUsernameSize := NewRequest(t, "GET", "/user/avatar/youcantseeme/64")
+				MakeRequest(t, reqUsernameSize, http.StatusNotFound)
+			})
+
+			t.Run("REQUIRE_SIGNIN_VIEW", func(t *testing.T) {
+				defer tests.PrintCurrentTest(t)()
+				defer test.MockVariableValue(&setting.Service.RequireSignInView, true)()
+				reqUsernameSize := NewRequest(t, "GET", "/user/avatar/youcantseeme/64")
+				respUsernameSize := MakeRequest(t, reqUsernameSize, http.StatusSeeOther)
+				assert.Equal(t, "/user/login", respUsernameSize.Header().Get("Location"))
+			})
+		})
+	})
+
+	t.Run("/avatar/{hash} endpoint", func(t *testing.T) {
+		t.Run("Email hash doesn't exist", func(t *testing.T) {
+			t.Run("Normal", func(t *testing.T) {
+				defer tests.PrintCurrentTest(t)()
+				testAvatar := NewRequest(t, "GET", "/avatar/aaaaaaaaaaaaaaaaaaaaaaaa")
+				respAvatar := MakeRequest(t, testAvatar, http.StatusSeeOther)
+				assert.Equal(t, "/assets/img/avatar_default.png", respAvatar.Header().Get("Location"))
+			})
+
+			t.Run("REQUIRE_SIGNIN_VIEW", func(t *testing.T) {
+				defer tests.PrintCurrentTest(t)()
+				defer test.MockVariableValue(&setting.Service.RequireSignInView, true)()
+				reqAvatars := NewRequest(t, "GET", "/avatar/aaaaaaaaaaaaaaaaaaaaaaaa")
+				respAvatars := MakeRequest(t, reqAvatars, http.StatusSeeOther)
+				assert.Equal(t, "/user/login", respAvatars.Header().Get("Location"))
+			})
+		})
+	})
+}
+
+func TestUserAvatars(t *testing.T) {
 	defer tests.PrepareTestEnv(t)()
 	defer test.MockVariableValue(&setting.Avatar.Storage.Type, setting.LocalStorageType)()
 	// make the maximum uncached image size small, so that our test image is bigger than that
@@ -88,34 +150,58 @@ func TestUserAvatar(t *testing.T) {
 	resp := MakeRequest(t, req, http.StatusSeeOther)
 	assert.Equal(t, fmt.Sprintf("/avatars/%s", user2.Avatar), resp.Header().Get("location"))
 
-	req = NewRequest(t, "GET", resp.Header().Get("location"))
-	resp = MakeRequest(t, req, http.StatusOK)
+	t.Run("ValidImage", func(t *testing.T) {
+		t.Run("Normal", func(t *testing.T) {
+			defer tests.PrintCurrentTest(t)()
+			req = NewRequest(t, "GET", resp.Header().Get("location"))
+			resp = MakeRequest(t, req, http.StatusOK)
 
-	// check that it's a valid image with the expected dimensions
-	respImg, _, err := image.Decode(resp.Body)
-	require.NoError(t, err)
-	assert.Equal(t, 512, respImg.Bounds().Dx())
-	assert.Equal(t, 512, respImg.Bounds().Dy())
+			// check that it's a valid image with the expected dimensions
+			respImg, _, err := image.Decode(resp.Body)
+			require.NoError(t, err)
+			assert.Equal(t, 512, respImg.Bounds().Dx())
+			assert.Equal(t, 512, respImg.Bounds().Dy())
+		})
 
-	// request an avatar that doesn't exist
-	req = NewRequest(t, "GET", "/avatars/not_found")
-	MakeRequest(t, req, http.StatusNotFound)
+		t.Run("REQUIRE_SIGNIN_VIEW", func(t *testing.T) {
+			defer tests.PrintCurrentTest(t)()
+			defer test.MockVariableValue(&setting.Service.RequireSignInView, true)()
+			req = NewRequest(t, "GET", resp.Header().Get("location"))
+			resp = MakeRequest(t, req, http.StatusSeeOther)
+			assert.Equal(t, "/user/login", resp.Header().Get("Location"))
+		})
+	})
+
+	t.Run("DoesntExist", func(t *testing.T) {
+		defer tests.PrintCurrentTest(t)()
+		req = NewRequest(t, "GET", "/avatars/not_found")
+		MakeRequest(t, req, http.StatusNotFound)
+	})
 
 	// request an avatar that exists, but with an invalid size
-	req = NewRequest(t, "GET", user2.AvatarLinkWithSize(db.DefaultContext, 0)+"?size=123456")
-	MakeRequest(t, req, http.StatusNotFound)
+	t.Run("ExistsButWithInvalidSize", func(t *testing.T) {
+		defer tests.PrintCurrentTest(t)()
+		req = NewRequest(t, "GET", user2.AvatarLinkWithSize(db.DefaultContext, 0)+"?size=123456")
+		MakeRequest(t, req, http.StatusNotFound)
+	})
 
-	// request an avatar with a correct size
-	req = NewRequest(t, "GET", user2.AvatarLinkWithSize(db.DefaultContext, 64))
-	resp = MakeRequest(t, req, http.StatusOK)
-	respImg, _, err = image.Decode(resp.Body)
-	require.NoError(t, err)
-	assert.Equal(t, 64, respImg.Bounds().Dx())
-	assert.Equal(t, 64, respImg.Bounds().Dy())
+	// request an avatar with a correct
+	t.Run("WithCorrectSize", func(t *testing.T) {
+		defer tests.PrintCurrentTest(t)()
+		req = NewRequest(t, "GET", user2.AvatarLinkWithSize(db.DefaultContext, 64))
+		resp = MakeRequest(t, req, http.StatusOK)
+		respImg, _, err := image.Decode(resp.Body)
+		require.NoError(t, err)
+		assert.Equal(t, 64, respImg.Bounds().Dx())
+		assert.Equal(t, 64, respImg.Bounds().Dy())
+	})
 
 	// request a resized avatar using its internal storage path: not found
-	req = NewRequest(t, "GET", fmt.Sprintf("/avatars/resized/64/%s", user2.Avatar))
-	MakeRequest(t, req, http.StatusNotFound)
+	t.Run("ResizedAvatarUsingNotFoundInternalStoragePath", func(t *testing.T) {
+		defer tests.PrintCurrentTest(t)()
+		req = NewRequest(t, "GET", fmt.Sprintf("/avatars/resized/64/%s", user2.Avatar))
+		MakeRequest(t, req, http.StatusNotFound)
+	})
 }
 
 func TestAvatarAnchorDestination(t *testing.T) {
