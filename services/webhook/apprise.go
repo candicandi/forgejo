@@ -345,8 +345,7 @@ func (appriseHandler) NewRequest(ctx context.Context, w *webhook_model.Webhook, 
 	if req.URL.Path == "" {
 		req.URL.Path = "/"
 	}
-	req.URL = req.URL.JoinPath("notify")
-	req.Header.Set("X-Apprise-Config-ID", meta.ConfigKey)
+	req.URL = req.URL.JoinPath("notify", meta.ConfigKey)
 
 	return req, body, nil
 }

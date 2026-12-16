@@ -1341,7 +1341,7 @@
 	"name_with_pronouns.plain": "%[1]s (%[2]s)",
 	"name_with_pronouns.link": "<a class=\"%[1]s\" href=\"%[2]s\">%[3]s</a> <span class=\"%[4]s\">(%[5]s)</span>",
 	"webhooks.apprise.payload_url.label": "Apprise API URL",
-	"webhooks.apprise.payload_url.helper": "The address of your Apprise API server (version 2 or newer), for example http://apprise:8000 or https://example.com/apprise. A server on a local network must first be allowed by an administrator in the [webhook] ALLOWED_HOST_LIST setting.",
+	"webhooks.apprise.payload_url.helper": "The address of your Apprise API server, for example http://apprise:8000 or https://example.com/apprise. A server on a local network must first be allowed by an administrator in the [webhook] ALLOWED_HOST_LIST setting.",
 	"webhooks.apprise.config_key.label": "Config ID",
 	"webhooks.apprise.config_key.helper": "The ID of a configuration saved on your Apprise API server.",
 	"webhooks.apprise.tag.label": "Tags",

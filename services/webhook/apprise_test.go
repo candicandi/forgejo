@@ -465,12 +465,11 @@ func TestAppriseJSONPayload(t *testing.T) {
 			webhook_module.HookEventPush)
 
 		assert.Equal(t, "POST", req.Method)
-		// the notify path is added to the server address
-		assert.Equal(t, "http://apprise:8000/notify", req.URL.String())
-		assert.Equal(t, "/notify", req.URL.RequestURI())
+		// the notify path and Config ID are added to the server address
+		assert.Equal(t, "http://apprise:8000/notify/my_key", req.URL.String())
+		assert.Equal(t, "/notify/my_key", req.URL.RequestURI())
 		assert.Equal(t, "application/json", req.Header.Get("Content-Type"))
 		assert.Equal(t, "push", req.Header.Get("X-Forgejo-Event"))
-		assert.Equal(t, "my_key", req.Header.Get("X-Apprise-Config-ID"))
 
 		assert.Equal(t, "[test/repo:test] 2 new commits", sent.Title)
 		assert.Equal(t, "info", sent.Type)
@@ -491,7 +490,7 @@ func TestAppriseJSONPayload(t *testing.T) {
 		for _, url := range []string{"https://example.com/apprise", "https://example.com/apprise/"} {
 			req, _, _ := newRequest(t, url, `{"config_key":"my_key"}`, webhook_module.HookEventPush)
 
-			assert.Equal(t, "https://example.com/apprise/notify", req.URL.String())
+			assert.Equal(t, "https://example.com/apprise/notify/my_key", req.URL.String())
 		}
 	})
 
@@ -546,9 +545,8 @@ func TestAppriseDeliver(t *testing.T) {
 	done := make(chan struct{}, 1)
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		assert.Equal(t, "POST", r.Method)
-		assert.Equal(t, "/apprise/notify", r.URL.Path)
+		assert.Equal(t, "/apprise/notify/my_key", r.URL.Path)
 		assert.Equal(t, "Basic am9objpzM2NyM3Q=", r.Header.Get("Authorization"))
-		assert.Equal(t, "my_key", r.Header.Get("X-Apprise-Config-ID"))
 
 		body, err := io.ReadAll(r.Body)
 		require.NoError(t, err)
