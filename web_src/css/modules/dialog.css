@@ -84,7 +84,7 @@ dialog.modal .content:not(.tw-hidden) + form > .content {
 }
 
 dialog.modal .actions {
-  background: var(--color-secondary-bg);
+  background: var(--color-box-background);
   border-color: var(--color-secondary);
   display: flex;
   gap: 1em;

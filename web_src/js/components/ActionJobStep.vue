@@ -234,7 +234,7 @@ export default {
 
 .job-step-summary.step-expandable:not(.selected):hover {
   color: var(--color-text);
-  background: var(--color-box-highlight-background);
+  background: var(--color-hover);
 }
 
 .job-step-summary .step-summary-msg {
@@ -247,7 +247,7 @@ export default {
 
 .job-step-summary.selected {
   color: var(--color-text);
-  background-color: var(--color-box-active-background);
+  background-color: var(--color-active);
   position: sticky;
   top: 60px;
 }

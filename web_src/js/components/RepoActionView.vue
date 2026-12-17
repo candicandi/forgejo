@@ -861,12 +861,12 @@ export default {
 }
 
 .action-view-right .ui.button:hover {
-  background: var(--color-box-hover-background);
+  background: var(--color-hover);
   color: var(--color-text);
 }
 
 .action-view-right .ui.button:active {
-  background: var(--color-box-active-background);
+  background: var(--color-active);
   color: var(--color-text);
 }
 

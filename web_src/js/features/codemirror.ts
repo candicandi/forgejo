@@ -75,12 +75,12 @@ export async function createCodemirror(
         overflow: 'auto',
       },
       '.cm-content': {
-        caretColor: 'var(--color-text-main)',
+        caretColor: 'var(--color-text)',
         fontFamily: 'var(--fonts-monospace)',
         fontSize: '14px',
       },
       '.cm-cursor, .cm-dropCursor': {
-        borderLeftColor: 'var(--color-text-main)',
+        borderLeftColor: 'var(--color-text)',
       },
       '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground':
         {

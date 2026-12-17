@@ -54,7 +54,7 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      background-color: var(--color-secondary-bg);
+      background-color: var(--color-label-background);
       border-radius: 50%;
       padding: 6px 12px;
       height: 2em;

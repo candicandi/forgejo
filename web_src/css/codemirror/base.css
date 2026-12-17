@@ -19,7 +19,7 @@
 }
 
 .CodeMirror-cursor {
-  border-color: var(--color-text-main) !important;
+  border-color: var(--color-text) !important;
 }
 
 .CodeMirror .cm-comment {

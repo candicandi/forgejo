@@ -133,7 +133,7 @@
 }
 
 .ui.secondary.segment {
-  background: var(--color-secondary-bg);
+  background: var(--color-box-background);
   color: var(--color-text-light);
 }
 
