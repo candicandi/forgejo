@@ -119,6 +119,7 @@
   --color-page-background: #1c1f25;
   --color-button-border: #e8e8ff28;
   --color-button-background: #151a1e;
+  --color-switch-background: #151a1e;
   --color-label-border: #e8e8ff28;
   --color-label-foreground: var(--color-text);
   --color-label-background: #73828e4b;

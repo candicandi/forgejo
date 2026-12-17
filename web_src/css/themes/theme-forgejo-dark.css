@@ -145,7 +145,8 @@
   --color-secondary-nav-background: var(--steel-800);
   --color-page-background: var(--steel-800);
   --color-button-border: #ffffff28;
-  --color-button-background: var(--steel-700);
+  --color-button-background: var(--steel-650);
+  --color-switch-background: var(--steel-700);
   --color-label-border: #ffffff28;
   --color-label-foreground: #fff;
   --color-label-background: var(--steel-600);

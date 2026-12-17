@@ -136,6 +136,7 @@
   --color-page-background: #fff;
   --color-button-border: #0000001d;
   --color-button-background: var(--zinc-100);
+  --color-switch-background: var(--zinc-100);
   --color-label-border: #0000001d;
   --color-label-foreground: var(--color-text);
   --color-label-background: #cacaca7b;
