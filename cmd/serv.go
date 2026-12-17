@@ -334,7 +334,8 @@ func runServ(ctx context.Context, c *cli.Command) error {
 			tokenAuthentication := &git_model.LFSTokenResponse{
 				Header: make(map[string]string),
 				Href: fmt.Sprintf(
-					"%s%s/%s.git/info/lfs", setting.AppURL, url.PathEscape(results.OwnerName), url.PathEscape(results.RepoName)),
+					"%s%s/%s.git/info/lfs", setting.AppURL, url.PathEscape(results.OwnerName), url.PathEscape(results.RepoName),
+				),
 			}
 			tokenAuthentication.Header["Authorization"] = fmt.Sprintf("Bearer %s", tokenString)
 
@@ -356,7 +357,7 @@ func runServ(ctx context.Context, c *cli.Command) error {
 	}
 
 	var gitcmd *exec.Cmd
-	gitBinPath := filepath.Dir(git.GitExecutable) // e.g. /usr/bin
+	gitBinPath := filepath.Dir(git.GitExecutable)   // e.g. /usr/bin
 	gitBinVerb := filepath.Join(gitBinPath, lfsCmd) // e.g. /usr/bin/git-upload-pack
 	if _, err := os.Stat(gitBinVerb); err != nil {
 		// if the command "git-upload-pack" doesn't exist, try to split "git-upload-pack" to use the sub-command with git

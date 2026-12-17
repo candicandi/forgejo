@@ -82,7 +82,8 @@ func TestHandleLFSTransfer(t *testing.T) {
 					"0000000fstatus 200",
 					"0000000fstatus 200",
 					"0000",
-				}, "\n"),
+				}, "\n",
+			),
 		},
 	}
 	for _, tt := range tests {
@@ -139,7 +140,8 @@ func TestHandleLFSTransferError(t *testing.T) {
 					"0000000fstatus 400",
 					"00010020Unexpected version received",
 					"0000",
-				}, "\n"),
+				}, "\n",
+			),
 			"Failed to match capability: \"version 2\\n\"",
 		},
 	}

@@ -62,83 +62,87 @@ func TestAPIGetRawFileOrLFS(t *testing.T) {
 				dstPath2 := t.TempDir()
 				t.Run("Partial Clone", doPartialGitClone(dstPath2, u))
 
-				lfs, _ := lfsCommitAndPushTest(t, dstPath)
+				littleLFS, _ := lfsCommitAndPushTest(t, dstPath, false)
+				assert.Len(t, littleLFS, 1)
+				if len(littleLFS) > 0 {
+					lfs := littleLFS[0]
 
-				// checking for the lfs file in an incorrect (i.e. another) repo.
-				t.Run("WrongRepo", func(t *testing.T) {
-					defer tests.PrintCurrentTest(t)()
+					// checking for the lfs file in an incorrect (i.e. another) repo.
+					t.Run("WrongRepo", func(t *testing.T) {
+						defer tests.PrintCurrentTest(t)()
 
-					MakeRequestNilResponseRecorder(t, NewRequest(
-						t, "GET",
-						fmt.Sprintf("/api/v1/repos/%s/%s/media/%s", httpContext.Username, "repo2", lfs),
-					).AddTokenAuth(httpContext.Token), http.StatusNotFound)
-				})
+						MakeRequestNilResponseRecorder(t, NewRequest(
+							t, "GET",
+							fmt.Sprintf("/api/v1/repos/%s/%s/media/%s", httpContext.Username, "repo2", lfs),
+						).AddTokenAuth(httpContext.Token), http.StatusNotFound)
+					})
 
-				// checking for the lfs file in the correct repo, but without token with right scopes.
-				t.Run("RightRepoInappropriateToken", func(t *testing.T) {
-					defer tests.PrintCurrentTest(t)()
+					// checking for the lfs file in the correct repo, but without token with right scopes.
+					t.Run("RightRepoInappropriateToken", func(t *testing.T) {
+						defer tests.PrintCurrentTest(t)()
 
-					MakeRequestNilResponseRecorder(t, NewRequest(
-						t, "GET",
-						fmt.Sprintf("/api/v1/repos/%s/%s/media/%s", httpContext.Username, httpContext.Reponame, lfs),
-					), http.StatusNotFound)
-				})
+						MakeRequestNilResponseRecorder(t, NewRequest(
+							t, "GET",
+							fmt.Sprintf("/api/v1/repos/%s/%s/media/%s", httpContext.Username, httpContext.Reponame, lfs),
+						), http.StatusNotFound)
+					})
 
-				// checking for the lfs file in the correct repo with proper token.
-				t.Run("ServeIndirect", func(t *testing.T) {
-					defer tests.PrintCurrentTest(t)()
-					defer test.MockVariableValue(&setting.LFS.Storage.MinioConfig.ServeDirect, false)()
+					// checking for the lfs file in the correct repo with proper token.
+					t.Run("ServeIndirect", func(t *testing.T) {
+						defer tests.PrintCurrentTest(t)()
+						defer test.MockVariableValue(&setting.LFS.Storage.MinioConfig.ServeDirect, false)()
 
-					reqLFS := NewRequest(
-						t, "GET",
-						fmt.Sprintf("/api/v1/repos/%s/%s/media/%s", httpContext.Username, httpContext.Reponame, lfs),
-					).AddTokenAuth(httpContext.Token)
-					respLFS := MakeRequest(t, reqLFS, http.StatusOK)
-					assert.Equal(t, "application/octet-stream", respLFS.Header().Get("Content-Type"))
+						reqLFS := NewRequest(
+							t, "GET",
+							fmt.Sprintf("/api/v1/repos/%s/%s/media/%s", httpContext.Username, httpContext.Reponame, lfs),
+						).AddTokenAuth(httpContext.Token)
+						respLFS := MakeRequest(t, reqLFS, http.StatusOK)
+						assert.Equal(t, "application/octet-stream", respLFS.Header().Get("Content-Type"))
 
-					assert.Contains(t, respLFS.Header().Get("Content-Disposition"), "inline; filename=\"lfs-data-file-")
-					assert.Contains(t, respLFS.Header().Get("Content-Disposition"), "filename*=UTF-8''lfs-data-file-")
+						assert.Contains(t, respLFS.Header().Get("Content-Disposition"), "inline; filename=\"lfs-data-file-")
+						assert.Contains(t, respLFS.Header().Get("Content-Disposition"), "filename*=UTF-8''lfs-data-file-")
 
-					assert.Equal(t, "1024", respLFS.Header().Get("Content-Length"))
-					assert.Empty(t, test.RedirectURL(respLFS))
+						assert.Equal(t, "1024", respLFS.Header().Get("Content-Length"))
+						assert.Empty(t, test.RedirectURL(respLFS))
 
-					assert.NotEmpty(t, respLFS.Body.String())
-					// Sanity check, caching tested in modules/httpcache/httpcache_test.go
-					//
-					// This is here to check that the redirect (URL -> file) is OK.
-					assert.Equal(t, "file", respLFS.Header().Get("X-Forgejo-Object-Type"))
-				})
+						assert.NotEmpty(t, respLFS.Body.String())
+						// Sanity check, caching tested in modules/httpcache/httpcache_test.go
+						//
+						// This is here to check that the redirect (URL -> file) is OK.
+						assert.Equal(t, "file", respLFS.Header().Get("X-Forgejo-Object-Type"))
+					})
 
-				// checking for the lfs file in the correct repo with proper token.
-				t.Run("ServeDirect", func(t *testing.T) {
-					if setting.LFS.Storage.Type != setting.MinioStorageType {
-						t.Skip("Test skipped for non-Minio-storage.")
-						return
-					}
+					// checking for the lfs file in the correct repo with proper token.
+					t.Run("ServeDirect", func(t *testing.T) {
+						if setting.LFS.Storage.Type != setting.MinioStorageType {
+							t.Skip("Test skipped for non-Minio-storage.")
+							return
+						}
 
-					defer tests.PrintCurrentTest(t)()
-					defer test.MockVariableValue(&setting.LFS.Storage.MinioConfig.ServeDirect, true)()
+						defer tests.PrintCurrentTest(t)()
+						defer test.MockVariableValue(&setting.LFS.Storage.MinioConfig.ServeDirect, true)()
 
-					reqLFS := NewRequest(
-						t, "GET",
-						fmt.Sprintf("/api/v1/repos/%s/%s/media/%s", httpContext.Username, httpContext.Reponame, lfs),
-					).AddTokenAuth(httpContext.Token)
-					respLFS := MakeRequest(t, reqLFS, http.StatusSeeOther)
-					assert.Equal(t, "text/html; charset=utf-8", respLFS.Header().Get("Content-Type"))
+						reqLFS := NewRequest(
+							t, "GET",
+							fmt.Sprintf("/api/v1/repos/%s/%s/media/%s", httpContext.Username, httpContext.Reponame, lfs),
+						).AddTokenAuth(httpContext.Token)
+						respLFS := MakeRequest(t, reqLFS, http.StatusSeeOther)
+						assert.Equal(t, "text/html; charset=utf-8", respLFS.Header().Get("Content-Type"))
 
-					assert.Empty(t, respLFS.Header().Get("Content-Disposition"))
-					assert.Empty(t, respLFS.Header().Get("Content-Length"))
-					assert.NotEmpty(t, respLFS.Header().Get("Location"))
+						assert.Empty(t, respLFS.Header().Get("Content-Disposition"))
+						assert.Empty(t, respLFS.Header().Get("Content-Length"))
+						assert.NotEmpty(t, respLFS.Header().Get("Location"))
 
-					assert.NotEmpty(t, test.RedirectURL(respLFS))
-					assert.Contains(t, test.RedirectURL(respLFS), "&response-content-disposition=attachment%3B%20filename%3D%22lfs-data-file-")
+						assert.NotEmpty(t, test.RedirectURL(respLFS))
+						assert.Contains(t, test.RedirectURL(respLFS), "&response-content-disposition=attachment%3B%20filename%3D%22lfs-data-file-")
 
-					assert.NotEmpty(t, respLFS.Body.String())
-					// Sanity check, caching tested in modules/httpcache/httpcache_test.go
-					//
-					// This is here to check that the redirect (URL -> file) is OK.
-					assert.Equal(t, "file", respLFS.Header().Get("X-Forgejo-Object-Type"))
-				})
+						assert.NotEmpty(t, respLFS.Body.String())
+						// Sanity check, caching tested in modules/httpcache/httpcache_test.go
+						//
+						// This is here to check that the redirect (URL -> file) is OK.
+						assert.Equal(t, "file", respLFS.Header().Get("X-Forgejo-Object-Type"))
+					})
+				}
 
 				doAPIDeleteRepository(httpContext)(t)
 			})(t)

@@ -160,7 +160,8 @@ func (s *SSHAdpater) handleBatchRequest(_ string, _ [][]byte) error {
 func (s *SSHAdpater) handlePutObjectRequest(oid string, packets [][]byte) error {
 	if s.requestedMode < perm.AccessModeWrite {
 		return s.handleError(
-			http.StatusUnauthorized, fmt.Errorf("Requested mode %s does not allow for put-object command", s.requestedMode))
+			http.StatusUnauthorized, fmt.Errorf("Requested mode %s does not allow for put-object command", s.requestedMode),
+		)
 	}
 	if oid == "" {
 		return s.handleError(http.StatusUnprocessableEntity, errors.New("No oid in put-object request"))
@@ -183,7 +184,8 @@ func (s *SSHAdpater) handlePutObjectRequest(oid string, packets [][]byte) error 
 	}
 	if err = pointer.Validate(); err != nil {
 		return s.handleError(
-			http.StatusUnprocessableEntity, fmt.Errorf("Attempt to access invalid LFS OID[%s] in %s: %v", pointer.Oid, s.repoName, err))
+			http.StatusUnprocessableEntity, fmt.Errorf("Attempt to access invalid LFS OID[%s] in %s: %v", pointer.Oid, s.repoName, err),
+		)
 	}
 
 	err = s.bridge.Upload(s.ctx, pointer, s.pktAdapter)
@@ -200,7 +202,8 @@ func (s *SSHAdpater) handlePutObjectRequest(oid string, packets [][]byte) error 
 func (s *SSHAdpater) handleVerifyObject(oid string, packets [][]byte) error {
 	if s.requestedMode < perm.AccessModeRead {
 		return s.handleError(
-			http.StatusUnauthorized, fmt.Errorf("Requested mode %s does not allow for verify-object command", s.requestedMode))
+			http.StatusUnauthorized, fmt.Errorf("Requested mode %s does not allow for verify-object command", s.requestedMode),
+		)
 	}
 	if oid == "" {
 		return s.handleError(http.StatusUnprocessableEntity, errors.New("No oid in verify-object"))
@@ -219,7 +222,8 @@ func (s *SSHAdpater) handleVerifyObject(oid string, packets [][]byte) error {
 	size, err := strconv.ParseInt(sizeStr, 10, 64)
 	if err != nil {
 		return s.handleError(
-			http.StatusBadRequest, fmt.Errorf("Size argument (%s) cannot be parsed as an integer in verify-object: %v", sizeStr, err))
+			http.StatusBadRequest, fmt.Errorf("Size argument (%s) cannot be parsed as an integer in verify-object: %v", sizeStr, err),
+		)
 	}
 
 	pointer := &lfs_module.Pointer{Oid: oid, Size: size}
@@ -237,7 +241,8 @@ func (s *SSHAdpater) handleVerifyObject(oid string, packets [][]byte) error {
 func (s *SSHAdpater) handleGetObjectRequest(oid string, _ [][]byte) error {
 	if s.requestedMode < perm.AccessModeRead {
 		return s.handleError(
-			http.StatusUnauthorized, fmt.Errorf("Requested mode %s does not allow for get-object command", s.requestedMode))
+			http.StatusUnauthorized, fmt.Errorf("Requested mode %s does not allow for get-object command", s.requestedMode),
+		)
 	}
 	if oid == "" {
 		return s.handleError(http.StatusUnprocessableEntity, errors.New("No oid in get-object request"))

@@ -112,11 +112,7 @@ func testGit(t *testing.T, u *url.URL) {
 
 			t.Run("Partial Clone", doPartialGitClone(dstPath2, u))
 
-			little, big := standardCommitAndPushTest(t, dstPath)
-			littleLFS, bigLFS := lfsCommitAndPushTest(t, dstPath)
-			rawTest(t, &httpContext, little, big, littleLFS, bigLFS)
-			mediaTest(t, &httpContext, little, big, littleLFS, bigLFS)
-
+			little, big, littleLFS, bigLFS := doLFSCommitAndPushTest(t, httpContext, dstPath, false)
 			t.Run("PushRemoteMessages", doTestPushMessages(httpContext, u, objectFormat))
 			t.Run("PushForkRemoteMessages", doTestForkPushMessages(httpContext, dstPath))
 			t.Run("CreateAgitFlowPull", doCreateAgitFlowPull(dstPath, &httpContext, "test/head"))
@@ -164,11 +160,7 @@ func testGit(t *testing.T, u *url.URL) {
 
 				t.Run("Clone", doGitClone(dstPath, sshURL))
 
-				little, big := standardCommitAndPushTest(t, dstPath)
-				littleLFS, bigLFS := lfsCommitAndPushTest(t, dstPath)
-				rawTest(t, &sshContext, little, big, littleLFS, bigLFS)
-				mediaTest(t, &sshContext, little, big, littleLFS, bigLFS)
-
+				little, big, littleLFS, bigLFS := doLFSCommitAndPushTest(t, sshContext, dstPath, true)
 				t.Run("PushRemoteMessages", doTestPushMessages(sshContext, u, objectFormat))
 				t.Run("PushForkRemoteMessages", doTestForkPushMessages(sshContext, dstPath))
 				t.Run("CreateAgitFlowPull", doCreateAgitFlowPull(dstPath, &sshContext, "test/head2"))
@@ -202,7 +194,18 @@ func standardCommitAndPushTest(t *testing.T, dstPath string) (little, big string
 	return little, big
 }
 
-func lfsCommitAndPushTest(t *testing.T, dstPath string) (littleLFS, bigLFS string) {
+func doLFSCommitAndPushTest(t *testing.T, apiContext APITestContext, dstPath string, sshTest bool) (little, big string, littleLFS, bigLFS []string) {
+	t.Run("LFSPushAndCommit", func(t *testing.T) {
+		defer tests.PrintCurrentTest(t)()
+		little, big = standardCommitAndPushTest(t, dstPath)
+		littleLFS, bigLFS = lfsCommitAndPushTest(t, dstPath, sshTest)
+		rawTest(t, &apiContext, little, big, littleLFS, bigLFS)
+		mediaTest(t, &apiContext, little, big, littleLFS, bigLFS)
+	})
+	return little, big, littleLFS, bigLFS
+}
+
+func lfsCommitAndPushTest(t *testing.T, dstPath string, sshTest bool) (littleLFS, bigLFS []string) {
 	t.Run("LFS", func(t *testing.T) {
 		defer tests.PrintCurrentTest(t)()
 
@@ -215,6 +218,9 @@ func lfsCommitAndPushTest(t *testing.T, dstPath string) (littleLFS, bigLFS strin
 		_, _, err = git.NewCommand(git.DefaultContext, "lfs").AddArguments("track").AddDynamicArguments(prefix + "*").RunStdString(&git.RunOpts{Dir: dstPath})
 		require.NoError(t, err)
 		err = git.AddChanges(dstPath, false, ".gitattributes")
+		require.NoError(t, err)
+
+		err = git.NewCommand(git.DefaultContext, "config", "lfs.sshtransfer", "never").Run(&git.RunOpts{Dir: dstPath})
 		require.NoError(t, err)
 
 		err = git.CommitChangesWithArgs(dstPath, git.AllowLFSFiltersArgs(), git.CommitChangesOptions{
@@ -232,12 +238,20 @@ func lfsCommitAndPushTest(t *testing.T, dstPath string) (littleLFS, bigLFS strin
 		})
 		require.NoError(t, err)
 
-		littleLFS, bigLFS = commitAndPushTest(t, dstPath, prefix)
+		little, big := commitAndPushTest(t, dstPath, prefix)
+		littleLFS = append(littleLFS, little)
+		bigLFS = append(bigLFS, big)
+		t.Run("LocksHTTP", doLockTest(dstPath))
 
-		t.Run("Locks", func(t *testing.T) {
-			defer tests.PrintCurrentTest(t)()
-			lockTest(t, dstPath)
-		})
+		if sshTest {
+			err = git.NewCommand(git.DefaultContext, "config", "lfs.sshtransfer", "always").Run(&git.RunOpts{Dir: dstPath})
+			require.NoError(t, err)
+
+			little, big = commitAndPushTest(t, dstPath, prefix)
+			littleLFS = append(littleLFS, little)
+			bigLFS = append(bigLFS, big)
+			t.Run("LocksSSH", doLockTest(dstPath))
+		}
 	})
 
 	return littleLFS, bigLFS
@@ -262,7 +276,7 @@ func commitAndPushTest(t *testing.T, dstPath, prefix string) (little, big string
 	return little, big
 }
 
-func rawTest(t *testing.T, ctx *APITestContext, little, big, littleLFS, bigLFS string) {
+func rawTest(t *testing.T, ctx *APITestContext, little, big string, littleLFS, bigLFS []string) {
 	t.Run("Raw", func(t *testing.T) {
 		defer tests.PrintCurrentTest(t)()
 		username := ctx.Username
@@ -276,12 +290,14 @@ func rawTest(t *testing.T, ctx *APITestContext, little, big, littleLFS, bigLFS s
 		assert.Equal(t, littleSize, resp.Length)
 
 		if setting.LFS.StartServer {
-			req = NewRequest(t, "GET", path.Join("/", username, reponame, "/raw/branch/master/", littleLFS))
-			resp := session.MakeRequest(t, req, http.StatusOK)
-			assert.NotEqual(t, littleSize, resp.Body.Len())
-			assert.Less(t, resp.Body.Len(), lfs.BlobSizeCutoff)
-			if resp.Body.Len() != littleSize && resp.Body.Len() < lfs.BlobSizeCutoff {
-				assert.Contains(t, resp.Body.String(), lfs.MetaFileIdentifier)
+			for _, fileID := range littleLFS {
+				req = NewRequest(t, "GET", path.Join("/", username, reponame, "/raw/branch/master/", fileID))
+				resp := session.MakeRequest(t, req, http.StatusOK)
+				assert.NotEqual(t, littleSize, resp.Body.Len())
+				assert.Less(t, resp.Body.Len(), lfs.BlobSizeCutoff)
+				if resp.Body.Len() != littleSize && resp.Body.Len() < lfs.BlobSizeCutoff {
+					assert.Contains(t, resp.Body.String(), lfs.MetaFileIdentifier)
+				}
 			}
 		}
 
@@ -291,18 +307,20 @@ func rawTest(t *testing.T, ctx *APITestContext, little, big, littleLFS, bigLFS s
 			assert.Equal(t, bigSize, resp.Length)
 
 			if setting.LFS.StartServer {
-				req = NewRequest(t, "GET", path.Join("/", username, reponame, "/raw/branch/master/", bigLFS))
-				resp := session.MakeRequest(t, req, http.StatusOK)
-				assert.NotEqual(t, bigSize, resp.Body.Len())
-				if resp.Body.Len() != bigSize && resp.Body.Len() < lfs.BlobSizeCutoff {
-					assert.Contains(t, resp.Body.String(), lfs.MetaFileIdentifier)
+				for _, fileID := range bigLFS {
+					req = NewRequest(t, "GET", path.Join("/", username, reponame, "/raw/branch/master/", fileID))
+					resp := session.MakeRequest(t, req, http.StatusOK)
+					assert.NotEqual(t, bigSize, resp.Body.Len())
+					if resp.Body.Len() != bigSize && resp.Body.Len() < lfs.BlobSizeCutoff {
+						assert.Contains(t, resp.Body.String(), lfs.MetaFileIdentifier)
+					}
 				}
 			}
 		}
 	})
 }
 
-func mediaTest(t *testing.T, ctx *APITestContext, little, big, littleLFS, bigLFS string) {
+func mediaTest(t *testing.T, ctx *APITestContext, little, big string, littleLFS, bigLFS []string) {
 	t.Run("Media", func(t *testing.T) {
 		defer tests.PrintCurrentTest(t)()
 
@@ -316,9 +334,11 @@ func mediaTest(t *testing.T, ctx *APITestContext, little, big, littleLFS, bigLFS
 		resp := session.MakeRequestNilResponseRecorder(t, req, http.StatusOK)
 		assert.Equal(t, littleSize, resp.Length)
 
-		req = NewRequest(t, "GET", path.Join("/", username, reponame, "/media/branch/master/", littleLFS))
-		resp = session.MakeRequestNilResponseRecorder(t, req, http.StatusOK)
-		assert.Equal(t, littleSize, resp.Length)
+		for _, fileID := range littleLFS {
+			req = NewRequest(t, "GET", path.Join("/", username, reponame, "/media/branch/master/", fileID))
+			resp = session.MakeRequestNilResponseRecorder(t, req, http.StatusOK)
+			assert.Equal(t, littleSize, resp.Length)
+		}
 
 		if !testing.Short() {
 			req = NewRequest(t, "GET", path.Join("/", username, reponame, "/media/branch/master/", big))
@@ -326,27 +346,29 @@ func mediaTest(t *testing.T, ctx *APITestContext, little, big, littleLFS, bigLFS
 			assert.Equal(t, bigSize, resp.Length)
 
 			if setting.LFS.StartServer {
-				req = NewRequest(t, "GET", path.Join("/", username, reponame, "/media/branch/master/", bigLFS))
-				resp = session.MakeRequestNilResponseRecorder(t, req, http.StatusOK)
-				assert.Equal(t, bigSize, resp.Length)
+				for _, fileID := range bigLFS {
+					req = NewRequest(t, "GET", path.Join("/", username, reponame, "/media/branch/master/", fileID))
+					resp = session.MakeRequestNilResponseRecorder(t, req, http.StatusOK)
+					assert.Equal(t, bigSize, resp.Length)
+				}
 			}
 		}
 	})
 }
 
-func lockTest(t *testing.T, repoPath string) {
-	lockFileTest(t, "README.md", repoPath)
-}
-
-func lockFileTest(t *testing.T, filename, repoPath string) {
-	_, _, err := git.NewCommand(git.DefaultContext, "lfs").AddArguments("locks").RunStdString(&git.RunOpts{Dir: repoPath})
-	require.NoError(t, err)
-	_, _, err = git.NewCommand(git.DefaultContext, "lfs").AddArguments("lock").AddDynamicArguments(filename).RunStdString(&git.RunOpts{Dir: repoPath})
-	require.NoError(t, err)
-	_, _, err = git.NewCommand(git.DefaultContext, "lfs").AddArguments("locks").RunStdString(&git.RunOpts{Dir: repoPath})
-	require.NoError(t, err)
-	_, _, err = git.NewCommand(git.DefaultContext, "lfs").AddArguments("unlock").AddDynamicArguments(filename).RunStdString(&git.RunOpts{Dir: repoPath})
-	require.NoError(t, err)
+func doLockTest(repoPath string) func(t *testing.T) {
+	return func(t *testing.T) {
+		defer tests.PrintCurrentTest(t)()
+		filename := "README.md"
+		_, _, err := git.NewCommand(git.DefaultContext, "lfs").AddArguments("locks").RunStdString(&git.RunOpts{Dir: repoPath})
+		require.NoError(t, err)
+		_, _, err = git.NewCommand(git.DefaultContext, "lfs").AddArguments("lock").AddDynamicArguments(filename).RunStdString(&git.RunOpts{Dir: repoPath})
+		require.NoError(t, err)
+		_, _, err = git.NewCommand(git.DefaultContext, "lfs").AddArguments("locks").RunStdString(&git.RunOpts{Dir: repoPath})
+		require.NoError(t, err)
+		_, _, err = git.NewCommand(git.DefaultContext, "lfs").AddArguments("unlock").AddDynamicArguments(filename).RunStdString(&git.RunOpts{Dir: repoPath})
+		require.NoError(t, err)
+	}
 }
 
 func doCommitAndPush(t *testing.T, size int64, repoPath, prefix string) string {
