@@ -1351,5 +1351,15 @@
 	"settings.sessions_sign_out": "Odhlásit se ze všech prohlížečů",
 	"settings.sessions_sign_out_desc": "Všechny prohlížeče a zařízení (včetně tohoto) budou odhlášeny. Chcete pokračovat?",
 	"admin.users.list_status_filter.is_bot": "Bot",
-	"admin.users.list_status_filter.not_bot": "Není bot"
+	"admin.users.list_status_filter.not_bot": "Není bot",
+	"moderation.users.suspended": "Pozastaven",
+	"settings.is_bot": "Účet bota",
+	"settings.is_bot.description": "Zobrazit štítek „bot“ u účtu.",
+	"settings.profile.pronouns.hint": "Řekněte ostatním, jak o vás mluvit ve třetí osobě. <a href=\"%s\" target=\"_blank\">Více informací</a>.",
+	"webhooks.git_pages.private_repository": "Tento webhook funguje pouze s veřejnými repozitáři.",
+	"webhooks.git_pages.private_owner": "Tento repozitář není veřejný, protože jeho vlastník je %[1]s.",
+	"webhooks.git_pages.private_settings_link": "Přejít do nastavení %[1]s.",
+	"webhooks.git_pages.private_unprivileged": "Toto nastavení musí změnit majitel repozitáře.",
+	"name_with_pronouns.plain": "%[1]s (%[2]s)",
+	"name_with_pronouns.link": "<a class=\"%[1]s\" href=\"%[2]s\">%[3]s</a> <span class=\"%[4]s\">(%[5]s)</span>"
 }

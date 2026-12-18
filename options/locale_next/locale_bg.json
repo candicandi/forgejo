@@ -596,5 +596,72 @@
 	"teams.remove_all_repos.modal.header": "Премахване на всички хранилища",
 	"editor.search": "Търсене",
 	"editor.replace": "Замяна",
-	"editor.replace_all": "Замяна на всички"
+	"editor.replace_all": "Замяна на всички",
+	"user.activitypub_feed.feed": "Федивселена",
+	"user.activitypub_feed.no_activity": "Няма федеративна дейност",
+	"repo.issues.context.copy_markdown": "Копиране като маркдаун",
+	"relativetime.duration.secs": {
+		"one": "%d секунда",
+		"other": "%d секунди"
+	},
+	"relativetime.duration.mins": {
+		"one": "%d минута",
+		"other": "%d минути"
+	},
+	"relativetime.duration.hours": {
+		"one": "%d час",
+		"other": "%d часа"
+	},
+	"relativetime.duration.days": {
+		"one": "%d ден",
+		"other": "%d дни"
+	},
+	"relativetime.duration.weeks": {
+		"one": "%d седмица",
+		"other": "%d седмици"
+	},
+	"relativetime.duration.months": {
+		"one": "%d месец",
+		"other": "%d месеца"
+	},
+	"relativetime.duration.years": {
+		"one": "%d година",
+		"other": "%d години"
+	},
+	"repo.commits.n_authors": {
+		"one": "%d автор",
+		"other": "%d автори"
+	},
+	"repo.files.filename": "Име на файл",
+	"repo.issues.all.heading": "Всички задачи",
+	"repo.issues.closed.heading": "Затворени задачи",
+	"repo.issues.open.heading": "Отворени задачи",
+	"repo.projects.closed.heading": "Затворени проекти",
+	"repo.projects.open.heading": "Отворени проекти",
+	"repo.pulls.all.heading": "Всички заявки за сливане",
+	"repo.pulls.closed.heading": "Затворени заявки за сливане",
+	"repo.pulls.open.heading": "Отворени заявки за сливане",
+	"repo.commit": "Подаване",
+	"user.visibility.label": "Видимост на профила",
+	"packages.details.maintainer": "Поддържащ",
+	"repo.branch": "Клон",
+	"repo.watching": "Наблюдавани",
+	"repo.watch.issues": "Задачи",
+	"repo.watch.pull_requests": "Заявки за сливане",
+	"repo.watch.releases": "Издания",
+	"settings.authorized_integrations": "Оторизирани интеграции",
+	"settings.manage_authorized_integrations": "Оторизирани интеграции",
+	"settings.is_bot": "Профил на бот",
+	"settings.sessions": "Сесии",
+	"settings.sessions_sign_out": "Излизане от всички браузъри",
+	"repo.milestones.open.heading": "Отворени етапи",
+	"repo.milestones.closed.heading": "Затворени етапи",
+	"funding.action.button": "Дарете",
+	"settings.twofa_reenroll": "Повторно задаване на двуфакторното удостоверяване",
+	"settings.twofa_reenroll.description": "Повторно задайте двуфакторното удостоверяване",
+	"search.match_inside_quotes": "Включване само на резултати, които съответстват на термина в кавички",
+	"search.verb": "Търсене",
+	"search.docs": "<a target=\"_blank\" rel=\"noopener noreferrer\" href=\"%[1]s\">Вижте документацията</a> за повече подробности относно търсенето, операторите и филтрите.",
+	"modal.close": "Затваряне",
+	"repo.settings.units.more_units_disable_hint": "Можете да изключите подсказката „Включване на повече“ в <a href=\"%s\">Потребителски настройки > Облик</a>."
 }

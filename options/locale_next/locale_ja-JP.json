@@ -1019,5 +1019,8 @@
 	"repo.issues.review.batch_only_on_files_tab": "バッチ処理の提案はファイルタブから行う必要があります",
 	"repo.issues.review.one_suggestion_per_comment": "レビューコメントには、最大で1つの提案を含めることができます",
 	"repo.rss.issue_feed_title": "イシュー %s: %s",
-	"repo.rss.pull_feed_title": "プルリクエスト %s: %s"
+	"repo.rss.pull_feed_title": "プルリクエスト %s: %s",
+	"funding.action.button": "寄付",
+	"funding.action.title": "%[1]sへ寄付",
+	"funding.docs": "寄付リンクの詳細については、<a target=\"_blank\" rel=\"noopener noreferrer\" href=\"%[1]s\">ドキュメント</a> をご確認ください。"
 }

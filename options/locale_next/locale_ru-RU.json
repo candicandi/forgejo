@@ -1349,5 +1349,6 @@
 	"settings.sessions_desc": "Выйти из всех браузеров и на всех устройствах и отозвать все постоянные сеансы «запомнить меня».",
 	"settings.sessions_sign_out": "Выйти из всех браузеров",
 	"settings.sessions_sign_out_desc": "Из всех браузеров и на всех устройствах (включая это) будет выполнен выход. Продолжить?",
-	"admin.dashboard.rebuild_access_table": "Пересобрать таблицу кеша доступа (таблица БД `access`)"
+	"admin.dashboard.rebuild_access_table": "Пересобрать таблицу кеша доступа (таблица БД `access`)",
+	"admin.users.list_status_filter.is_bot": "Бот"
 }
