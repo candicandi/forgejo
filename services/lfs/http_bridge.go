@@ -66,7 +66,6 @@ func (b *HTTPBridge) createRequest(ctx context.Context, method, url string, body
 		return nil, fmt.Errorf("error creating bridge request: %v", err)
 	}
 	req.Header.Set("Accept", lfs_module.AcceptHeader)
-	req.Header.Set("Content-Type", lfs_module.AcceptHeader)
 	req.Header.Set("User-Agent", lfs_module.UserAgentHeader)
 	req.Header.Set("Authorization", b.bearer)
 	return req, nil
@@ -179,9 +178,13 @@ func (b *HTTPBridge) Download(ctx context.Context, pointer *lfs_module.Pointer, 
 	}
 	defer resp.Body.Close()
 
-	size, err := strconv.ParseInt(resp.Header.Get("Content-Length"), 10, 0)
-	if err != nil {
-		return fmt.Errorf("failed to parse HTTP Content-Length from header: %v", resp.Header)
+	size := resp.ContentLength
+	if resp.ContentLength <= 0 {
+		size, err = strconv.ParseInt(resp.Header.Get("Bridge-Length"), 10, 0)
+		if err != nil {
+			return fmt.Errorf("error reading content length from header (status: %d, contentLength: %d, header: %v): %v",
+				resp.StatusCode, resp.ContentLength, resp.Header, err)
+		}
 	}
 	return pktAdapter.WriteBinaryData(size, resp.Body)
 }

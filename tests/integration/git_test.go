@@ -49,7 +49,7 @@ const (
 	bigSize    = 32 * 1024 * 1024 // 32MiB
 )
 
-func TestGit(t *testing.T) {
+func TestGitMain(t *testing.T) {
 	onApplicationRun(t, testGit)
 }
 
@@ -92,6 +92,11 @@ func testGit(t *testing.T, u *url.URL) {
 		ensureAnonymousClone(t, u)
 		forEachObjectFormat(t, func(t *testing.T, objectFormat git.ObjectFormat) {
 			defer tests.PrintCurrentTest(t)()
+			if objectFormat == git.Sha1ObjectFormat && testing.Short() {
+				t.Skip("Skipping test in short mode.")
+				return
+			}
+
 			httpContext := baseAPITestContext
 			httpContext.Reponame = "repo-tmp-17-" + objectFormat.Name()
 			forkedUserCtx.Reponame = httpContext.Reponame
@@ -112,7 +117,7 @@ func testGit(t *testing.T, u *url.URL) {
 
 			t.Run("Partial Clone", doPartialGitClone(dstPath2, u))
 
-			little, big, littleLFS, bigLFS := doLFSCommitAndPushTest(t, httpContext, dstPath, false)
+			little, big, littleLFS, bigLFS := doLFSTest(t, httpContext, dstPath, false)
 			t.Run("PushRemoteMessages", doTestPushMessages(httpContext, u, objectFormat))
 			t.Run("PushForkRemoteMessages", doTestForkPushMessages(httpContext, dstPath))
 			t.Run("CreateAgitFlowPull", doCreateAgitFlowPull(dstPath, &httpContext, "test/head"))
@@ -136,6 +141,11 @@ func testGit(t *testing.T, u *url.URL) {
 	t.Run("SSH", func(t *testing.T) {
 		forEachObjectFormat(t, func(t *testing.T, objectFormat git.ObjectFormat) {
 			defer tests.PrintCurrentTest(t)()
+			if objectFormat == git.Sha1ObjectFormat && testing.Short() {
+				t.Skip("Skipping test in short mode.")
+				return
+			}
+
 			sshContext := baseAPITestContext
 			sshContext.Reponame = "repo-tmp-18-" + objectFormat.Name()
 			keyname := "my-testing-key"
@@ -160,7 +170,7 @@ func testGit(t *testing.T, u *url.URL) {
 
 				t.Run("Clone", doGitClone(dstPath, sshURL))
 
-				little, big, littleLFS, bigLFS := doLFSCommitAndPushTest(t, sshContext, dstPath, true)
+				little, big, littleLFS, bigLFS := doLFSTest(t, sshContext, dstPath, true)
 				t.Run("PushRemoteMessages", doTestPushMessages(sshContext, u, objectFormat))
 				t.Run("PushForkRemoteMessages", doTestForkPushMessages(sshContext, dstPath))
 				t.Run("CreateAgitFlowPull", doCreateAgitFlowPull(dstPath, &sshContext, "test/head2"))
@@ -194,7 +204,7 @@ func standardCommitAndPushTest(t *testing.T, dstPath string) (little, big string
 	return little, big
 }
 
-func doLFSCommitAndPushTest(t *testing.T, apiContext APITestContext, dstPath string, sshTest bool) (little, big string, littleLFS, bigLFS []string) {
+func doLFSTest(t *testing.T, apiContext APITestContext, dstPath string, sshTest bool) (little, big string, littleLFS, bigLFS []string) {
 	t.Run("LFSPushAndCommit", func(t *testing.T) {
 		defer tests.PrintCurrentTest(t)()
 		little, big = standardCommitAndPushTest(t, dstPath)
@@ -211,6 +221,8 @@ func lfsCommitAndPushTest(t *testing.T, dstPath string, sshTest bool) (littleLFS
 
 		err := git.NewCommand(git.DefaultContext, "config", "core.hooksPath", "$GIT/.hooks").AddArguments("--local").Run(&git.RunOpts{Dir: dstPath})
 		require.NoError(t, err)
+		err = git.NewCommand(git.DefaultContext, "config", "lfs.sshtransfer", "never").Run(&git.RunOpts{Dir: dstPath})
+		require.NoError(t, err)
 
 		prefix := "lfs-data-file-"
 		err = git.NewCommand(git.DefaultContext, "lfs").AddArguments("install").Run(&git.RunOpts{Dir: dstPath})
@@ -218,9 +230,6 @@ func lfsCommitAndPushTest(t *testing.T, dstPath string, sshTest bool) (littleLFS
 		_, _, err = git.NewCommand(git.DefaultContext, "lfs").AddArguments("track").AddDynamicArguments(prefix + "*").RunStdString(&git.RunOpts{Dir: dstPath})
 		require.NoError(t, err)
 		err = git.AddChanges(dstPath, false, ".gitattributes")
-		require.NoError(t, err)
-
-		err = git.NewCommand(git.DefaultContext, "config", "lfs.sshtransfer", "never").Run(&git.RunOpts{Dir: dstPath})
 		require.NoError(t, err)
 
 		err = git.CommitChangesWithArgs(dstPath, git.AllowLFSFiltersArgs(), git.CommitChangesOptions{
@@ -242,6 +251,7 @@ func lfsCommitAndPushTest(t *testing.T, dstPath string, sshTest bool) (littleLFS
 		littleLFS = append(littleLFS, little)
 		bigLFS = append(bigLFS, big)
 		t.Run("LocksHTTP", doLockTest(dstPath))
+		t.Run("RefetchHTTP", doRefetchTest(dstPath))
 
 		if sshTest {
 			err = git.NewCommand(git.DefaultContext, "config", "lfs.sshtransfer", "always").Run(&git.RunOpts{Dir: dstPath})
@@ -251,7 +261,11 @@ func lfsCommitAndPushTest(t *testing.T, dstPath string, sshTest bool) (littleLFS
 			littleLFS = append(littleLFS, little)
 			bigLFS = append(bigLFS, big)
 			t.Run("LocksSSH", doLockTest(dstPath))
+			t.Run("RefetchSSH", doRefetchTest(dstPath))
 		}
+
+		err = git.NewCommand(git.DefaultContext, "config", "--unset", "lfs.sshtransfer").Run(&git.RunOpts{Dir: dstPath})
+		require.NoError(t, err)
 	})
 
 	return littleLFS, bigLFS
@@ -367,6 +381,13 @@ func doLockTest(repoPath string) func(t *testing.T) {
 		_, _, err = git.NewCommand(git.DefaultContext, "lfs").AddArguments("locks").RunStdString(&git.RunOpts{Dir: repoPath})
 		require.NoError(t, err)
 		_, _, err = git.NewCommand(git.DefaultContext, "lfs").AddArguments("unlock").AddDynamicArguments(filename).RunStdString(&git.RunOpts{Dir: repoPath})
+		require.NoError(t, err)
+	}
+}
+
+func doRefetchTest(repoPath string) func(t *testing.T) {
+	return func(t *testing.T) {
+		_, _, err := git.NewCommand(git.DefaultContext, "lfs", "fetch", "--refetch").RunStdString(&git.RunOpts{Dir: repoPath})
 		require.NoError(t, err)
 	}
 }

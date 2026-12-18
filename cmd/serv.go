@@ -129,6 +129,7 @@ func lfsTransferFail(ctx context.Context, userMessage, logMsg string) error {
 	return cli.Exit("", 1)
 }
 
+// loogin fails in ssh log and stderr if needed (common part of fail and lfsTransferFail)
 func logFail(ctx context.Context, userMessage, logMsg string) {
 	if !setting.IsProd {
 		_, _ = fmt.Fprintln(os.Stderr, "Forgejo:", logMsg)

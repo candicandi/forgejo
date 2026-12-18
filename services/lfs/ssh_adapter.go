@@ -135,7 +135,7 @@ func (s *SSHAdpater) handleBatchRequest(_ string, _ [][]byte) error {
 	}
 	err = s.bridge.Batch(s.ctx, s.lfsVerb, oidLines)
 	if err != nil {
-		return s.handleError(http.StatusInternalServerError, err)
+		return s.handleError(http.StatusInternalServerError, fmt.Errorf("SSH Bridge Batch error: %v", err))
 	}
 
 	var batchOidLine PktLine
@@ -190,7 +190,7 @@ func (s *SSHAdpater) handlePutObjectRequest(oid string, packets [][]byte) error 
 
 	err = s.bridge.Upload(s.ctx, pointer, s.pktAdapter)
 	if err != nil {
-		return s.handleError(http.StatusInternalServerError, err)
+		return s.handleError(http.StatusInternalServerError, fmt.Errorf("SSH Bridge Upload error: %v", err))
 	}
 
 	if err := s.pktAdapter.WriteHTTPOK(); err != nil {
@@ -229,7 +229,7 @@ func (s *SSHAdpater) handleVerifyObject(oid string, packets [][]byte) error {
 	pointer := &lfs_module.Pointer{Oid: oid, Size: size}
 	err = s.bridge.Verify(s.ctx, pointer)
 	if err != nil {
-		return s.handleError(http.StatusInternalServerError, err)
+		return s.handleError(http.StatusInternalServerError, fmt.Errorf("SSH Bridge Verify error: %v", err))
 	}
 
 	if err := s.pktAdapter.WriteHTTPOK(); err != nil {
@@ -249,13 +249,13 @@ func (s *SSHAdpater) handleGetObjectRequest(oid string, _ [][]byte) error {
 	}
 
 	pointer := &lfs_module.Pointer{Oid: oid}
-	if err := pointer.Validate(); err != nil {
-		return s.handleError(http.StatusUnprocessableEntity, fmt.Errorf("Oid or size are invalid: %v", err))
+	if !pointer.IsOIDValid() {
+		return s.handleError(http.StatusUnprocessableEntity, errors.New("Oid is invalid"))
 	}
 
 	err := s.bridge.Download(s.ctx, pointer, s.pktAdapter)
 	if err != nil {
-		return s.handleError(http.StatusInternalServerError, err)
+		return s.handleError(http.StatusInternalServerError, fmt.Errorf("SSH Bridge Download error: %v", err))
 	}
 	return nil
 }
@@ -269,7 +269,7 @@ func (s *SSHAdpater) handleListLockRequest(_ string, packets [][]byte) error {
 	var lockSpec PktLine
 	lockList, err := s.bridge.ListLock(s.ctx, requestArgs)
 	if err != nil {
-		return s.handleError(http.StatusInternalServerError, fmt.Errorf("error requesting lock list from bridge: %v", err))
+		return s.handleError(http.StatusInternalServerError, fmt.Errorf("SSH Bridge ListLock error: %v", err))
 	}
 
 	for _, lock := range lockList.Locks {
@@ -323,7 +323,7 @@ func (s *SSHAdpater) handleLockRequest(_ string, packets [][]byte) error {
 
 	lockResponse, errorResponse, code, ok, err := s.bridge.Lock(s.ctx, path)
 	if err != nil {
-		return s.handleError(code, err)
+		return s.handleError(code, fmt.Errorf("SSH Bridge Lock error: %v", err))
 	}
 
 	if !ok {
@@ -360,7 +360,7 @@ func (s *SSHAdpater) handleUnlockRequest(lid string, packets [][]byte) error {
 
 	lockResponse, errorResponse, code, ok, err := s.bridge.Unlock(s.ctx, lid, force)
 	if err != nil {
-		return s.handleError(code, err)
+		return s.handleError(code, fmt.Errorf("SSH Bridge Unlock error: %v", err))
 	}
 
 	if !ok {
