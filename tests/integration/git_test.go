@@ -387,7 +387,9 @@ func doLockTest(repoPath string) func(t *testing.T) {
 
 func doRefetchTest(repoPath string) func(t *testing.T) {
 	return func(t *testing.T) {
-		_, _, err := git.NewCommand(git.DefaultContext, "lfs", "fetch", "--refetch").RunStdString(&git.RunOpts{Dir: repoPath})
+		_, _, err := git.NewCommand(git.DefaultContext, "lfs", "prune", "--force").RunStdString(&git.RunOpts{Dir: repoPath})
+		require.NoError(t, err)
+		_, _, err = git.NewCommand(git.DefaultContext, "lfs", "fetch").RunStdString(&git.RunOpts{Dir: repoPath})
 		require.NoError(t, err)
 	}
 }
